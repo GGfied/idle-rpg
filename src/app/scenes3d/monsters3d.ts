@@ -38,7 +38,7 @@ export const NO_MONSTERS: MonsterHooks = {
 
 type Monsters3dWorld = Pick<
   World3d,
-  'addMonster' | 'moveMonster' | 'removeMonster' | 'setAnim' | 'setHealth'
+  'addMonster' | 'moveMonster' | 'removeMonster' | 'setAnim' | 'setHealth' | 'floatText'
 >;
 
 export interface Monsters3d {
@@ -92,6 +92,8 @@ export function createMonsters3d(
                 : 'idle';
       // One-shots replay on every event; looping states only on change.
       if (next !== l.anim || next === 'hit' || next === 'attack') world.setAnim(pid, next);
+      if (m.hp < l.hp && st.prefs.visuals.vfx !== 'off')
+        world.floatText(pid, String(l.hp - m.hp), '#ff4040');
       l.anim = next;
       l.hp = m.hp;
       world.setHealth(pid, m.hp < m.maxHp || m.inCombat ? Math.max(0, m.hp / m.maxHp) : null);

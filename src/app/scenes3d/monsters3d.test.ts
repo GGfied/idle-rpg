@@ -9,7 +9,12 @@ function setup() {
   ];
   const subs: Array<() => void> = [];
   let tick = 0;
-  const store = { closeMenu: vi.fn(), openMenu: vi.fn(), game: {} };
+  const store = {
+    closeMenu: vi.fn(),
+    openMenu: vi.fn(),
+    game: {},
+    prefs: { visuals: { vfx: 'on' } },
+  };
   const deps = {
     store: { getState: () => store, subscribe: (f: () => void) => (subs.push(f), () => undefined) },
     tick: () => tick,
@@ -21,6 +26,7 @@ function setup() {
     removeMonster: vi.fn(),
     setAnim: vi.fn(),
     setHealth: vi.fn(),
+    floatText: vi.fn(),
   };
   const attack = vi.fn();
   const m = createMonsters3d(world, deps, {
@@ -41,6 +47,12 @@ describe('monsters3d', () => {
     const s = setup();
     expect(s.world.addMonster).toHaveBeenCalledWith('mon:g1', 'goblin', 4, 5, 1);
     expect(s.world.setHealth).toHaveBeenLastCalledWith('mon:g1', null);
+  });
+
+  it('a hit floats the damage over the monster', () => {
+    const s = setup();
+    s.update([{ ...s.first, hp: 3 }]);
+    expect(s.world.floatText).toHaveBeenCalledWith('mon:g1', '2', '#ff4040');
   });
 
   it('tap attacks it', () => {

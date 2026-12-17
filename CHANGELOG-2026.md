@@ -2,6 +2,17 @@
 
 ## 2026-12-18
 
+### v0.1.9 · 2026-12-18 SGT
+
+**3D world: tap through yourself, nameplates, tap markers, XP drops**
+
+#### Added
+
+- **`src/app/scenes3d/feedback3d.ts`** - in 3D: tapping a tree or NPC behind your character picks it; "You" and NPC
+  nameplates (hidden with Show HUD off); yellow walk / red action ring where you tap; "+N" XP drops in the skill colour
+  (follows the XP drops setting); gold level-up burst; red damage numbers when you are hit. Effects follow the Effects
+  setting.
+
 ### v0.1.8 · 2026-12-18 SGT
 
 **3D world: visible axe, pickaxe and rod**

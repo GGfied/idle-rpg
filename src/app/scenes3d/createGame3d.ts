@@ -16,6 +16,7 @@ import { createNpcs3d } from './npcs3d';
 import { createMonsters3d } from './monsters3d';
 import type { MonsterHooks } from './monsters3d';
 import { PLAYER_FIGURE, createPlayer3d } from './player3d';
+import { createFeedbackWiring } from './feedback3d';
 
 export { PLAYER_FIGURE };
 
@@ -31,6 +32,7 @@ export interface Game3dOptions {
   createNpcs?: typeof createNpcs3d;
   createMonsters?: typeof createMonsters3d;
   createPlayer?: typeof createPlayer3d;
+  createFeedback?: typeof createFeedbackWiring;
   monsterHooks?: MonsterHooks;
   createInput?: (target: HTMLElement) => GestureInput;
 }
@@ -62,31 +64,36 @@ export function createGame3d(
   const npcs = (opts.createNpcs ?? createNpcs3d)(world, deps);
   const monsters = (opts.createMonsters ?? createMonsters3d)(world, deps, opts.monsterHooks);
 
+  const feedback = (opts.createFeedback ?? createFeedbackWiring)(world, deps);
   const start = deps.store.getState().game.movement.position;
   let trail = startTrail(start, deps.tick());
   let facing = 0;
 
   const input = (opts.createInput ?? ((t) => createGestureInput(t)))(parent);
   input.on('tap', ({ x, y }) => {
-    const picked = world.pickObject(x, y);
-    // The player figure stands in front of the tree it chops: a tap on it must not fall through to
-    // walkTo (that cancels the chop). Nothing to do for a tap on yourself.
-    if (picked === PLAYER_FIGURE) return;
+    // The player figure stands in front of the tree it chops: look past it. A tap on the player with
+    // nothing behind does nothing (walkTo would cancel the chop).
+    const picked = world.pickObject(x, y, { skip: [PLAYER_FIGURE] });
+    if (!picked && world.pickObject(x, y) === PLAYER_FIGURE) return;
     if (
       picked &&
       (monsters.tap(picked) || npcs.tap(picked) || nodes.tap(picked) || props.tap(picked))
-    )
+    ) {
+      const at = world.pickTile(x, y);
+      if (at) feedback.marker(at.x, at.y, 'action');
       return;
+    }
     const tile = world.pickTile(x, y);
     if (!tile) return;
     const store = deps.store.getState();
     store.closeMenu();
     store.cancelUse();
+    feedback.marker(tile.x, tile.y, 'walk');
     store.walkTo(tile);
     deps.audio.play('walkClick');
   });
   input.on('longPress', ({ x, y }) => {
-    const picked = world.pickObject(x, y);
+    const picked = world.pickObject(x, y, { skip: [PLAYER_FIGURE] });
     if (!picked) return;
     if (monsters.menu(picked, x, y) || npcs.menu(picked, x, y)) return;
     if (!nodes.menu(picked, x, y)) props.menu(picked, x, y);
@@ -156,6 +163,7 @@ export function createGame3d(
       npcs.destroy();
       monsters.destroy();
       player.destroy();
+      feedback.destroy();
       world.dispose();
     },
     debug3d,

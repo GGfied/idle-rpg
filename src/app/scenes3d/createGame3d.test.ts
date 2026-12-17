@@ -30,11 +30,14 @@ function setup() {
     render: vi.fn(),
     dispose: vi.fn(),
     pickTile: vi.fn(() => ({ x: 9, y: 7 })),
-    pickObject: vi.fn((): string | null => null),
+    pickObject: vi.fn(
+      (_x?: number, _y?: number, _o?: { skip?: readonly string[] }): string | null => null,
+    ),
     addNode: vi.fn(),
     setNodeState: vi.fn(),
     removeNode: vi.fn(),
   };
+  const feedback = { marker: vi.fn(), destroy: vi.fn() };
   const nodes = { tap: vi.fn(() => false), menu: vi.fn(() => false), destroy: vi.fn() };
   const handlers: Record<string, Handler> = {};
   const input = {
@@ -61,10 +64,11 @@ function setup() {
       frame: () => undefined,
       destroy: () => undefined,
     }),
+    createFeedback: () => feedback,
     createPlayer: () => ({ frame: () => undefined, destroy: () => undefined }),
     createInput: () => input as unknown as GestureInput,
   });
-  return { walkTo, world, handlers, handle, input, nodes };
+  return { walkTo, world, handlers, handle, input, nodes, feedback };
 }
 
 describe('createGame3d', () => {
@@ -90,16 +94,39 @@ describe('createGame3d', () => {
     expect(walkTo).not.toHaveBeenCalled();
   });
 
-  it('a tap on the player figure (in front of the tree it chops) does not walk or cancel', () => {
-    const { walkTo, handlers, world } = setup();
-    world.pickObject.mockReturnValueOnce('player');
+  it('a tap on a tree behind the player picks past the player and chops it', () => {
+    const { walkTo, handlers, world, nodes, feedback } = setup();
+    world.pickObject.mockImplementation(
+      (_x?: number, _y?: number, o?: { skip?: readonly string[] }) =>
+        o?.skip?.includes('player') ? 'tree_1' : 'player',
+    );
+    nodes.tap.mockReturnValueOnce(true);
+    handlers.tap!({ x: 1, y: 2 });
+    expect(world.pickObject).toHaveBeenCalledWith(1, 2, { skip: ['player'] });
+    expect(nodes.tap).toHaveBeenCalledWith('tree_1');
+    expect(walkTo).not.toHaveBeenCalled();
+    expect(feedback.marker).toHaveBeenCalledWith(9, 7, 'action');
+  });
+
+  it('a tap on the player with nothing behind does not walk or cancel', () => {
+    const { walkTo, handlers, world, feedback } = setup();
+    world.pickObject.mockImplementation(
+      (_x?: number, _y?: number, o?: { skip?: readonly string[] }) => (o?.skip ? null : 'player'),
+    );
     handlers.tap!({ x: 1, y: 2 });
     expect(walkTo).not.toHaveBeenCalled();
+    expect(feedback.marker).not.toHaveBeenCalled();
+  });
+
+  it('a walk tap shows a walk marker on the tile', () => {
+    const { handlers, feedback } = setup();
+    handlers.tap!({ x: 10, y: 20 });
+    expect(feedback.marker).toHaveBeenCalledWith(9, 7, 'walk');
   });
 
   it('long-press on a picked node opens its menu at the pointer', () => {
     const { handlers, world, nodes } = setup();
-    world.pickObject.mockReturnValueOnce('tree_1');
+    world.pickObject.mockReturnValue('tree_1');
     handlers.longPress!({ x: 5, y: 6 });
     expect(nodes.menu).toHaveBeenCalledWith('tree_1', 5, 6);
   });

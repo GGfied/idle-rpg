@@ -70,3 +70,5 @@ Older lines: `docs/archive/agent-progress-2026-10-08.md`.
 - 17:21 integrator 3d-chop: tap-to-chop works (phone+desktop); player-figure tap no longer walks; held-tool bug is render/three/figure3d.ts:117 (tool parented to 0.15-scaled hand mesh) — next: graphics fix
 - 17:23 graphics held-tools: tools were children of scaled hand mesh (0.15) -> moved to unscaled pivot, rod 1.4, pickObject skip opt, tools3d.test red-proven — next: integrator passes skip:[playerId]
 - 17:24 core version-bump: app version 0.1.7 -> 0.1.8 in package.json + package-lock.json (2 root fields) — next: main session verifies/commits on user OK
+- 17:28 integrator P1d-wire: tap-through (skip player) + 3D feedback wired (labels, markers, xp float, levelUp burst, hit splats) — lint/test/build green; mutant red — next: qa in browser
+- 17:29 core version-bump: app version 0.1.8 -> 0.1.9 in package.json + package-lock.json (2 root fields) — next: main session verifies/commits on user OK
