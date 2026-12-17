@@ -22,3 +22,4 @@ export type { NodeKind3d, NodeState3d } from './nodes3d';
 export type { BuildingLike } from './buildings3d';
 export type { GroundItem3d } from './props3d';
 export { MAX_FIRE_LIGHTS } from './fire3d';
+export type { Feedback3d, TextTexture } from './feedback3d';

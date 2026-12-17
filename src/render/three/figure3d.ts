@@ -78,12 +78,12 @@ export function resolveLook(look: FigureLookLike): FigureLook {
 function addTools(hand: THREE.Object3D): NonNullable<Rig['tool']> {
   const axe = pivot(hand, 'axe', [0, 0, 0.08]);
   part(axe, 'toolHandle', BOX, 0x6b4a2a, [0.05, 0.05, 0.6], [0, 0, 0.2]);
-  part(axe, 'toolHead', BOX, 0xaab0b8, [0.05, 0.22, 0.14], [0, 0.08, 0.45]);
+  part(axe, 'toolHead', BOX, 0xaab0b8, [0.05, 0.28, 0.16], [0, 0.1, 0.5]);
   const pick = pivot(hand, 'pick', [0, 0, 0.08]);
   part(pick, 'toolHandle', BOX, 0x6b4a2a, [0.05, 0.05, 0.6], [0, 0, 0.2]);
   part(pick, 'toolHead', BOX, 0x8a929c, [0.4, 0.06, 0.07], [0, 0, 0.5]);
   const rod = pivot(hand, 'rod', [0, 0, 0.08]);
-  part(rod, 'toolHandle', BOX, 0x8a6a3a, [0.03, 0.03, 1.1], [0, 0.1, 0.5]);
+  part(rod, 'toolHandle', BOX, 0x8a6a3a, [0.03, 0.03, 1.4], [0, 0.1, 0.65]);
   for (const t of [axe, pick, rod]) t.visible = false;
   return { axe, pick, rod };
 }
@@ -113,8 +113,9 @@ export function buildFigureRig(lookIn?: FigureLookLike, skinOverride?: number): 
   for (const sx of [-1, 1]) {
     const arm = pivot(body, sx < 0 ? 'armL' : 'armR', [sx * 0.38, 1.34, 0]);
     part(arm, 'sleeve', LIMB, look.top, [0.17, 0.6, 0.17], [0, -0.3, 0]);
-    const hand = part(arm, 'skin', BOX, skin, [0.15, 0.15, 0.15], [0, -0.64, 0]);
-    if (sx > 0) tool = addTools(hand);
+    part(arm, 'skin', BOX, skin, [0.15, 0.15, 0.15], [0, -0.64, 0]);
+    // Tools hang off an UNSCALED pivot: parenting under the scaled hand mesh shrank them to 0.15.
+    if (sx > 0) tool = addTools(pivot(arm, 'hand', [0, -0.64, 0]));
     arms.push(arm);
   }
   part(body, 'skin', BOX, skin, [0.34, 0.34, 0.34], [0, 1.52, 0]);

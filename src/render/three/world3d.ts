@@ -33,6 +33,7 @@ import {
   type BuildingLike,
 } from './buildings3d';
 import { animateFire, buildFire, createFireLights, type FireHandle3d } from './fire3d';
+import { createFeedback3d, type Feedback3d, type TextTexture } from './feedback3d';
 import { buildBridges, buildFacility, buildPile, type GroundItem3d } from './props3d';
 
 /** The slice of WebGLRenderer the world uses; tests inject a fake. */
@@ -51,6 +52,8 @@ export interface World3dOptions {
   /** Inject a renderer (tests/headless). Default creates a WebGLRenderer. */
   renderer?: (parent: HTMLElement) => RendererLike;
   sky?: number;
+  /** Inject text textures (tests/headless; default draws on a canvas). */
+  textTexture?: TextTexture;
 }
 
 export interface World3d {
@@ -84,7 +87,8 @@ export interface World3d {
   setNodeState(id: string, state: NodeState3d): void;
   removeNode(id: string): void;
   /** Nearest node or figure id under the pointer, else null. */
-  pickObject(clientX: number, clientY: number): string | null;
+  /** Nearest pickable id; ids in `opts.skip` are ignored and the ray continues past them. */
+  pickObject(clientX: number, clientY: number, opts?: { skip?: readonly string[] }): string | null;
   /** Replace all buildings (walls with door gaps, floor, pitched roof that fades while the follow target is inside). */
   setBuildings(buildings: readonly BuildingLike[]): void;
   /** kind: bank_chest, bank_booth, deposit_chest, furnace, range, anvil, altar; anything else is a crate. */
@@ -94,6 +98,15 @@ export interface World3d {
   removeFire(id: string): void;
   /** Replace all ground items (up to 3 piles drawn per tile). Picking a pile returns the item's `id`. */
   setGroundItems(items: readonly GroundItem3d[]): void;
+  /** Nameplate above a figure/monster/node/facility/fire id; null removes it. Colour is a CSS string. */
+  setLabel(id: string, text: string | null, opts?: { color?: string }): void;
+  /** Ground ring at tile (x, y): yellow walk, red action; fades in ~0.6 s. */
+  showClickMarker(x: number, y: number, kind: 'walk' | 'action'): void;
+  /** XP drop / hit splat that rises and fades (~1.2 s) over an id or a tile; stacks without overlap. */
+  floatText(at: string | { x: number; y: number }, text: string, color?: string): void;
+  /** Level-up particle ring around an id (hex colour); skipped when motion is 'off'. */
+  burst(id: string, color: number): void;
+  readonly feedback: Feedback3d;
   dispose(): void;
 }
 
@@ -138,6 +151,20 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
     bridges.geometry.dispose();
     bridges = null;
   };
+  const anchorOf = (id: string, out: THREE.Vector3): boolean => {
+    const a = figures.get(id);
+    if (a) {
+      out.copy(a.rig.group.position);
+      out.y += a.rig.height * (a.rig.group.scale.y || 1);
+      return true;
+    }
+    const o = nodes.get(id)?.group ?? facilities.get(id) ?? fires.get(id)?.group;
+    if (!o) return false;
+    out.copy(o.position);
+    out.y += nodes.has(id) ? 1.8 : fires.has(id) ? 0.9 : 1.4;
+    return true;
+  };
+  const feedback = createFeedback3d(scene, anchorOf, opts.textTexture, opts.textTexture);
   let ground: Ground3d | null = null;
   let bounds: Bounds = { width: 0, height: 0 };
 
@@ -196,6 +223,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       for (const b of buildings.values()) fadeRoof(b, follow.x, follow.y, dt);
       for (const f of fires.values()) animateFire(f, clock);
       fireLights.update(fires.values(), follow.x + 0.5, follow.y + 0.5, clock);
+      feedback.update(dt, motion, rig.camera, size().h);
       renderer.render(scene, rig.camera);
     },
     addFigure(id, look) {
@@ -254,7 +282,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       disposeNode(n);
       nodes.delete(id);
     },
-    pickObject(clientX, clientY) {
+    pickObject(clientX, clientY, opts) {
       const r = renderer.domElement.getBoundingClientRect();
       if (!(r.width > 0) || !(r.height > 0)) return null;
       const nx = ((clientX - r.left) / r.width) * 2 - 1;
@@ -267,10 +295,15 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       for (const a of figures.values()) roots.push(a.rig.group);
       for (const m of [facilities, piles]) for (const o of m.values()) roots.push(o);
       for (const f of fires.values()) roots.push(f.group);
-      const hit = raycaster.intersectObjects(roots, true)[0];
-      let o: THREE.Object3D | null = hit?.object ?? null;
-      while (o && o.userData.pickId === undefined) o = o.parent;
-      return o ? (o.userData.pickId as string) : null;
+      const skip = opts?.skip;
+      for (const hit of raycaster.intersectObjects(roots, true)) {
+        let o: THREE.Object3D | null = hit.object;
+        while (o && o.userData.pickId === undefined) o = o.parent;
+        if (!o) continue;
+        const id = o.userData.pickId as string;
+        if (!skip?.includes(id)) return id;
+      }
+      return null;
     },
     setBuildings(list) {
       for (const b of buildings.values()) {
@@ -339,7 +372,15 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
           piles.delete(id);
         }
     },
+    setLabel: (id, text, o) => feedback.setLabel(id, text, o),
+    showClickMarker: (x, y, k) => feedback.showClickMarker(x, y, k),
+    floatText: (at, text, color) => feedback.floatText(at, text, color),
+    burst(id, color) {
+      if (motion !== 'off') feedback.burst(id, color);
+    },
+    feedback,
     dispose() {
+      feedback.dispose();
       for (const id of [...nodes.keys()]) world.removeNode(id);
       for (const id of [...figures.keys()]) world.removeFigure(id);
       world.setBuildings([]);

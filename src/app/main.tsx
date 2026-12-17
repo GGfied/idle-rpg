@@ -46,7 +46,8 @@ if (import.meta.env.DEV) {
     scene: () => game$.handle().world?.debugHandles(),
     mode: () => game$.mode(),
     playerTile: () => runtime.store.getState().game.movement.position,
-    tileToClient: (t) => game$.handle().debug3d?.tileToClient(t) ?? null,
+    tileToClient: (t, h) => game$.handle().debug3d?.tileToClient(t, h) ?? null,
+    debug3d: () => game$.handle().debug3d,
     setTickMs,
     tickMs: () => runtime.ticker.intervalMs,
   };

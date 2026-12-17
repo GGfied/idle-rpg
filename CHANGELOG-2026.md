@@ -2,6 +2,24 @@
 
 ## 2026-12-18
 
+### v0.1.8 · 2026-12-18 SGT
+
+**3D world: visible axe, pickaxe and rod**
+
+#### Fixed
+
+- **`src/render/three/figure3d.ts`** - the held axe, pickaxe and rod were parented under the scaled hand mesh and
+  drawn at 15% size (an axe ~9 cm long); they now mount on an unscaled hand pivot at full size (axe 0.6, rod 1.4).
+- **`src/app/scenes3d/createGame3d.ts`** - tapping your own character in 3D no longer walks you a tile and cancels
+  what you were doing.
+
+#### Added
+
+- **`src/render/three/feedback3d.ts`** - nameplates, tap marker, rising XP/hit numbers and level-up burst for 3D
+  (built; shown in a coming version).
+- **`pickObject(x, y, { skip })`** - picking can look past given ids (e.g. the player) to what is behind them.
+- DEV `__idleRpg.debug3d()` (pick, trees, tileToClient) and `tests/e2e/chop3d.e2e.mjs` (work in progress).
+
 ### v0.1.7 · 2026-12-18 SGT
 
 **3D world: animations, NPCs and HP bar**

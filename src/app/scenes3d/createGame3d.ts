@@ -9,6 +9,7 @@ import type { GameHandle } from '@app/scenes/createGame';
 import type { SceneDeps } from '@app/scenes/WorldScene';
 import { advanceTrail, renderPosition, startTrail } from '@app/scenes/renderTrail';
 import { WORLD_TILE_SOURCE } from '@app/scenes/worldTileSource';
+import { CONTENT } from '@app/registry';
 import { createNodes3d } from './nodes3d';
 import { createProps3d } from './props3d';
 import { createNpcs3d } from './npcs3d';
@@ -38,7 +39,11 @@ export interface Game3dOptions {
 export interface Debug3d {
   playerTile(): Tile;
   /** Client point of a tile centre, or null when it is off screen. */
-  tileToClient(tile: Tile): { x: number; y: number } | null;
+  tileToClient(tile: Tile, height?: number): { x: number; y: number } | null;
+  /** What a tap at a client point would pick (node id, figure id, ...), or null. */
+  pick(x: number, y: number): string | null;
+  /** Tree nodes (id + tile), for QA scripts. */
+  trees(): { id: string; x: number; y: number }[];
 }
 
 /** Same contract as createGame: mounts the 3D world in `parent`. */
@@ -64,6 +69,9 @@ export function createGame3d(
   const input = (opts.createInput ?? ((t) => createGestureInput(t)))(parent);
   input.on('tap', ({ x, y }) => {
     const picked = world.pickObject(x, y);
+    // The player figure stands in front of the tree it chops: a tap on it must not fall through to
+    // walkTo (that cancels the chop). Nothing to do for a tap on yourself.
+    if (picked === PLAYER_FIGURE) return;
     if (
       picked &&
       (monsters.tap(picked) || npcs.tap(picked) || nodes.tap(picked) || props.tap(picked))
@@ -124,11 +132,13 @@ export function createGame3d(
 
   const debug3d: Debug3d = {
     playerTile: () => ({ ...deps.store.getState().game.movement.position }),
-    tileToClient(tile) {
+    pick: (x, y) => world.pickObject(x, y),
+    trees: () => [...CONTENT.trees.values()].map((t) => ({ id: t.nodeId, x: t.x, y: t.y })),
+    tileToClient(tile, height = 0) {
       const canvas = parent.querySelector('canvas');
       if (!canvas) return null;
       const r = canvas.getBoundingClientRect();
-      const v = new THREE.Vector3(tile.x + 0.5, 0, tile.y + 0.5).project(world.rig.camera);
+      const v = new THREE.Vector3(tile.x + 0.5, height, tile.y + 0.5).project(world.rig.camera);
       if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return null;
       return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
     },

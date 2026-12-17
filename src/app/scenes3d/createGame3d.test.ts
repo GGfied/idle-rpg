@@ -90,6 +90,13 @@ describe('createGame3d', () => {
     expect(walkTo).not.toHaveBeenCalled();
   });
 
+  it('a tap on the player figure (in front of the tree it chops) does not walk or cancel', () => {
+    const { walkTo, handlers, world } = setup();
+    world.pickObject.mockReturnValueOnce('player');
+    handlers.tap!({ x: 1, y: 2 });
+    expect(walkTo).not.toHaveBeenCalled();
+  });
+
   it('long-press on a picked node opens its menu at the pointer', () => {
     const { handlers, world, nodes } = setup();
     world.pickObject.mockReturnValueOnce('tree_1');
