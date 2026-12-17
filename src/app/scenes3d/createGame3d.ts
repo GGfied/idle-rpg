@@ -1,0 +1,127 @@
+import * as THREE from 'three';
+import { CHUNK_SIZE } from '@features/world';
+import { createWorld3d } from '@render/three';
+import type { World3d } from '@render/three';
+import { createGestureInput } from '@platform/input';
+import type { GestureInput } from '@platform/input';
+import type { Tile } from '@core/contracts';
+import type { GameHandle } from '@app/scenes/createGame';
+import type { SceneDeps } from '@app/scenes/WorldScene';
+import { advanceTrail, renderPosition, startTrail } from '@app/scenes/renderTrail';
+import { WORLD_TILE_SOURCE } from '@app/scenes/worldTileSource';
+import { createNodes3d } from './nodes3d';
+
+export const PLAYER_FIGURE = 'player';
+const DRAG_YAW = 0.008;
+const DRAG_PITCH = 0.005;
+const KEY_YAW = 0.12;
+
+/** Overridable pieces, for tests. */
+export interface Game3dOptions {
+  createWorld?: (parent: HTMLElement) => World3d;
+  createNodes?: typeof createNodes3d;
+  createInput?: (target: HTMLElement) => GestureInput;
+}
+
+/** DEV/QA handles for the 3D view. */
+export interface Debug3d {
+  playerTile(): Tile;
+  /** Client point of a tile centre, or null when it is off screen. */
+  tileToClient(tile: Tile): { x: number; y: number } | null;
+}
+
+/** Same contract as createGame: mounts the 3D world in `parent`. */
+export function createGame3d(
+  parent: HTMLElement,
+  deps: SceneDeps,
+  opts: Game3dOptions = {},
+): GameHandle {
+  const world = (opts.createWorld ?? ((p) => createWorld3d(p, { chunkSize: CHUNK_SIZE })))(parent);
+  world.setGround(WORLD_TILE_SOURCE);
+  world.addFigure(PLAYER_FIGURE);
+  parent.style.touchAction = 'none';
+  const nodes = (opts.createNodes ?? createNodes3d)(world, deps);
+
+  const start = deps.store.getState().game.movement.position;
+  let trail = startTrail(start, deps.tick());
+  let facing = 0;
+
+  const input = (opts.createInput ?? ((t) => createGestureInput(t)))(parent);
+  input.on('tap', ({ x, y }) => {
+    const picked = world.pickObject(x, y);
+    if (picked && nodes.tap(picked)) return;
+    const tile = world.pickTile(x, y);
+    if (!tile) return;
+    const store = deps.store.getState();
+    store.closeMenu();
+    store.cancelUse();
+    store.walkTo(tile);
+    deps.audio.play('walkClick');
+  });
+  input.on('longPress', ({ x, y }) => {
+    const picked = world.pickObject(x, y);
+    if (picked) nodes.menu(picked, x, y);
+  });
+  input.on('drag', ({ dx, dy }) => {
+    world.rotate(dx * DRAG_YAW);
+    world.rig.tilt(dy * DRAG_PITCH);
+  });
+  input.on('pinch', ({ scale }) => world.zoomBy(scale));
+
+  const onKey = (e: KeyboardEvent): void => {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.key === 'ArrowLeft') world.rotate(-KEY_YAW);
+    else if (e.key === 'ArrowRight') world.rotate(KEY_YAW);
+  };
+  window.addEventListener('keydown', onKey);
+
+  const frame = (): void => {
+    const pos = deps.store.getState().game.movement.position;
+    const before = trail;
+    trail = advanceTrail(trail, pos, deps.tick());
+    const sx = trail.to.x - trail.from.x;
+    const sy = trail.to.y - trail.from.y;
+    if (trail !== before && (sx !== 0 || sy !== 0)) facing = Math.atan2(sx, sy);
+    const at = renderPosition(trail, deps.alpha());
+    world.moveFigure(PLAYER_FIGURE, at.x, at.y, facing);
+    world.setFollow(at.x, at.y);
+    world.render();
+  };
+  frame();
+  let raf = requestAnimationFrame(function loop() {
+    frame();
+    raf = requestAnimationFrame(loop);
+  });
+
+  const resize = (): void => world.resize();
+  const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(resize);
+  observer?.observe(parent);
+  window.addEventListener('resize', resize);
+
+  const debug3d: Debug3d = {
+    playerTile: () => ({ ...deps.store.getState().game.movement.position }),
+    tileToClient(tile) {
+      const canvas = parent.querySelector('canvas');
+      if (!canvas) return null;
+      const r = canvas.getBoundingClientRect();
+      const v = new THREE.Vector3(tile.x + 0.5, 0, tile.y + 0.5).project(world.rig.camera);
+      if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return null;
+      return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+    },
+  };
+
+  return {
+    destroy: () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', resize);
+      observer?.disconnect();
+      input.destroy();
+      nodes.destroy();
+      world.removeFigure(PLAYER_FIGURE);
+      world.dispose();
+    },
+    debug3d,
+  };
+}

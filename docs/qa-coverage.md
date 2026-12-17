@@ -16,6 +16,7 @@ Legend: ✅ verified (pass + test proven to fail when broken) · 🔧 code done,
 | B2 Animations auto-defaulted to Reduced | ✅ default On, v1 reduced→on, explicit Reduced kept; animDefault.e2e in Brave desktop + phone, mutant red |
 | Full run-all R2 (2026-10-09, user ask) | 93/103. Fixed since: isoTap + smoke c/d (stale tests ✅), nameplate p3 (stale oracle ✅). ⏳ axeSound first hit gap (T-9 integrator). Flakes that passed alone: fishing, newfish, depositChest, playerLook, camJerk, ground |
 | e2e harness: CPU gate (80%, ≤4 Chromes) ✅; S1 shared server ⏳ (post-swap: smoke, isoTap, nameplateClampPlay, skillTags) | |
+| 3D world (runbook 2026-12-18): S2 `world3d` pref | ➖ unit tests + mutant red; browser check owed in S6 |
 | Cook pose rear hand (M4) | ❌ parked, only on the user's ask |
 | Locked dialogue: amber "important" chat lines | ➖ no important lines exist yet |
 | Not covered by choice: landscape phone for most rows; GATE of every e2e on one build (user skipped) | — |

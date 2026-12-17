@@ -39,6 +39,7 @@ export function defaultPreferences(_prefersReducedMotion?: boolean): Preferences
     },
     visuals: { vfx: mode, animations: mode },
     playerLook: 'player',
+    world3d: false,
   };
 }
 

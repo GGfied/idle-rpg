@@ -1,5 +1,41 @@
 # Changelog 2026
 
+## 2026-12-18
+
+### v0.1.5 · 2026-12-18 SGT
+
+**Experimental 3D world (Three.js) behind Settings → "3D world"**
+
+Version 0.1.5. A first 3D view of the world, built with Three.js and drawn from code in a low-poly style, with an
+OSRS-style camera. It is off by default; turning on Settings → Visuals → "3D world" swaps the 2D world for the 3D one
+in place, and turning it off swaps back. Game logic, saves and the HUD are shared by both views.
+
+#### Added
+
+- **`three` 0.187.0**, **`@types/three` 0.187.0** - pinned; ESLint lets only `src/render/three/**` and
+  `src/app/scenes3d/**` import them.
+- **`preferences.world3d`** (default false) - additive pref, no version bump; non-boolean stored values fall back to
+  false.
+- **Settings → Visuals → "3D world"** (`World3dRow`) - "Experimental. Shows the world in 3D."
+- **`src/render/three/`** - `createWorld3d`: chunked low-poly ground in the 2D map colours with translucent water and
+  bridges; camera that follows the player (drag to rotate/tilt, wheel/pinch to zoom, arrow keys rotate; tilt 30–70°);
+  tap-to-tile and tap-to-object picking; low-poly trees (normal, oak, willow, pine), rocks (copper, tin, iron, coal) and
+  fishing spots with depleted states; buildings with roofs that fade when you walk inside; bank, furnace, range, anvil
+  and altar; flickering fires (up to 4 lit); item piles on the ground; player/NPC figures in their 2D looks and
+  low-poly monsters (humanoid, quadruped, blob, bird) with walk/run/chop/mine/fish/cook/attack/hit/death animation
+  that follows the Animations setting, and overhead HP bars. (Buildings, facilities, fires, items, NPCs and monsters
+  are built but not yet placed in the 3D world.)
+- **Trees, rocks and fishing spots in 3D** - tap to chop/mine/fish (or use a selected item), long-press for the same
+  menu as 2D with locked reasons; stumps, rubble and respawns; fishing spots move.
+- **`src/app/game/nodeMenu.ts`** - the tree/rock/spot tap and menu logic shared by 2D and 3D.
+- **`src/app/scenes3d/createGame3d.ts`**, **`src/app/modeSwitch.ts`** - mounts the 2D or 3D world from the pref and
+  swaps on change; tap to walk in 3D. DEV hook `__idleRpg.mode()/playerTile()/tileToClient()`.
+
+#### Fixed
+
+- **`src/app/scenes/WorldScene.ts`** - a resize callback after the 2D world was destroyed no longer touches the dead
+  camera.
+
 ## 2026-10-09
 
 ### v0.1.4 · 2026-10-09 SGT

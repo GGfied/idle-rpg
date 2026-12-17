@@ -31,9 +31,12 @@ const banLayers = (names, why) => ban(names, why);
 const PHASER = ['phaser'];
 const REACT = ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'];
 const STATE = ['zustand', 'zustand/*'];
+const THREE = ['three', 'three/*'];
+const THREE_MSG = 'three is only for render/three/ and app/scenes3d/.';
 
-const zone = (files, patterns, paths = []) => ({
+const zone = (files, patterns, paths = [], ignores = []) => ({
   files,
+  ...(ignores.length ? { ignores } : {}),
   rules: { 'no-restricted-imports': ['error', { paths, patterns }] },
 });
 const pathsFor = (names, message) => names.map((name) => ({ name, message }));
@@ -51,7 +54,11 @@ export default tseslint.config(
   },
 
   // Default for everything in src: no parent-relative imports, no deep imports.
-  zone(['src/**/*.{ts,tsx}', 'tests/**/*.ts'], [noParentRelative, ...deepImports]),
+  zone(
+    ['src/**/*.{ts,tsx}', 'tests/**/*.ts'],
+    [noParentRelative, ...deepImports],
+    pathsFor(THREE, THREE_MSG),
+  ),
 
   // core: pure TypeScript, imports nothing outside core.
   zone(
@@ -62,7 +69,7 @@ export default tseslint.config(
       banLayers(LAYERS, 'core/ must not import features, render, audio, platform or app.'),
     ],
     pathsFor(
-      [...PHASER, ...REACT, ...STATE],
+      [...PHASER, ...REACT, ...STATE, ...THREE],
       'core/ is pure TypeScript (no Phaser/React/Zustand).',
     ),
   ),
@@ -91,7 +98,7 @@ export default tseslint.config(
       },
     ],
     pathsFor(
-      [...PHASER, ...REACT, ...STATE],
+      [...PHASER, ...REACT, ...STATE, ...THREE],
       'core/ is pure TypeScript (no Phaser/React/Zustand).',
     ),
   ),
@@ -108,7 +115,7 @@ export default tseslint.config(
       ),
       banLayers(['@render', '@audio', '@platform', '@app'], 'features/ depends on core only.'),
     ],
-    pathsFor([...PHASER, ...REACT, ...STATE], 'Feature logic is pure TypeScript.'),
+    pathsFor([...PHASER, ...REACT, ...STATE, ...THREE], 'Feature logic is pure TypeScript.'),
   ),
 
   // render: core (types only, by convention) plus Phaser; never game logic.
@@ -123,7 +130,24 @@ export default tseslint.config(
         'render/ reads state; it never imports game logic.',
       ),
     ],
-    pathsFor([...REACT, ...STATE], 'render/ uses Phaser only; React is for app/ui.'),
+    [
+      ...pathsFor([...REACT, ...STATE], 'render/ uses Phaser only; React is for app/ui.'),
+      ...pathsFor(THREE, THREE_MSG),
+    ],
+    ['src/render/three/**'],
+  ),
+  zone(
+    ['src/render/three/**/*.{ts,tsx}'],
+    [
+      noParentRelative,
+      coreDeep,
+      renderDeep,
+      banLayers(
+        ['@features', '@app', '@audio', '@platform'],
+        'render/ reads state; it never imports game logic.',
+      ),
+    ],
+    pathsFor([...REACT, ...STATE], 'render/ uses Phaser/three only; React is for app/ui.'),
   ),
 
   // audio and platform: core only (plus Phaser types).
@@ -135,7 +159,10 @@ export default tseslint.config(
       banLayers(['@features', '@render', '@app'], 'audio/ and platform/ depend on core only.'),
       banLayers(['@audio', '@platform'], 'audio/ and platform/ do not import each other.'),
     ],
-    pathsFor([...REACT, ...STATE], 'audio/ and platform/ do not use React or Zustand.'),
+    pathsFor(
+      [...REACT, ...STATE, ...THREE],
+      'audio/ and platform/ do not use React, Zustand or three.',
+    ),
   ),
 
   // app: integration layer, may import everything; Phaser only in scenes, React only in ui.
@@ -145,17 +172,27 @@ export default tseslint.config(
     [
       ...pathsFor(PHASER, 'Phaser is only for render/ and app/scenes/.'),
       ...pathsFor(REACT, 'React is only for app/ui/.'),
+      ...pathsFor(THREE, THREE_MSG),
+    ],
+    ['src/app/scenes3d/**'],
+  ),
+  zone(
+    ['src/app/scenes3d/**/*.{ts,tsx}'],
+    [noParentRelative, ...deepImports],
+    [
+      ...pathsFor(PHASER, 'Phaser is only for render/ and app/scenes/.'),
+      ...pathsFor(REACT, 'React is only for app/ui/.'),
     ],
   ),
   zone(
     ['src/app/scenes/**/*.{ts,tsx}'],
     [noParentRelative, ...deepImports],
-    pathsFor(REACT, 'React is only for app/ui/.'),
+    [...pathsFor(REACT, 'React is only for app/ui/.'), ...pathsFor(THREE, THREE_MSG)],
   ),
   zone(
     ['src/app/ui/**/*.{ts,tsx}'],
     [noParentRelative, ...deepImports],
-    pathsFor(PHASER, 'Phaser is not for app/ui.'),
+    [...pathsFor(PHASER, 'Phaser is not for app/ui.'), ...pathsFor(THREE, THREE_MSG)],
   ),
 
   // Tooling scripts run in Node.

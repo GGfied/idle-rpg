@@ -3,6 +3,8 @@ import { clampTickMs } from '@app/game/retimeTicker';
 import { createRuntime } from '@app/runtime';
 import { frameAlpha } from '@app/scenes/renderTrail';
 import { createGame } from '@app/scenes/createGame';
+import { createGame3d } from '@app/scenes3d/createGame3d';
+import { createModeSwitch } from '@app/modeSwitch';
 import { mountHud } from '@app/ui/mount';
 
 const game = document.getElementById('game');
@@ -12,12 +14,16 @@ if (!game || !hud) throw new Error('index.html is missing #game / #hud');
 applySafeAreaVars();
 const runtime = createRuntime();
 const unmountHud = mountHud(hud, runtime);
-const game$ = createGame(game, {
+const sceneDeps = {
   store: runtime.store,
   alpha: () => frameAlpha(runtime.ticker, performance.now()),
   tick: () => runtime.ticker.tick,
   audio: runtime.audio,
   onEvents: runtime.onEvents,
+};
+const game$ = createModeSwitch(game, runtime.store, {
+  '2d': (p) => createGame(p, sceneDeps),
+  '3d': (p) => createGame3d(p, sceneDeps),
 });
 const destroyGame = game$.destroy;
 // Browsers only allow sound after a user gesture.
@@ -37,7 +43,10 @@ if (import.meta.env.DEV) {
   if (fromUrl !== null) setTickMs(Number(fromUrl));
   window.__idleRpg = {
     store: runtime.store,
-    scene: () => game$.world.debugHandles(),
+    scene: () => game$.handle().world?.debugHandles(),
+    mode: () => game$.mode(),
+    playerTile: () => runtime.store.getState().game.movement.position,
+    tileToClient: (t) => game$.handle().debug3d?.tileToClient(t) ?? null,
     setTickMs,
     tickMs: () => runtime.ticker.intervalMs,
   };

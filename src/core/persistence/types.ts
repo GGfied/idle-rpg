@@ -72,6 +72,8 @@ export interface Preferences {
   visuals: { vfx: 'on' | 'reduced' | 'off'; animations: 'on' | 'reduced' | 'off' };
   /** Which figure sprite the player is drawn with. A preference, never part of the save. */
   playerLook: 'player' | 'player_f';
+  /** Show the 3D world view. A preference, never part of the save. Default false. */
+  world3d: boolean;
 }
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };

@@ -325,6 +325,40 @@ describe('preferences additive fields (no version bump)', () => {
   });
 });
 
+describe('world3d pref (additive, no version bump)', () => {
+  const env3 = (prefs: unknown) => JSON.stringify({ version: PREFS_VERSION, prefs });
+  it('world3d defaults to false', () => {
+    expect(make().store.get().world3d).toBe(false);
+    expect(defaultPreferences().world3d).toBe(false);
+  });
+  it('old prefs without world3d load false and keep other values', () => {
+    const p = make(false, {
+      [PREFS_KEY]: env3({ hud: { minimap: false }, playerLook: 'player_f' }),
+    }).store.get();
+    expect(p.world3d).toBe(false);
+    expect(p.hud.minimap).toBe(false);
+    expect(p.playerLook).toBe('player_f');
+  });
+  it('the v1 fixture loads with world3d false', () => {
+    const v1 = fixturePrefsV1.replace('"__VISUALS__"', JSON.stringify({ vfx: 'on' }));
+    expect(make(false, { [PREFS_KEY]: v1 }).store.get().world3d).toBe(false);
+  });
+  it.each([1, 'true', null, {}, []])('non-boolean stored %j falls back to false', (bad) => {
+    const { store } = make(false, { [PREFS_KEY]: env3({ world3d: bad, hud: { orbs: false } }) });
+    expect(store.get().world3d).toBe(false);
+    expect(store.get().hud.orbs).toBe(false);
+  });
+  it('set(true) round-trips and non-boolean set is rejected', () => {
+    const { store, storage } = make();
+    expect(store.set({ world3d: 1 as unknown as boolean }).ok).toBe(false);
+    expect(store.set({ world3d: true }).ok).toBe(true);
+    expect(stored(storage).prefs.world3d).toBe(true);
+    expect(createPreferencesStore({ storage, prefersReducedMotion: false }).get().world3d).toBe(
+      true,
+    );
+  });
+});
+
 describe('prefs migration v1 -> v2 (reduced came from the auto-default)', () => {
   const v1 = (visuals: unknown) => fixturePrefsV1.replace('"__VISUALS__"', JSON.stringify(visuals));
   it('PREFS_VERSION is 2', () => expect(PREFS_VERSION).toBe(2));

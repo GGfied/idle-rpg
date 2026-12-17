@@ -80,7 +80,8 @@ import { clampCentreToDiamond, panScroll } from '@app/scenes/panCamera';
 import { followOffset, hudInsets, withStackedAbove } from '@app/scenes/visibleArea';
 import type { NpcInstance } from '@features/npc';
 import { facilityMenu, npcMenu } from '@app/game/menus';
-import { lockableOption, lockedReason } from '@app/game/menuLock';
+import { nodeMenu } from '@app/game/nodeMenu';
+import type { NodeRef } from '@app/game/nodeMenu';
 import { flashEvent } from '@app/scenes/stopFlash';
 import { CONTENT } from '@app/registry';
 import { gatherNode } from '@app/game/gatherNode';
@@ -476,7 +477,10 @@ export class WorldScene extends Phaser.Scene {
    * the part that is still visible, and redo it on resize, sheet open/close and zoom.
    */
   private watchVisibleArea(): void {
+    // The game can be destroyed (3D mode switch) while a resize callback is still queued.
+    let gone = false;
     const apply = (): void => {
+      if (gone) return;
       const min = minZoomForWindow(this.cam, WINDOW_RADIUS, CHUNK_SIZE);
       if (this.cam.zoom < min) setCameraZoom(this.cam, min);
       const canvas = this.game.canvas.getBoundingClientRect();
@@ -526,7 +530,11 @@ export class WorldScene extends Phaser.Scene {
         subtree: true,
         attributeFilter: ['class', 'style', 'data-collapsed', 'data-settings'],
       });
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
+      gone = true;
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      gone = true;
       this.scale.off(Phaser.Scale.Events.RESIZE, apply);
       window.removeEventListener('resize', apply);
       this.observer?.disconnect();
@@ -711,6 +719,13 @@ export class WorldScene extends Phaser.Scene {
         tileAt(x, y);
       if (!tile) return;
       const store = this.deps.store.getState();
+      const node: NodeRef | undefined = tree
+        ? { tree }
+        : rock
+          ? { rock }
+          : spot
+            ? { spot }
+            : undefined;
       const options: MenuOption[] = npc
         ? npcMenu(npc.npcId).entries.map((e) => ({
             label: e.label,
@@ -732,37 +747,9 @@ export class WorldScene extends Phaser.Scene {
                     ? store.interactFacility(obj.objectId, e.optionId)
                     : store.examineFacility(obj.objectId),
               }))
-            : spot
-              ? [
-                  lockableOption(
-                    { label: spotVerb(spot), onSelect: () => store.interactSpot(spot.spotId) },
-                    lockedReason(store.game, CONTENT, { kind: 'spot', defId: spot.defId }),
-                    store.say,
-                  ),
-                  { label: 'Examine Fishing spot', onSelect: () => store.examineSpot(spot.spotId) },
-                ]
-              : rock
-                ? [
-                    lockableOption(
-                      { label: 'Mine Rock', onSelect: () => store.interactTree(rock.nodeId) },
-                      lockedReason(store.game, CONTENT, { kind: 'node', defId: rock.defId }),
-                      store.say,
-                    ),
-                    { label: 'Examine Rock', onSelect: () => store.examineTree(rock.nodeId) },
-                  ]
-                : tree
-                  ? [
-                      lockableOption(
-                        {
-                          label: 'Chop down Tree',
-                          onSelect: () => store.interactTree(tree.nodeId),
-                        },
-                        lockedReason(store.game, CONTENT, { kind: 'node', defId: tree.defId }),
-                        store.say,
-                      ),
-                      { label: 'Examine Tree', onSelect: () => store.examineTree(tree.nodeId) },
-                    ]
-                  : [{ label: 'Walk here', onSelect: () => store.walkTo(tile) }];
+            : node
+              ? nodeMenu(store, CONTENT, node).options.slice(0, -1)
+              : [{ label: 'Walk here', onSelect: () => store.walkTo(tile) }];
       options.push({ label: 'Cancel', onSelect: () => undefined });
       store.openMenu({
         x,
@@ -773,13 +760,9 @@ export class WorldScene extends Phaser.Scene {
             ? facilityMenu('fire').title
             : obj
               ? facilityMenu(obj.kind).title
-              : spot
-                ? 'Fishing spot'
-                : rock
-                  ? rockTitle(rock)
-                  : tree
-                    ? treeTitle(tree)
-                    : 'Ground',
+              : node
+                ? nodeMenu(store, CONTENT, node).title
+                : 'Ground',
         options,
       });
     });
@@ -844,11 +827,3 @@ export class WorldScene extends Phaser.Scene {
     this.buildings?.destroyAll();
   }
 }
-
-const treeTitle = (t: TreeSpawn): string => (t.defId === 'oak_tree' ? 'Oak tree' : 'Tree');
-
-const rockTitle = (r: RockSpawn): string =>
-  r.defId.replace('_rock', '').replace(/^./, (c) => c.toUpperCase()) + ' rock';
-
-const spotVerb = (s: FishingSpotSpawn): string =>
-  s.defId === 'bait_spot' ? 'Bait Fishing spot' : 'Net Fishing spot';

@@ -51,3 +51,7 @@ Full history: docs/archive/agent-memory-graphics-2026-10-09.md
 
 ## Shell gotchas (macOS)
 - `sed -i` fails/silently skips: use python replace and grep the result. Never start a command with a bare `cat >` (hangs). Check files exist after `a && cat > f`. Don't cp -r dirs holding a node_modules symlink. vitest hides console.log: write to a file.
+- 2026-12-17 render/three: lint bans ../ imports (use @render/*); three Vertex colours + LinearSRGB output keeps 2D hex colours; test fakes via opts.renderer + parent {clientWidth}.
+- 2026-12-17 three nodes: merge per-look pieces into ONE vertex-coloured geometry (1 draw call/node, shared cache + shared material); flipped cones via geometry.rotateX not negative scale (winding). Mutant dirs: never 'rm -rf ./*' (classifier blocks), use fresh mkdir $$.
+- 2026-12-17 three props: Object3D getObjectByProperty reads obj[prop], not userData (find via children + userData.pickId). Pool PointLights (fixed 4, intensity 0 when idle) so shader never recompiles. Invisible `MeshBasicMaterial{visible:false}` proxy gives tap targets for tiny meshes and costs no draw call. Roof fade needs a per-building material (toggle transparent/depthWrite at alpha<1).
+- 2026-12-17 three actors: Rig {body,legs,arms,wings,tool} pivots + one pure pose(state,t,amp) in anim3d.ts; shared mat cache by colour, hit flash = swap to shared red mat and restore; off-mode one-shots must zero their sin() (-0 vs 0 in tests: compare Math.abs). Name collisions (pivot+mesh same name) in tests: filter by type Group.

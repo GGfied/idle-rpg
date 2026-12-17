@@ -115,6 +115,24 @@ function CharacterPref() {
   return <CharacterRow look={look} onSelect={(l) => setPref({ playerLook: l })} />;
 }
 
+/** Experimental 3D world switch; only sets the pref (the app mounts the matching world). */
+export function World3dRow({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <ToggleRow
+      label="3D world"
+      checked={on}
+      description="Experimental. Shows the world in 3D."
+      onChange={onChange}
+    />
+  );
+}
+
+function World3dPref() {
+  const on = useApp((s) => s.prefs.world3d);
+  const setPref = useSetPref();
+  return <World3dRow on={on} onChange={(v) => setPref({ world3d: v })} />;
+}
+
 /** Screen + Notifications + Visuals: bound to `prefs`/`setPref`. */
 function PrefSections() {
   const hud = useHud();
@@ -150,6 +168,7 @@ function PrefSections() {
       {NOTIFY_ROWS.map(([k, l]) => toggle('notifications', k, notes[k], l))}
       <h3 className="settings-section">Visuals</h3>
       <CharacterPref />
+      <World3dPref />
       {VISUAL_ROWS.map(([k, l]) => {
         const value: Mode = visuals[k];
         const table = PREF_DESCRIPTIONS[`visuals.${k}`] as Record<string, string>;

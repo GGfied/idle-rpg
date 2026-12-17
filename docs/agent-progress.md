@@ -52,3 +52,13 @@ Older lines: `docs/archive/agent-progress-2026-10-08.md`.
 - 03:35 qa t22: smoke check e reload race fixed (old-page marker), live green, mutant red for right reason — next: report
 - 03:41 qa B2c: animDefault.e2e.mjs done, live green, mutant red — next: report
 - 03:35 core release: version 0.1.3 -> 0.1.4 in package.json + lock — next: lint/test/build
+- 16:28 persistence S2 world3d: top-level pref world3d=false (additive, no bump), tests green, mutant red, lint/test/build run — next: report
+- 16:29 core S1: three 0.187.0 + @types/three 0.187.0 pinned, eslint three boundary (render/three, app/scenes3d only); lint/test/build green — next: report
+- 16:30 hud S5 3D world toggle: ToggleRow in Settings Visuals + World3dRow.test.tsx, lint/test/build green, mutant red — next: integrator mounts world on prefs.world3d
+- 16:40 graphics S3 render/three: world3d/cameraRig/ground3d/figure3d + 9 tests green, mutant red, lint/test/build green — next: report
+- 16:45 graphics P1a render/three nodes3d: trees/rocks/spots + pickObject, 7 tests green, mutant red, lint/test/build green — next: integrator wires addNode
+- 16:44 integrator S4: createGame3d + modeSwitch wired in main, lint/test/build green, browser-checked 2D<->3D + tap-walk — next: qa
+- 16:44 graphics P1b render/three: buildings/bridges/facilities/fires/ground items + 10 tests green, mutant red, lint/test/build run — next: integrator wires setBuildings/addFacility/addFire/setGroundItems
+- 16:45 core version: bumped 0.1.4 -> 0.1.5 in package.json + package-lock.json — next: main session changelog
+- 16:49 integrator P1a-wire: 3D nodes (add/sync/tap/menu) in scenes3d/nodes3d.ts + shared game/nodeMenu.ts (2D menu now uses it); tests+lint(eslint)+build green — next: browser check
+- 16:51 graphics P1c: 3D figure looks, monsters, setAnim/setHealth/setMotionLevel in render/three — done; lint/test/build green, mutant red
