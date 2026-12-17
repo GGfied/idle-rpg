@@ -53,6 +53,7 @@ function setup() {
   const handle = createGame3d({ style: {} } as unknown as HTMLElement, deps, {
     createWorld: () => world as unknown as World3d,
     createNodes: () => nodes,
+    createProps: () => ({ tap: () => false, menu: () => false, destroy: () => undefined }),
     createInput: () => input as unknown as GestureInput,
   });
   return { walkTo, world, handlers, handle, input, nodes };

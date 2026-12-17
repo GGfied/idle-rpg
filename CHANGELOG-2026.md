@@ -2,6 +2,18 @@
 
 ## 2026-12-18
 
+### v0.1.6 · 2026-12-18 SGT
+
+**3D world: buildings, facilities, fires and ground items**
+
+#### Added
+
+- **`src/app/scenes3d/props3d.ts`** - in 3D the world's buildings (roofs fade inside) and facilities appear; fires
+  appear when lit and go out when burnt; item piles follow the ground. Tap a facility to use it (bank, smelt, cook,
+  pray), tap a fire to cook, tap a pile to take it; long-press for the same menus as 2D; use a selected item on a
+  facility or fire.
+- **`src/app/game/objectMenu.ts`** - facility, fire and ground-pile menu options shared by 2D and 3D.
+
 ### v0.1.5 · 2026-12-18 SGT
 
 **Experimental 3D world (Three.js) behind Settings → "3D world"**

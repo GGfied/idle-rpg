@@ -10,6 +10,7 @@ import type { SceneDeps } from '@app/scenes/WorldScene';
 import { advanceTrail, renderPosition, startTrail } from '@app/scenes/renderTrail';
 import { WORLD_TILE_SOURCE } from '@app/scenes/worldTileSource';
 import { createNodes3d } from './nodes3d';
+import { createProps3d } from './props3d';
 
 export const PLAYER_FIGURE = 'player';
 const DRAG_YAW = 0.008;
@@ -20,6 +21,7 @@ const KEY_YAW = 0.12;
 export interface Game3dOptions {
   createWorld?: (parent: HTMLElement) => World3d;
   createNodes?: typeof createNodes3d;
+  createProps?: typeof createProps3d;
   createInput?: (target: HTMLElement) => GestureInput;
 }
 
@@ -42,6 +44,8 @@ export function createGame3d(
   parent.style.touchAction = 'none';
   const nodes = (opts.createNodes ?? createNodes3d)(world, deps);
 
+  const props = (opts.createProps ?? createProps3d)(world, deps);
+
   const start = deps.store.getState().game.movement.position;
   let trail = startTrail(start, deps.tick());
   let facing = 0;
@@ -49,7 +53,7 @@ export function createGame3d(
   const input = (opts.createInput ?? ((t) => createGestureInput(t)))(parent);
   input.on('tap', ({ x, y }) => {
     const picked = world.pickObject(x, y);
-    if (picked && nodes.tap(picked)) return;
+    if (picked && (nodes.tap(picked) || props.tap(picked))) return;
     const tile = world.pickTile(x, y);
     if (!tile) return;
     const store = deps.store.getState();
@@ -60,7 +64,7 @@ export function createGame3d(
   });
   input.on('longPress', ({ x, y }) => {
     const picked = world.pickObject(x, y);
-    if (picked) nodes.menu(picked, x, y);
+    if (picked && !nodes.menu(picked, x, y)) props.menu(picked, x, y);
   });
   input.on('drag', ({ dx, dy }) => {
     world.rotate(dx * DRAG_YAW);
@@ -119,6 +123,7 @@ export function createGame3d(
       observer?.disconnect();
       input.destroy();
       nodes.destroy();
+      props.destroy();
       world.removeFigure(PLAYER_FIGURE);
       world.dispose();
     },

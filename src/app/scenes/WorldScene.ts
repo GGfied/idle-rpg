@@ -80,6 +80,7 @@ import { clampCentreToDiamond, panScroll } from '@app/scenes/panCamera';
 import { followOffset, hudInsets, withStackedAbove } from '@app/scenes/visibleArea';
 import type { NpcInstance } from '@features/npc';
 import { facilityMenu, npcMenu } from '@app/game/menus';
+import { facilityOptions, fireOptions, groundOptions } from '@app/game/objectMenu';
 import { nodeMenu } from '@app/game/nodeMenu';
 import type { NodeRef } from '@app/game/nodeMenu';
 import { flashEvent } from '@app/scenes/stopFlash';
@@ -693,19 +694,7 @@ export class WorldScene extends Phaser.Scene {
       if (groundId && groundItem) {
         const store = this.deps.store.getState();
         const name = CONTENT.items.get(groundItem.itemId)?.name ?? groundItem.itemId;
-        store.openMenu({
-          x,
-          y,
-          title: name,
-          options: [
-            { label: `Take ${name}`, onSelect: () => store.takeGroundItem(groundId) },
-            {
-              label: 'Walk here',
-              onSelect: () => store.walkTo({ x: groundItem.x, y: groundItem.y }),
-            },
-            { label: 'Cancel', onSelect: () => undefined },
-          ],
-        });
+        store.openMenu({ x, y, ...groundOptions(store, groundItem, name) });
         return;
       }
       const { tree, rock, spot, obj, npc, fire } = hitAt(x, y);
@@ -735,18 +724,9 @@ export class WorldScene extends Phaser.Scene {
                 : store.examineNpc(npc.spawnId),
           }))
         : fire
-          ? facilityMenu('fire').entries.map((e) => ({
-              label: e.label,
-              onSelect: () => (e.optionId ? store.cookOnFire(fire.id) : store.examineFire()),
-            }))
+          ? fireOptions(store, fire.id).options.slice(0, -1)
           : obj
-            ? facilityMenu(obj.kind).entries.map((e) => ({
-                label: e.label,
-                onSelect: () =>
-                  e.optionId
-                    ? store.interactFacility(obj.objectId, e.optionId)
-                    : store.examineFacility(obj.objectId),
-              }))
+            ? facilityOptions(store, obj).options.slice(0, -1)
             : node
               ? nodeMenu(store, CONTENT, node).options.slice(0, -1)
               : [{ label: 'Walk here', onSelect: () => store.walkTo(tile) }];

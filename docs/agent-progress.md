@@ -62,3 +62,5 @@ Older lines: `docs/archive/agent-progress-2026-10-08.md`.
 - 16:45 core version: bumped 0.1.4 -> 0.1.5 in package.json + package-lock.json — next: main session changelog
 - 16:49 integrator P1a-wire: 3D nodes (add/sync/tap/menu) in scenes3d/nodes3d.ts + shared game/nodeMenu.ts (2D menu now uses it); tests+lint(eslint)+build green — next: browser check
 - 16:51 graphics P1c: 3D figure looks, monsters, setAnim/setHealth/setMotionLevel in render/three — done; lint/test/build green, mutant red
+- 16:58 integrator P1b-wire: 3D buildings/facilities/fires/ground piles + pick routing wired (scenes3d/props3d.ts, game/objectMenu.ts shared with 2D) — lint/test/build green, mutant red; next: qa browser check
+- 17:05 core version-bump: app version 0.1.5 -> 0.1.6 (package.json, package-lock.json) — done; next: none
