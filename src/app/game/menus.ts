@@ -1,3 +1,4 @@
+import type { AppState, MenuOption } from '@app/store';
 import { facilityDef, optionsFor } from '@features/facilities';
 import { getNpcDef, optionsFor as npcOptions } from '@features/npc';
 
@@ -29,4 +30,16 @@ export function npcMenu(npcId: string): { title: string; entries: MenuEntry[] } 
       { label: `Examine ${name}` },
     ],
   };
+}
+
+/** NPC long-press menu entries as store options (Examine last; the caller adds Cancel). */
+export function npcMenuOptions(
+  store: Pick<AppState, 'interactNpc' | 'examineNpc'>,
+  npc: { spawnId: string; npcId: string },
+): MenuOption[] {
+  return npcMenu(npc.npcId).entries.map((e) => ({
+    label: e.label,
+    onSelect: () =>
+      e.optionId ? store.interactNpc(npc.spawnId, e.optionId) : store.examineNpc(npc.spawnId),
+  }));
 }

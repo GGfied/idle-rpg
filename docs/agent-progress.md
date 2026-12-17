@@ -64,3 +64,5 @@ Older lines: `docs/archive/agent-progress-2026-10-08.md`.
 - 16:51 graphics P1c: 3D figure looks, monsters, setAnim/setHealth/setMotionLevel in render/three — done; lint/test/build green, mutant red
 - 16:58 integrator P1b-wire: 3D buildings/facilities/fires/ground piles + pick routing wired (scenes3d/props3d.ts, game/objectMenu.ts shared with 2D) — lint/test/build green, mutant red; next: qa browser check
 - 17:05 core version-bump: app version 0.1.5 -> 0.1.6 (package.json, package-lock.json) — done; next: none
+- 17:06 integrator P1c-wire: player/npc/monster 3D wiring done, 4 test files green, mutant red, lint/test/build green — next: qa in browser
+- 17:10 core version-bump: app version 0.1.6 -> 0.1.7 (package.json, package-lock.json) — done; next: none

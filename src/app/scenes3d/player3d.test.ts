@@ -1,0 +1,116 @@
+import { describe, expect, it, vi } from 'vitest';
+import { newGame } from '@app/game/newGame';
+import { CONTENT } from '@app/registry';
+import type { SceneDeps } from '@app/scenes/WorldScene';
+import { createPlayer3d } from './player3d';
+
+const tree = [...CONTENT.trees.values()][0]!;
+
+function setup(animations: 'on' | 'reduced' | 'off' = 'on') {
+  const g = newGame(CONTENT);
+  let state: Record<string, unknown> = {
+    game: g,
+    prefs: { playerLook: 'player', visuals: { vfx: 'on', animations } },
+  };
+  const subs: Array<() => void> = [];
+  let onEv: (e: unknown[]) => void = () => undefined;
+  const deps = {
+    store: { getState: () => state, subscribe: (f: () => void) => (subs.push(f), () => undefined) },
+    onEvents: (cb: (e: unknown[]) => void) => ((onEv = cb), () => undefined),
+  } as unknown as SceneDeps;
+  const world = {
+    addFigure: vi.fn(),
+    removeFigure: vi.fn(),
+    setAnim: vi.fn(),
+    setHealth: vi.fn(),
+    setMotionLevel: vi.fn(),
+  };
+  let t = 0;
+  const player = createPlayer3d(world, deps, () => t);
+  const set = (patch: Record<string, unknown>): void => {
+    state = { ...state, ...patch };
+    subs.forEach((f) => f());
+  };
+  const game = (patch: Record<string, unknown>): void =>
+    set({ game: { ...(state.game as object), ...patch } });
+  return {
+    world,
+    player,
+    set,
+    game,
+    g,
+    emit: (e: unknown[]) => onEv(e),
+    time: (v: number) => (t = v),
+  };
+}
+const anims = (w: { setAnim: ReturnType<typeof vi.fn> }): string[] =>
+  w.setAnim.mock.calls.map((c) => c[1] as string);
+
+describe('player3d', () => {
+  it('adds the figure with the look from prefs', () => {
+    const s = setup();
+    expect(s.world.addFigure).toHaveBeenCalledWith('player', expect.anything());
+  });
+
+  it('walking sets walk, then idle on arrival', () => {
+    const s = setup();
+    s.player.frame(true);
+    s.player.frame(true);
+    s.player.frame(false);
+    expect(anims(s.world)).toEqual(['walk', 'idle']);
+  });
+
+  it('running sets run', () => {
+    const s = setup();
+    s.game({ movement: { ...s.g.movement, running: true } });
+    s.player.frame(true);
+    expect(anims(s.world)).toEqual(['run']);
+  });
+
+  it('chopping a tree sets chop', () => {
+    const s = setup();
+    s.game({
+      gathering: {
+        ...s.g.gathering,
+        session: { nodeId: tree.nodeId, defId: tree.defId, cooldown: 3 },
+      },
+    });
+    s.player.frame(false);
+    expect(anims(s.world)).toEqual(['chop']);
+  });
+
+  it('Animations pref Off sets motion level off live', () => {
+    const s = setup('on');
+    expect(s.world.setMotionLevel).toHaveBeenLastCalledWith('on');
+    s.set({ prefs: { playerLook: 'player', visuals: { vfx: 'on', animations: 'off' } } });
+    expect(s.world.setMotionLevel).toHaveBeenLastCalledWith('off');
+  });
+
+  it('switching the look pref re-adds the figure', () => {
+    const s = setup();
+    s.set({ prefs: { playerLook: 'player_f', visuals: { vfx: 'on', animations: 'on' } } });
+    expect(s.world.removeFigure).toHaveBeenCalledWith('player');
+    expect(s.world.addFigure).toHaveBeenCalledTimes(2);
+  });
+
+  it('damage shows the HP bar and plays hit, then the base state resumes', () => {
+    const s = setup();
+    s.emit([{ type: 'hpChanged', current: 10, max: 10 }]);
+    s.emit([{ type: 'hpChanged', current: 6, max: 10 }]);
+    expect(s.world.setHealth).toHaveBeenLastCalledWith('player', 0.6);
+    expect(anims(s.world)).toEqual(['hit']);
+    s.time(100);
+    s.player.frame(false);
+    expect(anims(s.world)).toEqual(['hit']);
+    s.time(500);
+    s.player.frame(false);
+    expect(anims(s.world)).toEqual(['hit', 'idle']);
+  });
+
+  it('death plays death and holds it', () => {
+    const s = setup();
+    s.emit([{ type: 'hpChanged', current: 0, max: 10 }]);
+    s.player.frame(true);
+    expect(anims(s.world)).toEqual(['death']);
+  });
+});

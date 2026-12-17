@@ -58,7 +58,8 @@ import type { FireViews } from '@app/scenes/fireViews';
 import { CHUNK_SIZE, WORLD_DEF } from '@features/world';
 import type { FishingSpotSpawn, ObjectSpawn, RockSpawn, TreeSpawn } from '@features/world';
 import { startedLine } from '@app/game/gatherMessages';
-import { playerAnimInput, rodCatchLanded } from '@app/scenes/animInput';
+import { rodCatchLanded } from '@app/scenes/animInput';
+import { playerAnimFor } from '@app/game/playerAnim';
 import { animatorImpactCounts, attemptLanded, swingImpactEvent } from '@app/scenes/swingClock';
 import type { SessionSnap } from '@app/scenes/swingClock';
 import { spotTile } from '@app/game/fishingSpots';
@@ -79,7 +80,7 @@ import { applyPlayerLook, lookIdFromPrefs } from '@app/scenes/playerLook';
 import { clampCentreToDiamond, panScroll } from '@app/scenes/panCamera';
 import { followOffset, hudInsets, withStackedAbove } from '@app/scenes/visibleArea';
 import type { NpcInstance } from '@features/npc';
-import { facilityMenu, npcMenu } from '@app/game/menus';
+import { facilityMenu, npcMenu, npcMenuOptions } from '@app/game/menus';
 import { facilityOptions, fireOptions, groundOptions } from '@app/game/objectMenu';
 import { nodeMenu } from '@app/game/nodeMenu';
 import type { NodeRef } from '@app/game/nodeMenu';
@@ -337,17 +338,8 @@ export class WorldScene extends Phaser.Scene {
   /** Per frame: pick the player's animation from plain state and advance it. */
   private animate(time: number): void {
     const g = this.deps.store.getState().game;
-    const session = g.gathering.session;
     const moving = this.trail.from.x !== this.trail.to.x || this.trail.from.y !== this.trail.to.y;
-    const fish = g.fishing.session;
-    const { toolKind, ...animIn } = playerAnimInput({
-      moving,
-      gathering: session !== null,
-      gatherToolKind: session ? CONTENT.gatherDefs.get(session.defId)?.toolKind : undefined,
-      fishing: fish !== null,
-      fishToolKind: fish ? getMethod(fish.defId, fish.method)?.def.toolKind : undefined,
-      fireAction: playerAction(g),
-    });
+    const { toolKind, ...animIn } = playerAnimFor(g, moving);
     this.fireAction = playerAction(g);
     this.animState = nextAnimState(this.animState, { ...animIn, toolKind });
     const level = (skill: string): number =>
@@ -716,13 +708,7 @@ export class WorldScene extends Phaser.Scene {
             ? { spot }
             : undefined;
       const options: MenuOption[] = npc
-        ? npcMenu(npc.npcId).entries.map((e) => ({
-            label: e.label,
-            onSelect: () =>
-              e.optionId
-                ? store.interactNpc(npc.spawnId, e.optionId)
-                : store.examineNpc(npc.spawnId),
-          }))
+        ? npcMenuOptions(store, npc)
         : fire
           ? fireOptions(store, fire.id).options.slice(0, -1)
           : obj

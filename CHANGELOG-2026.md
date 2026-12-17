@@ -2,6 +2,25 @@
 
 ## 2026-12-18
 
+### v0.1.7 · 2026-12-18 SGT
+
+**3D world: animations, NPCs and HP bar**
+
+#### Fixed
+
+- **3D player no longer slides** - it walks, runs, chops, mines, fishes and cooks (the figure was added but never
+  given an animation state).
+
+#### Added
+
+- **`src/app/scenes3d/player3d.ts`** - player look from Settings (changes live), Animations On/Reduced/Off applied
+  live, flinch on hit, collapse at 0 HP, HP bar while hurt.
+- **`src/app/scenes3d/npcs3d.ts`** - NPCs in their looks; tap to talk (or use a selected item), long-press for
+  Talk/Trade/Examine.
+- **`src/app/scenes3d/monsters3d.ts`** - ready for monsters (spawn, move, attack, HP bar, death), shown once the game
+  has a monsters feature.
+- **`src/app/game/playerAnim.ts`** - one animation-state derivation shared by 2D and 3D; NPC menu options shared too.
+
 ### v0.1.6 · 2026-12-18 SGT
 
 **3D world: buildings, facilities, fires and ground items**

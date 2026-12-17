@@ -54,6 +54,14 @@ function setup() {
     createWorld: () => world as unknown as World3d,
     createNodes: () => nodes,
     createProps: () => ({ tap: () => false, menu: () => false, destroy: () => undefined }),
+    createNpcs: () => ({ tap: () => false, menu: () => false, destroy: () => undefined }),
+    createMonsters: () => ({
+      tap: () => false,
+      menu: () => false,
+      frame: () => undefined,
+      destroy: () => undefined,
+    }),
+    createPlayer: () => ({ frame: () => undefined, destroy: () => undefined }),
     createInput: () => input as unknown as GestureInput,
   });
   return { walkTo, world, handlers, handle, input, nodes };

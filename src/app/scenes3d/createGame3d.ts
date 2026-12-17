@@ -11,8 +11,13 @@ import { advanceTrail, renderPosition, startTrail } from '@app/scenes/renderTrai
 import { WORLD_TILE_SOURCE } from '@app/scenes/worldTileSource';
 import { createNodes3d } from './nodes3d';
 import { createProps3d } from './props3d';
+import { createNpcs3d } from './npcs3d';
+import { createMonsters3d } from './monsters3d';
+import type { MonsterHooks } from './monsters3d';
+import { PLAYER_FIGURE, createPlayer3d } from './player3d';
 
-export const PLAYER_FIGURE = 'player';
+export { PLAYER_FIGURE };
+
 const DRAG_YAW = 0.008;
 const DRAG_PITCH = 0.005;
 const KEY_YAW = 0.12;
@@ -22,6 +27,10 @@ export interface Game3dOptions {
   createWorld?: (parent: HTMLElement) => World3d;
   createNodes?: typeof createNodes3d;
   createProps?: typeof createProps3d;
+  createNpcs?: typeof createNpcs3d;
+  createMonsters?: typeof createMonsters3d;
+  createPlayer?: typeof createPlayer3d;
+  monsterHooks?: MonsterHooks;
   createInput?: (target: HTMLElement) => GestureInput;
 }
 
@@ -40,11 +49,13 @@ export function createGame3d(
 ): GameHandle {
   const world = (opts.createWorld ?? ((p) => createWorld3d(p, { chunkSize: CHUNK_SIZE })))(parent);
   world.setGround(WORLD_TILE_SOURCE);
-  world.addFigure(PLAYER_FIGURE);
+  const player = (opts.createPlayer ?? createPlayer3d)(world, deps);
   parent.style.touchAction = 'none';
   const nodes = (opts.createNodes ?? createNodes3d)(world, deps);
 
   const props = (opts.createProps ?? createProps3d)(world, deps);
+  const npcs = (opts.createNpcs ?? createNpcs3d)(world, deps);
+  const monsters = (opts.createMonsters ?? createMonsters3d)(world, deps, opts.monsterHooks);
 
   const start = deps.store.getState().game.movement.position;
   let trail = startTrail(start, deps.tick());
@@ -53,7 +64,11 @@ export function createGame3d(
   const input = (opts.createInput ?? ((t) => createGestureInput(t)))(parent);
   input.on('tap', ({ x, y }) => {
     const picked = world.pickObject(x, y);
-    if (picked && (nodes.tap(picked) || props.tap(picked))) return;
+    if (
+      picked &&
+      (monsters.tap(picked) || npcs.tap(picked) || nodes.tap(picked) || props.tap(picked))
+    )
+      return;
     const tile = world.pickTile(x, y);
     if (!tile) return;
     const store = deps.store.getState();
@@ -64,7 +79,9 @@ export function createGame3d(
   });
   input.on('longPress', ({ x, y }) => {
     const picked = world.pickObject(x, y);
-    if (picked && !nodes.menu(picked, x, y)) props.menu(picked, x, y);
+    if (!picked) return;
+    if (monsters.menu(picked, x, y) || npcs.menu(picked, x, y)) return;
+    if (!nodes.menu(picked, x, y)) props.menu(picked, x, y);
   });
   input.on('drag', ({ dx, dy }) => {
     world.rotate(dx * DRAG_YAW);
@@ -90,6 +107,8 @@ export function createGame3d(
     const at = renderPosition(trail, deps.alpha());
     world.moveFigure(PLAYER_FIGURE, at.x, at.y, facing);
     world.setFollow(at.x, at.y);
+    player.frame(trail.from.x !== trail.to.x || trail.from.y !== trail.to.y);
+    monsters.frame();
     world.render();
   };
   frame();
@@ -124,7 +143,9 @@ export function createGame3d(
       input.destroy();
       nodes.destroy();
       props.destroy();
-      world.removeFigure(PLAYER_FIGURE);
+      npcs.destroy();
+      monsters.destroy();
+      player.destroy();
       world.dispose();
     },
     debug3d,
