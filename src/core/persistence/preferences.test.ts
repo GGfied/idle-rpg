@@ -9,10 +9,10 @@ import {
 } from './index';
 import fixturePrefsV1 from './fixtures/prefs-v1.json?raw';
 
-const make = (reduced = false, seed?: Record<string, string>) => {
+const make = (seed?: Record<string, string>) => {
   const storage = createMemoryStorage();
   for (const [k, v] of Object.entries(seed ?? {})) storage.set(k, v);
-  return { storage, store: createPreferencesStore({ storage, prefersReducedMotion: reduced }) };
+  return { storage, store: createPreferencesStore({ storage }) };
 };
 const stored = (s: ReturnType<typeof createMemoryStorage>) => {
   const r = s.get(PREFS_KEY);
@@ -44,9 +44,9 @@ describe('preferences defaults', () => {
     });
     expect(p.visuals).toEqual({ vfx: 'on', animations: 'on' });
   });
-  it('defaults visuals to on even when the caller reports reduced motion', () => {
-    expect(make(true).store.get().visuals).toEqual({ vfx: 'on', animations: 'on' });
-    expect(defaultPreferences(true).visuals).toEqual({ vfx: 'on', animations: 'on' });
+  it('defaults visuals to on (the game never picks reduced on its own)', () => {
+    expect(make().store.get().visuals).toEqual({ vfx: 'on', animations: 'on' });
+    expect(defaultPreferences().visuals).toEqual({ vfx: 'on', animations: 'on' });
   });
   it('get returns a copy', () => {
     const { store } = make();
@@ -71,7 +71,7 @@ describe('preferences set', () => {
     });
     expect(p.sound.volumes).toEqual({ master: 0.7, sfx: 0.2, ui: 1, music: 0.6, ambience: 0.8 });
     expect(stored(storage).version).toBe(PREFS_VERSION);
-    expect(createPreferencesStore({ storage, prefersReducedMotion: false }).get()).toEqual(p);
+    expect(createPreferencesStore({ storage }).get()).toEqual(p);
   });
   it.each([
     ['wrong type', { hud: { minimap: 'yes' } }],
@@ -103,7 +103,7 @@ describe('preferences set', () => {
   });
   it('reports a storage write failure but keeps the in-memory change', () => {
     const storage = createMemoryStorage();
-    const store = createPreferencesStore({ storage, prefersReducedMotion: false });
+    const store = createPreferencesStore({ storage });
     storage.set = () => ({ ok: false, error: 'full' });
     expect(store.set({ hud: { hidden: true } }).ok).toBe(false);
     expect(store.get().hud.hidden).toBe(true);
@@ -125,14 +125,14 @@ describe('preferences subscribe / reset', () => {
     expect(cb).toHaveBeenCalledTimes(1);
   });
   it('reset restores defaults, notifies once, persists', () => {
-    const { store, storage } = make(true);
+    const { store, storage } = make();
     store.set({ visuals: { vfx: 'off' }, hud: { orbs: false } });
     const cb = vi.fn();
     store.subscribe(cb);
     store.reset();
     store.reset();
     expect(cb).toHaveBeenCalledTimes(1);
-    expect(store.get()).toEqual(defaultPreferences(true));
+    expect(store.get()).toEqual(defaultPreferences());
     expect(stored(storage).prefs.visuals.vfx).toBe('on');
   });
 });
@@ -140,7 +140,7 @@ describe('preferences subscribe / reset', () => {
 describe('preferences loading', () => {
   const env = (prefs: unknown, version = PREFS_VERSION) => JSON.stringify({ version, prefs });
   it('replaces wrong types with field defaults, drops unknown keys, clamps', () => {
-    const { store } = make(false, {
+    const { store } = make({
       [PREFS_KEY]: env({
         sound: { muted: 'x', volumes: { master: 9, sfx: 'loud', ui: 0.5 }, extra: 1 },
         hud: { minimap: false, orbs: 1 },
@@ -158,37 +158,33 @@ describe('preferences loading', () => {
     expect('junk' in p).toBe(false);
   });
   it('old stored prefs without areaNames load with true; false persists', () => {
-    const { store, storage } = make(false, {
+    const { store, storage } = make({
       [PREFS_KEY]: env({ notifications: { levelUpPopup: false, xpDrops: true } }),
     });
     expect(store.get().notifications.areaNames).toBe(true);
     expect(store.get().notifications.levelUpPopup).toBe(false);
     expect(store.set({ notifications: { areaNames: false } }).ok).toBe(true);
     expect(stored(storage).prefs.notifications.areaNames).toBe(false);
-    const again = createPreferencesStore({ storage, prefersReducedMotion: false });
+    const again = createPreferencesStore({ storage });
     expect(again.get().notifications.areaNames).toBe(false);
   });
   describe.each(['sheetFold', 'chatFold'] as const)('hud.%s', (key) => {
     it("defaults to 'auto', also for old prefs without the key", () => {
       expect(make().store.get().hud[key]).toBe('auto');
-      const old = make(false, { [PREFS_KEY]: env({ hud: { minimap: false } }) }).store.get();
+      const old = make({ [PREFS_KEY]: env({ hud: { minimap: false } }) }).store.get();
       expect(old.hud[key]).toBe('auto');
       expect(old.hud.minimap).toBe(false);
     });
     it.each(['auto', 'collapsed', 'expanded'] as const)('%s is kept on load and via set', (v) => {
-      expect(make(false, { [PREFS_KEY]: env({ hud: { [key]: v } }) }).store.get().hud[key]).toBe(v);
+      expect(make({ [PREFS_KEY]: env({ hud: { [key]: v } }) }).store.get().hud[key]).toBe(v);
       const { store, storage } = make();
       store.set({ hud: { [key]: 'collapsed' } }); // non-default first so the write is not a no-op
       expect(store.set({ hud: { [key]: v } }).ok).toBe(true);
       expect(stored(storage).prefs.hud[key]).toBe(v);
-      expect(createPreferencesStore({ storage, prefersReducedMotion: false }).get().hud[key]).toBe(
-        v,
-      );
+      expect(createPreferencesStore({ storage }).get().hud[key]).toBe(v);
     });
     it.each([['bogus'], [5], [null], [{}], ['__proto__']])('invalid %j loads as auto', (bad) => {
-      expect(make(false, { [PREFS_KEY]: env({ hud: { [key]: bad } }) }).store.get().hud[key]).toBe(
-        'auto',
-      );
+      expect(make({ [PREFS_KEY]: env({ hud: { [key]: bad } }) }).store.get().hud[key]).toBe('auto');
     });
     it('set rejects an invalid value and keeps the old one', () => {
       const { store } = make();
@@ -198,24 +194,20 @@ describe('preferences loading', () => {
   });
   it("playerLook defaults to 'player'", () => {
     expect(make().store.get().playerLook).toBe('player');
-    expect(defaultPreferences(true).playerLook).toBe('player');
+    expect(defaultPreferences().playerLook).toBe('player');
   });
   it.each(['player', 'player_f'])('playerLook %s is kept on load and via set', (look) => {
-    expect(make(false, { [PREFS_KEY]: env({ playerLook: look }) }).store.get().playerLook).toBe(
-      look,
-    );
+    expect(make({ [PREFS_KEY]: env({ playerLook: look }) }).store.get().playerLook).toBe(look);
     const { store, storage } = make();
     store.set({ playerLook: 'player_f' }); // 'player' is the default, so set it from a non-default
     expect(store.set({ playerLook: look as 'player' | 'player_f' }).ok).toBe(true);
     expect(stored(storage).prefs.playerLook).toBe(look);
-    expect(createPreferencesStore({ storage, prefersReducedMotion: false }).get().playerLook).toBe(
-      look,
-    );
+    expect(createPreferencesStore({ storage }).get().playerLook).toBe(look);
   });
   it.each([['bogus'], [5], [null], [{}], ['__proto__']])(
     'unknown playerLook %j on load falls back to player without throwing',
     (bad) => {
-      const { store } = make(false, {
+      const { store } = make({
         [PREFS_KEY]: env({ playerLook: bad, hud: { orbs: false } }),
       });
       expect(store.get().playerLook).toBe('player');
@@ -223,7 +215,7 @@ describe('preferences loading', () => {
     },
   );
   it('old stored prefs without playerLook load with player', () => {
-    const { store } = make(false, { [PREFS_KEY]: env({ visuals: { vfx: 'off' } }) });
+    const { store } = make({ [PREFS_KEY]: env({ visuals: { vfx: 'off' } }) });
     expect(store.get().playerLook).toBe('player');
     expect(store.get().visuals.vfx).toBe('off');
   });
@@ -239,11 +231,11 @@ describe('preferences loading', () => {
     expect(stored(storage).prefs.visuals.animations).toBe('off');
   });
   it("accepts animations 'off' on load", () => {
-    const { store } = make(false, { [PREFS_KEY]: env({ visuals: { animations: 'off' } }) });
+    const { store } = make({ [PREFS_KEY]: env({ visuals: { animations: 'off' } }) });
     expect(store.get().visuals.animations).toBe('off');
   });
-  it.each([false, true])('unknown animations value falls back to the default (reduced=%s)', (r) => {
-    const { store } = make(r, { [PREFS_KEY]: env({ visuals: { animations: 'bogus' } }) });
+  it('unknown animations value falls back to the default', () => {
+    const { store } = make({ [PREFS_KEY]: env({ visuals: { animations: 'bogus' } }) });
     expect(store.get().visuals.animations).toBe('on');
   });
   it.each([
@@ -253,8 +245,8 @@ describe('preferences loading', () => {
     ['future version', env({}, 99)],
     ['oversized', 'x'.repeat(20_000)],
   ])('corrupt (%s): defaults, raw value backed up, not blocked', (_n, raw) => {
-    const { store, storage } = make(false, { [PREFS_KEY]: raw });
-    expect(store.get()).toEqual(defaultPreferences(false));
+    const { store, storage } = make({ [PREFS_KEY]: raw });
+    expect(store.get()).toEqual(defaultPreferences());
     const b = storage.get(PREFS_CORRUPT_KEY);
     expect(b.ok && b.value).toBe(raw);
     expect(store.set({ hud: { hidden: true } }).ok).toBe(true);
@@ -262,13 +254,11 @@ describe('preferences loading', () => {
   it('unreadable storage falls back to defaults', () => {
     const storage = createMemoryStorage();
     storage.get = () => ({ ok: false, error: 'nope' });
-    expect(createPreferencesStore({ storage, prefersReducedMotion: false }).get()).toEqual(
-      defaultPreferences(false),
-    );
+    expect(createPreferencesStore({ storage }).get()).toEqual(defaultPreferences());
   });
   it('is safe against __proto__ / constructor / prototype payloads', () => {
     const raw = `{"version":1,"prefs":{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"hud":{"__proto__":{"minimap":false},"orbs":false}}}`;
-    const { store } = make(false, { [PREFS_KEY]: raw });
+    const { store } = make({ [PREFS_KEY]: raw });
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(store.get().hud).toMatchObject({ minimap: true, orbs: false });
     expect(Object.hasOwn(store.get(), 'constructor')).toBe(false);
@@ -283,7 +273,7 @@ describe('legacy idle-rpg:audio migration', () => {
     ['bad types', { volume: 'a', muted: 'b' }, { master: 0.7, muted: false }],
   ])('%s seeds sound, persists prefs, leaves the old key', (_n, legacy, want) => {
     const raw = JSON.stringify(legacy);
-    const { store, storage } = make(false, { audio: raw });
+    const { store, storage } = make({ audio: raw });
     expect(store.get().sound.volumes.master).toBe(want.master);
     expect(store.get().sound.muted).toBe(want.muted);
     expect(store.get().sound.volumes).toMatchObject({ sfx: 1, ui: 1 });
@@ -292,8 +282,8 @@ describe('legacy idle-rpg:audio migration', () => {
     expect(a.ok && a.value).toBe(raw);
   });
   it('ignores a corrupt legacy value and does not use it once prefs exist', () => {
-    expect(make(false, { audio: '{bad' }).store.get()).toEqual(defaultPreferences(false));
-    const { store } = make(false, {
+    expect(make({ audio: '{bad' }).store.get()).toEqual(defaultPreferences());
+    const { store } = make({
       audio: JSON.stringify({ volume: 0.1 }),
       [PREFS_KEY]: JSON.stringify({ version: 1, prefs: {} }),
     });
@@ -310,7 +300,7 @@ describe('preferences additive fields (no version bump)', () => {
         hud: { minimap: false },
       },
     };
-    const p = make(false, { [PREFS_KEY]: JSON.stringify(old) }).store.get();
+    const p = make({ [PREFS_KEY]: JSON.stringify(old) }).store.get();
     expect(p.sound).toEqual({
       muted: true,
       volumes: { master: 0.3, sfx: 0.5, ui: 0.2, music: 0.6, ambience: 0.8 },
@@ -332,7 +322,7 @@ describe('world3d pref (additive, no version bump)', () => {
     expect(defaultPreferences().world3d).toBe(false);
   });
   it('old prefs without world3d load false and keep other values', () => {
-    const p = make(false, {
+    const p = make({
       [PREFS_KEY]: env3({ hud: { minimap: false }, playerLook: 'player_f' }),
     }).store.get();
     expect(p.world3d).toBe(false);
@@ -341,10 +331,10 @@ describe('world3d pref (additive, no version bump)', () => {
   });
   it('the v1 fixture loads with world3d false', () => {
     const v1 = fixturePrefsV1.replace('"__VISUALS__"', JSON.stringify({ vfx: 'on' }));
-    expect(make(false, { [PREFS_KEY]: v1 }).store.get().world3d).toBe(false);
+    expect(make({ [PREFS_KEY]: v1 }).store.get().world3d).toBe(false);
   });
   it.each([1, 'true', null, {}, []])('non-boolean stored %j falls back to false', (bad) => {
-    const { store } = make(false, { [PREFS_KEY]: env3({ world3d: bad, hud: { orbs: false } }) });
+    const { store } = make({ [PREFS_KEY]: env3({ world3d: bad, hud: { orbs: false } }) });
     expect(store.get().world3d).toBe(false);
     expect(store.get().hud.orbs).toBe(false);
   });
@@ -353,9 +343,7 @@ describe('world3d pref (additive, no version bump)', () => {
     expect(store.set({ world3d: 1 as unknown as boolean }).ok).toBe(false);
     expect(store.set({ world3d: true }).ok).toBe(true);
     expect(stored(storage).prefs.world3d).toBe(true);
-    expect(createPreferencesStore({ storage, prefersReducedMotion: false }).get().world3d).toBe(
-      true,
-    );
+    expect(createPreferencesStore({ storage }).get().world3d).toBe(true);
   });
 });
 
@@ -384,7 +372,7 @@ describe('prefs migration v1 -> v2 (reduced came from the auto-default)', () => 
       { vfx: 'on', animations: 'on' },
     ],
   ])('v1 visuals %j loads as %j', (from, to) => {
-    const { store, storage } = make(false, { [PREFS_KEY]: v1(from) });
+    const { store, storage } = make({ [PREFS_KEY]: v1(from) });
     const p = store.get();
     expect(p.visuals).toEqual(to);
     expect(p.hud.minimap).toBe(false); // rest of the fixture survives
@@ -392,20 +380,20 @@ describe('prefs migration v1 -> v2 (reduced came from the auto-default)', () => 
     expect(stored(storage).version).toBe(1); // loading alone does not rewrite storage
   });
   it('a v2 stored reduced (a real choice) is kept', () => {
-    const { store } = make(false, {
+    const { store } = make({
       [PREFS_KEY]: JSON.stringify({ version: 2, prefs: { visuals: { animations: 'reduced' } } }),
     });
     expect(store.get().visuals.animations).toBe('reduced');
   });
   it.each([[undefined], [null], ['x'], [[]]])('v1 with visuals=%j still loads defaults', (v) => {
-    const { store } = make(false, {
+    const { store } = make({
       [PREFS_KEY]: JSON.stringify({ version: 1, prefs: { visuals: v } }),
     });
     expect(store.get().visuals).toEqual({ vfx: 'on', animations: 'on' });
   });
   it('v1 visuals with a __proto__ key does not pollute', () => {
     const raw = '{"version":1,"prefs":{"visuals":{"__proto__":{"x":1},"animations":"reduced"}}}';
-    const { store } = make(false, { [PREFS_KEY]: raw });
+    const { store } = make({ [PREFS_KEY]: raw });
     expect(store.get().visuals).toEqual({ vfx: 'on', animations: 'on' });
     expect(({} as Record<string, unknown>).x).toBeUndefined();
   });

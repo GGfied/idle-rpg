@@ -523,17 +523,18 @@ export class WorldScene extends Phaser.Scene {
         subtree: true,
         attributeFilter: ['class', 'style', 'data-collapsed', 'data-settings'],
       });
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
-      gone = true;
-    });
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    // game.destroy() emits DESTROY (not SHUTDOWN) on its scenes: release on either, once.
+    const release = (): void => {
+      if (gone) return;
       gone = true;
       this.scale.off(Phaser.Scale.Events.RESIZE, apply);
       window.removeEventListener('resize', apply);
       this.observer?.disconnect();
       this.mutations?.disconnect();
       setLabelKeepOuts(null);
-    });
+    };
+    this.events.once(Phaser.Scenes.Events.DESTROY, release);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, release);
   }
 
   /** Ground RenderTextures only for chunks the camera can see (plus a margin); called every frame. */

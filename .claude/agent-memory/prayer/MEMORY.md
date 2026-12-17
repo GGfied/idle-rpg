@@ -2,3 +2,5 @@
 - 2026-10-08: Pure helpers available: `clamp`, `ok`/`err`/`Result` from `@core/utils`; `makeCtx` in `@test-utils/index`. No tick-timer helper exists in core/utils yet.
 - 2026-10-08: Use absolute paths and `mkdir -p`; run tsc, `npx eslint <dir>`, `npx prettier --check <dir>`, `npx vitest run <dir>` for verification.
 - 2026-10-08: Deserialize pattern: reject non-object/array, own-property check, integer >= 0, then clamp to max (`Object.create` inherited-field test case).
+- 2026-12-17: Features may not import other features, even in tests (eslint). Cross-module id checks go in app/integration.test.ts via `contentRefs(CONTENT.items, {...})`; locally test against a registry built from the ids.
+- 2026-12-17: Skill XP path = emit `{type:'xpGranted', skill, amount, source}`; app `grantXp` applies it. No tick-timer helper in core/utils; I used `BuryState.readyTick` (tick >= readyTick). `noUncheckedIndexedAccess` is on: `Record[id]` needs `?? 0`.

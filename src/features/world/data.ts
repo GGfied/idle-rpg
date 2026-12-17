@@ -11,6 +11,7 @@ import type {
   ObjectSpawn,
   RegionData,
   RockSpawn,
+  SpawnZone,
   TerrainKind,
   TreeSpawn,
 } from './types';
@@ -272,6 +273,8 @@ export const DEFAULT_AREA: AreaInfo = { id: 'wilds', kind: 'default', name: 'The
 export const AREA_ZONES: readonly AreaZone[] = [
   ...VILLAGE_AREAS,
   { id: 'oak_ridge', kind: 'forest', name: 'Oak Ridge', x0: 62, y0: 0, x1: 79, y1: 25 },
+  // Spider Grove sits inside Whispering Wood; listed first so it wins the overlap.
+  { id: 'spider_grove', kind: 'forest', name: 'Spider Grove', x0: 44, y0: 17, x1: 58, y1: 21 },
   { id: 'whispering_wood', kind: 'forest', name: 'Whispering Wood', x0: 40, y0: 0, x1: 79, y1: 25 },
   { id: 'greatmere_shore', kind: 'shore', name: 'Greatmere Shore', x0: 0, y0: 52, x1: 79, y1: 55 },
   { id: 'greatmere', kind: 'lake', name: 'Greatmere', x0: 0, y0: 26, x1: 62, y1: 51 },
@@ -298,6 +301,28 @@ export const AREA_ZONES: readonly AreaZone[] = [
   },
   // Tree pocket east of the lake. y52 stays Greatmere Shore (listed earlier, wins).
   { id: 'greatmere_east', kind: 'forest', name: 'Greatmere East', x0: 63, y0: 26, x1: 79, y1: 51 },
+  // Combat areas (see SPAWN_ZONES): starter ones near the village, tougher ones far out.
+  {
+    id: 'willowbrook_meadow',
+    kind: 'default',
+    name: 'Willowbrook Meadow',
+    x0: 0,
+    y0: 17,
+    x1: 10,
+    y1: 24,
+  },
+  { id: 'goblin_camp', kind: 'default', name: 'Goblin Camp', x0: 0, y0: 0, x1: 9, y1: 6 },
+  { id: 'wolf_hills', kind: 'default', name: 'Wolf Hills', x0: 82, y0: 4, x1: 102, y1: 20 },
+  { id: 'bandit_camp', kind: 'default', name: 'Bandit Camp', x0: 84, y0: 30, x1: 100, y1: 42 },
+  {
+    id: 'skeleton_crypt',
+    kind: 'default',
+    name: 'Skeleton Crypt',
+    x0: 100,
+    y0: 80,
+    x1: 118,
+    y1: 92,
+  },
 ];
 
 /** Walled structures; rects derived from the wall tiles in the ASCII patches (door on the edge). */
@@ -333,4 +358,20 @@ export const FACILITY_LABELS: readonly MapLabel[] = [
   { text: 'Willowbrook Bank', x: 13, y: 9, kind: 'facility', icon: 'bank' },
   { text: 'Fernhaven Bank', x: 94, y: 62, kind: 'facility', icon: 'bank' },
   { text: 'Greatmere Bank', x: 72, y: 52, kind: 'facility', icon: 'bank' },
+];
+
+/** Where the player reappears after dying (the save point): Willowbrook Green, on the path. */
+export const RESPAWN_POINT: Tile = PLAYER_SPAWN;
+
+/**
+ * Monster spawn zones (ids are used by `monsters`). Inclusive world-tile rects over open grass, clear of
+ * paths, water, buildings and facilities; `zoneTiles` keeps only walkable grass/flower tiles.
+ */
+export const SPAWN_ZONES: readonly SpawnZone[] = [
+  { id: 'starter_field', name: 'Willowbrook Meadow', rects: [{ x0: 0, y0: 17, x1: 10, y1: 24 }] },
+  { id: 'goblin_camp', name: 'Goblin Camp', rects: [{ x0: 0, y0: 0, x1: 9, y1: 6 }] },
+  { id: 'spider_cellar', name: 'Spider Grove', rects: [{ x0: 44, y0: 17, x1: 58, y1: 21 }] },
+  { id: 'wolf_hills', name: 'Wolf Hills', rects: [{ x0: 84, y0: 6, x1: 100, y1: 18 }] },
+  { id: 'bandit_camp', name: 'Bandit Camp', rects: [{ x0: 86, y0: 31, x1: 98, y1: 41 }] },
+  { id: 'skeleton_crypt', name: 'Skeleton Crypt', rects: [{ x0: 102, y0: 82, x1: 116, y1: 90 }] },
 ];

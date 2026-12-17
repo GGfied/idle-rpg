@@ -7,6 +7,8 @@ export {
   NPC_SPAWNS,
   OBJECT_SPAWNS,
   PLAYER_SPAWN,
+  RESPAWN_POINT,
+  SPAWN_ZONES,
   QUARRY_ROCKS,
   FISHING_SPOTS,
   TREE_SPAWNS,
@@ -30,6 +32,7 @@ export {
   regionBoundaryAt,
   regionEdges,
   terrainAt,
+  zoneTiles,
 } from './logic';
 export type {
   AreaInfo,
@@ -50,6 +53,7 @@ export type {
   RockSpawn,
   RoofKind,
   Spawn,
+  SpawnZone,
   TerrainKind,
   TileKind,
   TreeDefId,

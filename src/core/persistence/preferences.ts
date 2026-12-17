@@ -15,9 +15,9 @@ import type { DeepPartial, Preferences, PreferencesStore, StorageAdapter } from 
 /**
  * The game never picks a reduced mode on its own (a browser reported reduce-motion
  * wrongly and the player never chose it), so visuals default to 'on'.
- * `prefersReducedMotion` is ignored; kept only so existing callers compile.
  */
-export function defaultPreferences(_prefersReducedMotion?: boolean): Preferences {
+/** @param _legacyReducedMotion @deprecated Ignored; src/app/prefs.test.ts still passes it. */
+export function defaultPreferences(_legacyReducedMotion?: boolean): Preferences {
   const mode = 'on';
   return {
     sound: { muted: false, volumes: { master: 0.7, sfx: 1, ui: 1, music: 0.6, ambience: 0.8 } },
@@ -126,10 +126,11 @@ function fromLegacyAudio(raw: string): Obj | null {
 
 export function createPreferencesStore(opts: {
   storage: StorageAdapter;
-  prefersReducedMotion: boolean;
+  /** @deprecated Ignored. Remove once src/app callers stop passing it (store.ts, runtime.ts, prefs.test.ts). */
+  prefersReducedMotion?: boolean;
 }): PreferencesStore {
   const { storage } = opts;
-  const defaults = defaultPreferences(opts.prefersReducedMotion);
+  const defaults = defaultPreferences();
   const listeners = new Set<(p: Preferences) => void>();
 
   const encode = (p: Preferences): string => JSON.stringify({ version: PREFS_VERSION, prefs: p });

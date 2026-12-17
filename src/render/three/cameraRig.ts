@@ -30,7 +30,7 @@ export class CameraRig {
   private readonly ndc = new THREE.Vector2();
 
   constructor(aspect = 1) {
-    this.camera = new THREE.PerspectiveCamera(40, aspect, 0.5, 200);
+    this.camera = new THREE.PerspectiveCamera(40, aspect, 0.5, 80);
     this.apply();
   }
 

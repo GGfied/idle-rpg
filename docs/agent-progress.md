@@ -1,40 +1,8 @@
 # Agent progress (append-only)
 One line per milestone per agent: `- HH:MM <agent> <item#>: <what happened> — next: <next step>`. See CLAUDE.md.
-
 Older lines: `docs/archive/agent-progress-2026-10-08.md`.
+Older lines: docs/archive/agent-progress-2026-12-18.md
 
-- 23:57 core pre-push v0.1.3: lint ok 6s, test ok 155 files/2603 passed 8s, build ok 12s, lint-script mutant fails exit 1 — next: main session commit/push on user OK
-- 23:58 core gitignore: added tests/e2e/timings.json to .gitignore, check-ignore verified — next: none
-- 00:01 qa-gate: started run-all v0.1.3, load 4.04 44.21 89.78 — next: run
-- 00:21 qa-gate: run-all still running at 10 min (moved to background by harness) — next: wait for finish
-- 00:38 qa-gate: run-all ~22 min in, load 400+, many FAILED (likely load); still running — next: wait
-- 00:51 qa-gate: run-all ~32 min, 73/103 done — next: wait
-- 01:04 qa-gate: ~42 min, 93/103 done
-- 01:09 integrator cooking-unlocks: cooking SOURCES + food kind + panel 2 lines + tests; vitest 45 pass, mutant red, lint run — next: report
-- 01:09 qa-gate: full run-all done (8/103 ok; load 300-600, Chrome launch timeouts); rerunning named files at JOBS=2 — next: report
-- 01:16 qa cookingTree: e2e extended u3-cooking, live 15/15, mutant red, lint ok — next: none
-- 01:20 qa-gate: done, report sent
-- 01:32 qa run-all: default JOBS 2 + load1 gate (cpus x1.5, max 3 min wait) + peak load printed; lint green; filter run 4/6 ok (fishChat, gait real-time reds under external load 612) — next: gate slice with RUN_ALL_JOBS=2 on a quiet machine
-- 01:33 qa gate-R2: started run-all (load1 5.96) — next: wait for summary
-- 02:13 qa gate-R2: run-all running, 94 files done, load 16.93 — next: summary
-- 02:24 qa gate-R2: done, report sent — next: owners triage axeSound/isoTap/nameplateClampPlay/smoke c,d
-- 02:25 graphics T-1: started, rerunning isoTap alone to find root cause — next: read failing assertions
-- 02:26 graphics N-1: root cause found = keep-out side shift (40 css px cap = 26 world px at zoom 1.5) on desktop banker label by .topright minimap; intended, test oracle stale — next: run nameplate e2e, report
-- 02:30 graphics T-1: isoTap root cause found = test place() leaves stale pendingInteraction, store guard ignores re-tap (evidence PRE/POST diag); now checking smoke c/d + axeSound — next: same cause?
-- 02:32 graphics N-1: done, no src change; p3 oracle stale (keep-out shift), reported
-- 02:32 graphics T-1: smoke c/d = swing line only on animation impact (needs ~2.4s real) so 60ms-tick runs never see it; rerunning axeSound alone — next: confirm
-- 02:32 qa S1 started: shared vite for run-all (scratch mut_s1)
-- 02:34 qa n1qa: nameplateClampPlay p3 keep-out allowance + p1 static-banker pan done, 6/6 combos 7/7, mutant (+40px label) red p1+p3 — next: none
-- 02:40 graphics T-1: isoTap trunk = stale pendingInteraction race (also on phone); gap flake not reproduced in 3 runs; checking smoke tick rate
-- 02:40 animation B1: started, Brave no walk anim; checking reduced mode walkScale 0 — next: reproduce in Brave
-- 02:43 animation B1: reduced walkScale 0.5 fix, tests green, mutant red — next: report
-- 02:46 graphics T-1: DONE (no edits): all causes in tests/e2e (qa) + maybe app/actions.ts (integrator), not render; see report — next: qa/integrator fix
-- 02:49 qa B1-qa: done, reduced walk verified in Brave, mutant red — next: report
-- 02:55 qa t8: isoTap place() pendingInteraction:null + smoke c/d wait on session — done, both green, mutant red — next: main session review
-- 02:58 qa cpuGate: tests/e2e/cpuGate.mjs + gate in cdp.mjs startChrome, 17 unit tests, 2 mutants red, 6-file live proof max chromes <=4 — next: report
-- 03:05 qa cpuGate: started run-all.mjs load gate switch to shared gateDecision (load1+1 <= cpus x0.8) — next: edit, lint, report
-- 03:08 qa cpuGate: run-all.mjs switched to shared gate, lint green — done
-- 02:58 qa S1: resumed; after1 run done?; merging scratch onto live run-all/cpuGate — next: rebase, after2, swap-in
 - 02:58 qa S1: rebased scratch onto live (cpuGate); running before2/after2 on 10 files — next: compare, swap-in
 - 03:00 persistence B2: defaults 'on' + prefs v2 migration saved (tsc checked) — next: tests + mutant
 - 03:01 persistence B2: done, tests+mutants red/green, lint ok — next: report
@@ -72,3 +40,18 @@ Older lines: `docs/archive/agent-progress-2026-10-08.md`.
 - 17:24 core version-bump: app version 0.1.7 -> 0.1.8 in package.json + package-lock.json (2 root fields) — next: main session verifies/commits on user OK
 - 17:28 integrator P1d-wire: tap-through (skip player) + 3D feedback wired (labels, markers, xp float, levelUp burst, hit splats) — lint/test/build green; mutant red — next: qa in browser
 - 17:29 core version-bump: app version 0.1.8 -> 0.1.9 in package.json + package-lock.json (2 root fields) — next: main session verifies/commits on user OK
+- 17:43 core C0-contracts: core/contracts/combat.ts (CombatProfile, TargetSource, DropTable+resolveDrop, RespawnPoint...) + test — next: combat/monsters consume
+- 17:50 animation L2/L4: started, capturing cook sheets 8 facings before — next: diagnose rear hand
+- 17:45 persistence L1: removed unused prefersReducedMotion from defaultPreferences/tests; store option kept optional @deprecated (app callers still pass it) — next: integrator drops it from app
+- 17:48 graphics L3 minimap label: keepout 6->10px, dark backing pill, region never faded under arrow; tests+mutants red, lint/test/build green — next: report
+- 17:50 economy C4 wallet: module + tests written — next: lint/mutant
+- 17:51 graphics P2a perf: DPR cap, dispose+forceContextLoss, static matrices, instanced trees/rocks, distance cull, far 80, stats() — done, tests+mutant green — next: main session wires nothing
+- 17:52 combat C1: melee formulas, session tick, drops, save done; tests green, mutant red — next: integrator wiring
+- 17:55 monsters C2: features/monsters (10 defs, spawns, tick, TargetSource, save, drops) 34 tests green, leash mutant red — next: integrator wires
+- 17:56 prayer C5 bury bones: buryBones/BONE_XP/itemOptions + tests, mutant red — next: integrator wires
+- 17:57 map C3: spawn zones (SPAWN_ZONES, zoneTiles, RESPAWN_POINT) done — next: integrator wires
+- 18:05 animation L2: cause = free hand targeted torso centre (bx -1) so the arm crossed the body (X on back view, no hand visible); moved to its own side bx -9 by 15 — next: re-shoot
+- 18:08 animation L2: fix + test green, shots /tmp/shots/cook-{before,after}-*.png — next: L4 facings capture, then mutants
+- 18:08 animation L2+L4: done. L2 free hand to its own side (COOK_HOLD bx -9 by 15); L4 FACING_REACH per facing wired in setState; both tests red-proven by mutants; animation suite 315 green, full suite 2842 green; lint/build red only from others (prefs.test.ts prettier, lifecycle3d.test.ts tsc) — next: qa
+- 18:10 integrator P2b: leaks closed in src/app (WorldScene DESTROY release, Phaser noAudio, Phaser visibilitychange capture); heap growth remains ~0.5 MB/toggle outside app listeners — next: graphics checks render/three + Phaser texture retention
+- 18:12 core version bump: 0.1.9 -> 0.1.10 in package.json + package-lock.json (2 root fields) — next: main session changelog

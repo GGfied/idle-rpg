@@ -2,6 +2,9 @@
 Full history: docs/archive/agent-memory-animation-2026-10-09.md
 
 ## Workflow and safety
+- 2026-12-17 (L2/L4): cloud box load stays >5 from other agents so cpuGate never opens: run ONE short Chrome with E2E_CPU_SHARE=4 E2E_NO_SPLIT=1; scratch harnesses (/tmp/scratch/cook8.mjs, face8.mjs) import tests/e2e/lib.mjs by absolute path. Diagonal tile steps often arrive as an orthogonal last step: e2e step labels are NOT screen facings (iso: (1,0)=se,(1,1)=s,(0,1)=sw,(-1,1)=w,(-1,0)=nw,(-1,-1)=n,(0,-1)=ne,(1,-1)=e).
+- 2026-12-17 (M4 cook rear hand): the free hand targeted the torso centre (bx -1 by 14): arm crossed the belly (front: sleeve, no hand; back: an X). Fix = hang at its own side (bx -9 by 15; reach halves bx in back view). Test: FK hand x vs hardcoded limits at reach 1 and 0.5.
+- 2026-12-17 (L4): facings alike because reach was only back?0.5:1 (s/se/sw/e/w identical). FACING_REACH (data.ts) per facing, set on every facing change in setState (not only on back change). Test: held-arm rotation pairwise distinct across n,ne,e,se,s.
 - Never mutate live files (Vite hot-reloads the user's game): use a scratch rsync copy (`--delete` before each mutant run, fresh cp per mutant); `npx tsc --noEmit` after every save.
 - Tests must go red: hardcode limits (not read from ACT_ARMS etc.); feed wild keys via ACT_KEYS (swap + restore in finally).
 - Read the e2e's metric and model it in a temp vitest first (`--reporter=verbose --silent=false`; delete after). Never `vitest --root /` (hangs).

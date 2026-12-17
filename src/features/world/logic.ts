@@ -10,6 +10,7 @@ import {
   DEFAULT_AREA,
   TREE_SPAWNS,
   QUARRY_ROCKS,
+  SPAWN_ZONES,
   MAP_PATCHES,
   WORLD_NPC_SPAWNS,
   WORLD_OBJECT_SPAWNS,
@@ -346,3 +347,29 @@ function deriveLabels(): readonly MapLabel[] {
 }
 
 export const MAP_LABELS: readonly MapLabel[] = deriveLabels();
+
+/** Walkable open-ground tiles (grass/flowers, no blockers, not inside a building) of a spawn zone; [] if unknown. */
+export function zoneTiles(zoneId: string): readonly Tile[] {
+  const zone = SPAWN_ZONES.find((z) => z.id === zoneId);
+  if (!zone) return [];
+  const seen = new Set<string>();
+  const out: Tile[] = [];
+  for (const r of zone.rects) {
+    for (let y = r.y0; y <= r.y1; y++) {
+      for (let x = r.x0; x <= r.x1; x++) {
+        const terrain = WORLD_DEF.terrainAt(x, y);
+        const open = terrain === 'grass' || terrain === 'flowers';
+        if (
+          !open ||
+          WORLD_DEF.collisionAt(x, y) ||
+          buildingAt(x, y) ||
+          seen.has(pointKey({ x, y }))
+        )
+          continue;
+        seen.add(pointKey({ x, y }));
+        out.push({ x, y });
+      }
+    }
+  }
+  return out;
+}

@@ -1,4 +1,5 @@
 import type { GameEvent } from '@core/contracts';
+import type { InventoryState } from '@core/inventory';
 
 /** Current prayer points. Max is the Prayer level and is passed in by the caller. */
 export interface PrayerPointsState {
@@ -27,4 +28,31 @@ export interface PrayerDef {
 /** Serialized save slice. */
 export interface PrayerPointsSave {
   current: number;
+}
+
+/** Bury cooldown: the first tick a bone may be buried again. */
+export interface BuryState {
+  readyTick: number;
+}
+
+export type BuryError = 'notBones' | 'missing' | 'tooSoon';
+
+export interface BonesBuriedEvent extends GameEvent {
+  type: 'bonesBuried';
+  itemId: string;
+  xp: number;
+}
+
+/** Same shape as core/skills `xpGranted`, so the app's shared XP path applies it. */
+export interface PrayerXpEvent extends GameEvent {
+  type: 'xpGranted';
+  skill: 'prayer';
+  amount: number;
+  source: string;
+}
+
+export interface BuryResult {
+  inventory: InventoryState;
+  bury: BuryState;
+  events: (BonesBuriedEvent | PrayerXpEvent)[];
 }

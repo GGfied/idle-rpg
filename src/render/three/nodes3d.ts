@@ -270,6 +270,16 @@ export function animateSpot(rings: THREE.Mesh[], phase: number, tSec: number): v
   }
 }
 
+/** Release the shared geometry/material caches (world dispose); they rebuild lazily on next use. */
+export function disposeNodeCaches(): void {
+  for (const c of [treeCache, rockCache]) {
+    for (const g of c.values()) g.dispose();
+    c.clear();
+  }
+  for (const m of vcMats.values()) m.dispose();
+  vcMats.clear();
+}
+
 export function disposeNode(n: NodeHandle3d): void {
   for (const r of n.rings) (r.material as THREE.Material).dispose();
 }

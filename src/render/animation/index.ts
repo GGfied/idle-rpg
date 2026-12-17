@@ -28,6 +28,7 @@ export {
   MOTION,
   REDUCED_FADE_MS,
   BACK_VIEW_SWING_REACH,
+  FACING_REACH,
   axeRects,
   pickRects,
   netRects,

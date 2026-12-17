@@ -191,10 +191,7 @@ export type AppStore = StoreApi<AppState>;
 export function createAppStore(
   initial: GameState,
   content: Content = CONTENT,
-  prefsStore: PreferencesStore = createPreferencesStore({
-    storage: createMemoryStorage(),
-    prefersReducedMotion: false,
-  }),
+  prefsStore: PreferencesStore = createPreferencesStore({ storage: createMemoryStorage() }),
 ): AppStore {
   // Routine chat lines are dropped as they are added while `notifications.gameMessages` is off.
   const act = (fn: (g: GameState) => GameState) => (s: AppState) => ({

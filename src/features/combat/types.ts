@@ -1,4 +1,13 @@
-import type { GameEvent } from '@core/contracts';
+import type {
+  CombatantRef,
+  CombatProfile,
+  DropResult,
+  GameEvent,
+  Point,
+  Rng,
+  RespawnPoint,
+  TargetSource,
+} from '@core/contracts';
 
 /** The player's hitpoints. Max HP is not stored: it comes from the Hitpoints level, passed in. */
 export interface PlayerHpState {
@@ -13,4 +22,46 @@ export interface HpChangedEvent extends GameEvent {
   max: number;
 }
 
-export type CombatEvent = HpChangedEvent;
+export type CombatEvent = HpChangedEvent | CombatSwingEvent;
+
+import type { MonsterDrops } from './drops';
+
+/** The persisted fight: who the player attacks and the swing timers. Monster ids are instance ids. */
+export interface CombatSession {
+  /** Monster the player is attacking, or null when idle. */
+  target: string | null;
+  /** Player may swing when tick >= this. */
+  playerNextAttack: number;
+  /** Monsters attacking the player -> their next swing tick. */
+  engaged: Record<string, number>;
+}
+
+/** Everything `tick` evolves: the session plus the player's HP (max HP is passed in ctx.player). */
+export interface CombatState {
+  session: CombatSession;
+  hp: PlayerHpState;
+}
+
+/** Per-tick inputs the integrator builds (combat imports none of these modules). */
+export interface CombatTickContext {
+  tick: number;
+  rng: Rng;
+  player: CombatProfile;
+  playerPosition: Point;
+  targets: TargetSource;
+  respawn: RespawnPoint;
+  /** Drops for a monster instance id; absent = no loot event. */
+  dropsOf?: (id: string) => MonsterDrops | undefined;
+}
+
+export type CombatSwingEvent =
+  | { type: 'attackStarted'; attacker: CombatantRef; defender: CombatantRef }
+  | { type: 'hitLanded'; attacker: CombatantRef; defender: CombatantRef; damage: number }
+  | { type: 'missed'; attacker: CombatantRef; defender: CombatantRef }
+  | { type: 'targetDied'; target: string }
+  | { type: 'targetLost'; target: string }
+  | { type: 'needsApproach'; target: string; position: Point }
+  | { type: 'lootDropped'; target: string; position: Point; drops: DropResult[] }
+  | { type: 'xpGranted'; skill: string; amount: number; source: string }
+  | { type: 'playerDied' }
+  | { type: 'playerRespawned'; position: RespawnPoint };

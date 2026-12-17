@@ -41,6 +41,7 @@ Full history: docs/archive/agent-memory-graphics-2026-10-09.md
 ## Minimap (render/minimap.ts)
 - Tile grid, not iso: Facing8 'se'=0, 's'=pi/4 (facingToMinimapAngle). Integer tile coord = tile middle.
 - Shared paint() for circle and world-map rect via Frame. Labels: facilities first, regions sorted by distance to centre, keep-out around player, fonts scale by view.pixelRatio (canvas is CSS x dpr). Tests call clearMinimapLabelCache.
+- 2026-12-17 Minimap region label: keepout must cover the real player arrow (~8.7 CSS px corner), region names get a dark backing rect and are OMITTED (never faded under the arrow) when no clear spot; test mutants: keepout back to 6 and no fillRect; backing-rect test must skip the full-canvas fillRect(0,0). Preview: esbuild bundle + chrome screenshot of drawMinimap (/tmp/gfxL3 style). vitest console hidden: write to a file.
 - Markers: rocks = outlined squares, spots = ringed dots, trees mid-tone with ring; stroke before fill.
 
 ## Adding kinds (checklists)
@@ -57,3 +58,4 @@ Full history: docs/archive/agent-memory-graphics-2026-10-09.md
 - 2026-12-17 three actors: Rig {body,legs,arms,wings,tool} pivots + one pure pose(state,t,amp) in anim3d.ts; shared mat cache by colour, hit flash = swap to shared red mat and restore; off-mode one-shots must zero their sin() (-0 vs 0 in tests: compare Math.abs). Name collisions (pivot+mesh same name) in tests: filter by type Group.
 - 2026-12-17 three feedback: sprites with sizeAttenuation:false give constant screen size (scale = 2*px/viewH); inject textTexture factory so node tests need no canvas; pool sprites/meshes, cache textures by kind|colour|text with cap.
 - 2026-12-17 three: part() sets mesh.scale, so NEVER parent anything under a part() mesh (children inherit the scale; axe became 0.15x = invisible). Parent to pivot() groups; test world scale ~1 + world bbox of attachments. pickObject(opts.skip) iterates all ray hits.
+- 2026-12-17 three perf: InstancePool (instancing3d.ts) = one InstancedMesh per geometry, repack dirty batches in flush(); raycast hit.instanceId -> id; freezeStatic bakes matrices; cull by follow distance (72) re-run per 3 tiles + on add; far=80. Fake-renderer tests: stats() counts meshes/instances; call render(0) before asserting instanced counts. Test target must be on screen (follow near it) before pickObject. Dispose: traverse scene first (dispose geo/mats/textures), then remove, disposeNodeCaches, forceContextLoss.

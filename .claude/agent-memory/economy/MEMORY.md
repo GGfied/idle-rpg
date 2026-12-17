@@ -1,0 +1,1 @@
+- 2026-12-17 Wallet module: Result lives in @core/utils (ok/err); slice key 'wallet', default {coins:0}; validate with isSafeInteger.

@@ -1,3 +1,4 @@
+- 2026-12-17: C1 combat: formulas/session/drops + tests; prettier rewrites imports, so run scripted edits before it or re-read. Asserting xp of 'first hit' fails on 0-dmg hits: sum all events. Mutant via cp -r into mktemp dir works; auto mode blocks rm -rf globs, delete by exact path.
 - 2026-10-08: Memory file did not exist at first task (HP orb); created. Absolute paths only (CLAUDE.md Promoted lessons).
 - 2026-10-08: Strict deserialize pattern to copy: isPlain + getOwnPropertyNames exact keys + Object.hasOwn (see core/inventory/logic.ts); Result via @core/utils err/ok.
 - 2026-10-08: Max HP is never stored; always a parameter (feature can't import xp). Tick signature takes extra `maxHp` arg, so it is not a plain `System`; integrator wraps it.

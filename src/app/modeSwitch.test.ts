@@ -43,4 +43,34 @@ describe('createModeSwitch', () => {
     sw.destroy();
     expect(destroy2).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps one store subscription and one live handle across many toggles, none after destroy', () => {
+    let subs = 0;
+    let live = 0;
+    let state = { prefs: { world3d: false } };
+    const fns = new Set<() => void>();
+    const store = {
+      getState: () => state,
+      subscribe: (f: () => void) => {
+        subs++;
+        fns.add(f);
+        return () => {
+          subs--;
+          fns.delete(f);
+        };
+      },
+    } as unknown as AppStore;
+    const make = (): GameHandle => {
+      live++;
+      return { destroy: () => void live-- };
+    };
+    const sw = createModeSwitch({} as HTMLElement, store, { '2d': make, '3d': make });
+    for (let i = 0; i < 10; i++) {
+      state = { prefs: { world3d: i % 2 === 0 } };
+      fns.forEach((f) => f());
+      expect([subs, live]).toEqual([1, 1]);
+    }
+    sw.destroy();
+    expect([subs, live]).toEqual([0, 0]);
+  });
 });

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { followParentSize, phaserScaleConfig, remeasureScale } from '@platform/viewport';
+import { captureVisibilityListeners } from '@app/scenes/visibilityCapture';
 import { watchViewport } from '@app/scenes/remeasure';
 import { WorldScene } from '@app/scenes/WorldScene';
 import type { SceneDeps } from '@app/scenes/WorldScene';
@@ -16,6 +17,7 @@ export interface GameHandle {
 /** Create the Phaser game inside `parent`. */
 export function createGame(parent: HTMLElement, deps: SceneDeps): GameHandle {
   const world = new WorldScene(deps);
+  const stray = captureVisibilityListeners(document);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
@@ -24,6 +26,8 @@ export function createGame(parent: HTMLElement, deps: SceneDeps): GameHandle {
     scene: world,
     render: { pixelArt: true, antialias: false },
     disableContextMenu: true,
+    // Sound is the app's own engine (audio/); Phaser's manager only adds unlock listeners + a 2nd AudioContext.
+    audio: { noAudio: true },
   });
   // RESIZE mode only hears window resizes; the fluid HUD can change the parent's size without one,
   // and the first layout may settle after boot (fonts, load). Re-measure on each of those.
@@ -34,6 +38,8 @@ export function createGame(parent: HTMLElement, deps: SceneDeps): GameHandle {
       // The game may already be destroyed.
     }
   };
+  // READY fires just before Phaser starts its visibility handler; the first step is after it.
+  game.events.once(Phaser.Core.Events.POST_STEP, stray.stop);
   const unfollow = followParentSize(parent, game.scale);
   const raf = requestAnimationFrame(refresh);
   void document.fonts?.ready.then(refresh);
@@ -47,6 +53,10 @@ export function createGame(parent: HTMLElement, deps: SceneDeps): GameHandle {
       unfollow();
       cancelAnimationFrame(raf);
       window.removeEventListener('load', refresh);
+      stray.stop();
+      stray.release();
+      window.onblur = null;
+      window.onfocus = null;
       game.destroy(true);
     },
     world,

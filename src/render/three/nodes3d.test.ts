@@ -31,6 +31,14 @@ const meshes = (w: World3d) => {
   });
   return out;
 };
+const inst = (w: World3d) => {
+  const out: THREE.InstancedMesh[] = [];
+  w.scene.traverse((o) => {
+    if ((o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).count > 0)
+      out.push(o as THREE.InstancedMesh);
+  });
+  return out;
+};
 const screenOf = (w: World3d, x: number, y: number, h: number) => {
   const v = new THREE.Vector3(x + 0.5, h, y + 0.5).project(w.rig.camera);
   return { cx: ((v.x + 1) / 2) * W, cy: ((1 - v.y) / 2) * H };
@@ -42,27 +50,30 @@ describe('nodes3d', () => {
     w.addNode('t1', 'tree', 10, 10, 'oak_tree');
     w.addNode('r1', 'rock', 12, 10, 'iron_rock');
     w.addNode('s1', 'fishingSpot', 14, 10, 'net_spot');
-    expect(meshes(w).length).toBe(1 + 1 + 3);
+    w.render(0);
+    expect(meshes(w).length).toBe(3);
+    expect(w.stats().instanced).toBe(2);
     w.removeNode('r1');
     w.removeNode('nope');
-    expect(meshes(w).length).toBe(4);
+    expect(w.stats().instanced).toBe(1);
   });
 
   it('setNodeState swaps tree to stump, rock to rubble, hides a spot', () => {
     const w = makeWorld();
     w.addNode('t1', 'tree', 10, 10);
     w.addNode('s1', 'fishingSpot', 14, 10);
-    const tree = meshes(w)[0]!;
-    const full = tree.geometry;
+    w.render(0);
+    const full = inst(w)[0]!.geometry;
     w.setNodeState('t1', 'depleted');
-    expect(tree.geometry).not.toBe(full);
-    expect(tree.geometry.getAttribute('position').count).toBeLessThan(
-      full.getAttribute('position').count,
-    );
+    w.render(0);
+    const stump = inst(w)[0]!.geometry;
+    expect(stump).not.toBe(full);
+    expect(stump.getAttribute('position').count).toBeLessThan(full.getAttribute('position').count);
     w.setNodeState('t1', 'idle');
-    expect(tree.geometry).toBe(full);
+    w.render(0);
+    expect(inst(w)[0]!.geometry).toBe(full);
     w.setNodeState('s1', 'depleted');
-    expect(meshes(w)[1]!.parent!.visible).toBe(false);
+    expect(meshes(w)[0]!.parent!.visible).toBe(false);
   });
 
   it('pickObject returns the tree id for trunk and canopy, null on empty ground', () => {
@@ -85,15 +96,16 @@ describe('nodes3d', () => {
     expect(w.pickObject(p.cx, p.cy)).toBe('p');
   });
 
-  it('same-look trees share geometry and material; 50 trees = 50 draw calls', () => {
+  it('same-look trees share one instanced draw call', () => {
     const w = makeWorld();
     for (let i = 0; i < 50; i++) w.addNode(`t${i}`, 'tree', i % 20, Math.floor(i / 20), 'oak_tree');
-    const ms = meshes(w);
-    expect(ms).toHaveLength(50);
-    expect(new Set(ms.map((m) => m.geometry)).size).toBe(1);
-    expect(new Set(ms.map((m) => m.material)).size).toBe(1);
+    w.render(0);
+    expect(inst(w)).toHaveLength(1);
+    expect(inst(w)[0]!.count).toBe(50);
     w.addNode('p', 'tree', 3, 3, 'pine_tree');
-    expect(meshes(w).at(-1)!.geometry).not.toBe(ms[0]!.geometry);
+    w.render(0);
+    expect(inst(w)).toHaveLength(2);
+    expect(w.stats().instanced).toBe(51);
   });
 
   it('variation is deterministic per id and differs between ids', () => {
@@ -101,10 +113,13 @@ describe('nodes3d', () => {
     const b = makeWorld();
     a.addNode('same', 'tree', 1, 1);
     b.addNode('same', 'tree', 5, 5);
-    const ga = meshes(a)[0]!.parent!;
-    const gb = meshes(b)[0]!.parent!;
-    expect(ga.rotation.y).toBe(gb.rotation.y);
-    expect(ga.scale.x).toBe(gb.scale.x);
+    a.render(0);
+    b.render(0);
+    const ma = new THREE.Matrix4();
+    const mb = new THREE.Matrix4();
+    inst(a)[0]!.getMatrixAt(0, ma);
+    inst(b)[0]!.getMatrixAt(0, mb);
+    for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) expect(ma.elements[i]).toBe(mb.elements[i]);
     expect(hash01('x', 1)).toBe(hash01('x', 1));
     expect(hash01('x', 1)).not.toBe(hash01('y', 1));
   });

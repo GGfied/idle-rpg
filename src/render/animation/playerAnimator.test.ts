@@ -499,3 +499,25 @@ describe('shoulders ride with the leaning body', () => {
     expect(py! * SCALE + s.rig.y).toBeCloseTo(wy, 0);
   });
 });
+
+describe('L4: every facing reads differently in a solved pose (cooking)', () => {
+  const lastRot = (n: Record<string, any>) => n.setRotation.mock.calls.at(-1)![0] as number; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const frontUpper = (facing: Facing8) => {
+    const { a, nodes } = setup();
+    a.setState('cooking', { facing });
+    a.update(0);
+    a.update(300);
+    return lastRot(nodes.find((n) => n.name === 'armFrontUpper')!);
+  };
+  it('n, ne, e, se and s (one of each mirror pair) put the held arm at five different angles, n vs sw too', () => {
+    const f = (['n', 'ne', 'e', 'se', 's'] as const).map(frontUpper);
+    for (let i = 0; i < f.length; i++)
+      for (let j = i + 1; j < f.length; j++)
+        expect(Math.abs(f[i]! - f[j]!), `${i} vs ${j}`).toBeGreaterThan(0.03);
+    expect(Math.abs(frontUpper('n') - frontUpper('sw'))).toBeGreaterThan(0.1);
+  });
+  it('a mirror pair has the same arm angles (only the flip differs)', () => {
+    expect(frontUpper('sw')).toBeCloseTo(frontUpper('se'), 9);
+    expect(frontUpper('nw')).toBeCloseTo(frontUpper('ne'), 9);
+  });
+});

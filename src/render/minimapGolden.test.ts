@@ -44,11 +44,11 @@ function hash(s: string): string {
 describe('circular minimap output is unchanged by the shared-painter refactor', () => {
   it.each([
     // Small circle: recorded BEFORE the refactor (labels mostly do not fit).
-    ['small', 60, 1.5, 2, 'a4485639', undefined],
+    ['small', 60, 1.5, 2, '72563081', undefined],
     // Large circle where labels fit and the player keep-out matters: recorded after the refactor.
-    ['large', 130, 2, 1.5, 'c5a4cf37', undefined],
+    ['large', 130, 2, 1.5, 'c536834a', undefined],
     // Same scene with the player drawn as a facing arrow (south-east): only the player marker differs.
-    ['large, player arrow', 130, 2, 1.5, '186475e5', Math.PI / 4],
+    ['large, player arrow', 130, 2, 1.5, '9403859e', Math.PI / 4],
   ])(
     'matches the golden call-log checksum (%s)',
     (_n, radiusPx, zoom, pixelRatio, golden, facing) => {

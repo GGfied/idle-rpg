@@ -1,7 +1,17 @@
 import type { TickContext, TickResult } from '@core/contracts';
 import { clamp, err, ok } from '@core/utils';
 import type { Result } from '@core/utils';
-import type { PrayerEvent, PrayerPointsSave, PrayerPointsState } from './types';
+import { removeItem } from '@core/inventory';
+import type { InventoryState } from '@core/inventory';
+import { BONE_XP, BURY_DELAY_TICKS, BURY_OPTION } from './data';
+import type {
+  BuryError,
+  BuryResult,
+  BuryState,
+  PrayerEvent,
+  PrayerPointsSave,
+  PrayerPointsState,
+} from './types';
 
 const validMax = (max: number): number => (Number.isFinite(max) && max > 0 ? Math.floor(max) : 0);
 const validAmount = (n: number): boolean => Number.isFinite(n) && n > 0;
@@ -58,4 +68,36 @@ export function deserializePrayerPoints(
     return err('prayer: current must be a non-negative integer');
   }
   return ok({ current: Math.min(current, validMax(max)) });
+}
+
+export const createBuryState = (): BuryState => ({ readyTick: 0 });
+
+export const isBone = (itemId: string): boolean => Object.hasOwn(BONE_XP, itemId);
+
+/** Item options for the HUD context menu: bones offer "Bury". */
+export const itemOptions = (itemId: string): string[] => (isBone(itemId) ? [BURY_OPTION] : []);
+
+/**
+ * Bury one bone: removes it from the inventory, emits `bonesBuried` and a prayer `xpGranted`,
+ * and blocks further buries until `ctx.tick + BURY_DELAY_TICKS`.
+ */
+export function buryBones(
+  inventory: InventoryState,
+  bury: BuryState,
+  itemId: string,
+  ctx: TickContext,
+): Result<BuryResult, BuryError> {
+  if (!isBone(itemId)) return err('notBones');
+  if (ctx.tick < bury.readyTick) return err('tooSoon');
+  const removed = removeItem(inventory, itemId, 1);
+  if (!removed.ok) return err('missing');
+  const xp = BONE_XP[itemId] ?? 0;
+  return ok({
+    inventory: removed.value,
+    bury: { readyTick: ctx.tick + BURY_DELAY_TICKS },
+    events: [
+      { type: 'bonesBuried', itemId, xp },
+      { type: 'xpGranted', skill: 'prayer', amount: xp, source: itemId },
+    ],
+  });
 }

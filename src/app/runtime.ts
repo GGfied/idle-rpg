@@ -69,7 +69,7 @@ export function createRuntime(
   if (loaded.ok && loaded.value) game = addChat(fromSave(loaded.value, CONTENT), 'Welcome back.');
   // Preferences load before the first render, from the same storage as the save.
   // Visual defaults come only from preferences: the device's reduced-motion setting is never auto-picked.
-  const prefs = createPreferencesStore({ storage, prefersReducedMotion: false });
+  const prefs = createPreferencesStore({ storage });
   const store = createAppStore(game, CONTENT, prefs);
   if (!loaded.ok) {
     store.getState().setBanner({

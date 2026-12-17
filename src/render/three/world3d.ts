@@ -21,6 +21,8 @@ import {
   applyNodeState,
   buildNode,
   disposeNode,
+  disposeNodeCaches,
+  vertexMat,
   type NodeHandle3d,
   type NodeKind3d,
   type NodeState3d,
@@ -34,6 +36,7 @@ import {
 } from './buildings3d';
 import { animateFire, buildFire, createFireLights, type FireHandle3d } from './fire3d';
 import { createFeedback3d, type Feedback3d, type TextTexture } from './feedback3d';
+import { InstancePool, freezeStatic } from './instancing3d';
 import { buildBridges, buildFacility, buildPile, type GroundItem3d } from './props3d';
 
 /** The slice of WebGLRenderer the world uses; tests inject a fake. */
@@ -43,6 +46,32 @@ export interface RendererLike {
   setPixelRatio?(r: number): void;
   render(scene: THREE.Scene, camera: THREE.Camera): void;
   dispose(): void;
+  forceContextLoss?(): void;
+  /** Real WebGLRenderer stats (absent on fakes). */
+  info?: { render: { calls: number; triangles: number } };
+}
+
+/** Pixel ratio cap: 1.5 on touch devices (fill-rate bound phones), 2 on desktop. */
+export function pickPixelRatio(devicePixelRatio: number, touch: boolean): number {
+  return Math.max(1, Math.min(touch ? 1.5 : 2, devicePixelRatio || 1));
+}
+
+export function isTouchDevice(): boolean {
+  const g = globalThis as {
+    matchMedia?: (q: string) => { matches: boolean };
+    navigator?: Navigator;
+  };
+  return !!g.matchMedia?.('(pointer: coarse)').matches || (g.navigator?.maxTouchPoints ?? 0) > 0;
+}
+
+export interface World3dStats {
+  /** Renderer-reported calls when available, else counted from visible meshes. */
+  drawCalls: number;
+  triangles: number;
+  /** Visible mesh objects (an InstancedMesh counts once). */
+  meshes: number;
+  /** Instances drawn through InstancedMesh. */
+  instanced: number;
 }
 
 export interface World3dOptions {
@@ -54,6 +83,9 @@ export interface World3dOptions {
   sky?: number;
   /** Inject text textures (tests/headless; default draws on a canvas). */
   textTexture?: TextTexture;
+  /** Override detection (tests): touch/coarse-pointer device, and window.devicePixelRatio. */
+  touch?: boolean;
+  devicePixelRatio?: number;
 }
 
 export interface World3d {
@@ -107,22 +139,33 @@ export interface World3d {
   /** Level-up particle ring around an id (hex colour); skipped when motion is 'off'. */
   burst(id: string, color: number): void;
   readonly feedback: Feedback3d;
+  /** Draw calls, triangles, meshes and instanced count of what the last frame would draw. */
+  stats(): World3dStats;
+  /** Releases GPU resources and the WebGL context; the world is unusable afterwards. */
   dispose(): void;
 }
 
 const SKY = 0x9cc7e8;
 
-function defaultRenderer(parent: HTMLElement): RendererLike {
-  const r = new THREE.WebGLRenderer({ antialias: true });
+/** Hide nodes/props/figures farther than this from the follow target (fog far is 70). */
+export const CULL_RADIUS = 72;
+/** Re-run the distance cull once the follow target moved this many tiles. */
+const CULL_RECHECK = 3;
+
+function defaultRenderer(parent: HTMLElement, touch: boolean): RendererLike {
+  const r = new THREE.WebGLRenderer({ antialias: !touch });
   // Vertex colours are the same sRGB hex values the 2D map uses: skip the output conversion.
   r.outputColorSpace = THREE.LinearSRGBColorSpace;
-  r.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
   parent.appendChild(r.domElement);
   return r;
 }
 
 export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): World3d {
-  const renderer = (opts.renderer ?? defaultRenderer)(parent);
+  const touch = opts.touch ?? isTouchDevice();
+  const renderer = opts.renderer ? opts.renderer(parent) : defaultRenderer(parent, touch);
+  renderer.setPixelRatio?.(
+    pickPixelRatio(opts.devicePixelRatio ?? globalThis.devicePixelRatio, touch),
+  );
   const sky = opts.sky ?? SKY;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(sky);
@@ -136,6 +179,39 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
   const figures = new Map<string, Actor>();
   let motion: MotionLevel3d = 'on';
   const nodes = new Map<string, NodeHandle3d>();
+  /** Trees and rocks: one InstancedMesh per look; fishing spots stay individual groups. */
+  const pool = new InstancePool(vertexMat());
+  scene.add(pool.group);
+  const culled = new Set<string>();
+  let cullDirty = true;
+  let cullAt = { x: Infinity, y: Infinity };
+  const far = (o: THREE.Object3D) => {
+    const dx = o.position.x - follow.x - 0.5;
+    const dz = o.position.z - follow.y - 0.5;
+    return dx * dx + dz * dz > CULL_RADIUS * CULL_RADIUS;
+  };
+  const spotVisible = (n: NodeHandle3d, id: string) => {
+    n.group.visible = n.state !== 'depleted' && !culled.has(id);
+  };
+  const cullIfNeeded = () => {
+    const moved = Math.hypot(follow.x - cullAt.x, follow.y - cullAt.y) >= CULL_RECHECK;
+    if (!cullDirty && !moved) return;
+    cullDirty = false;
+    cullAt = { ...follow };
+    for (const [id, n] of nodes) {
+      const f = far(n.group);
+      if (f === culled.has(id)) continue;
+      if (f) culled.add(id);
+      else culled.delete(id);
+      if (n.kind === 'fishingSpot') spotVisible(n, id);
+      else pool.setVisible(id, !f);
+    }
+    for (const a of figures.values()) a.rig.group.visible = !far(a.rig.group);
+    for (const g of facilities.values()) g.visible = !far(g);
+    for (const g of piles.values()) g.visible = !far(g);
+    for (const f of fires.values()) f.group.visible = !far(f.group);
+    pool.flush();
+  };
   const raycaster = new THREE.Raycaster();
   let clock = 0;
   let follow = { x: 0, y: 0 };
@@ -194,8 +270,12 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       ground = buildGround(source, { chunkSize: opts.chunkSize ?? 32, palette: opts.palette });
       scene.add(ground.group);
       dropBridges();
+      freezeStatic(ground.group);
       bridges = buildBridges(source);
-      if (bridges) scene.add(bridges);
+      if (bridges) {
+        freezeStatic(bridges);
+        scene.add(bridges);
+      }
     },
     setFollow: (x, y) => {
       follow = { x, y };
@@ -215,6 +295,8 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
     render(dt = 1 / 60) {
       rig.update(dt);
       clock += dt;
+      cullIfNeeded();
+      pool.flush();
       for (const n of nodes.values()) {
         if (n.rings.length && n.group.visible)
           animateSpot(n.rings, n.group.userData.phase as number, clock);
@@ -229,8 +311,10 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
     addFigure(id, look) {
       if (figures.has(id)) return;
       const a = createActor(buildFigureRig(look), id);
+      a.rig.group.name = id;
       figures.set(id, a);
       scene.add(a.rig.group);
+      cullDirty = true;
     },
     moveFigure(id, x, y, facingRad) {
       const f = figures.get(id)?.rig.group;
@@ -248,8 +332,10 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       world.removeFigure(id);
       const a = createActor(buildMonsterRig(kind, size), id);
       a.rig.group.position.set(x + 0.5, 0, y + 0.5);
+      a.rig.group.name = id;
       figures.set(id, a);
       scene.add(a.rig.group);
+      cullDirty = true;
     },
     moveMonster: (id, x, y, f) => world.moveFigure(id, x, y, f),
     removeMonster: (id) => world.removeFigure(id),
@@ -268,17 +354,27 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       if (nodes.has(id)) world.removeNode(id);
       const n = buildNode(id, kind, look);
       n.group.position.set(x + 0.5, 0, y + 0.5);
+      n.group.updateMatrix();
       nodes.set(id, n);
-      scene.add(n.group);
+      if (n.kind === 'fishingSpot') {
+        n.group.matrixAutoUpdate = false;
+        scene.add(n.group);
+      } else pool.add(id, (n.group.children[0] as THREE.Mesh).geometry, n.group.matrix);
+      cullDirty = true;
     },
     setNodeState(id, state) {
       const n = nodes.get(id);
-      if (n && n.state !== state) applyNodeState(n, state);
+      if (!n || n.state === state) return;
+      applyNodeState(n, state);
+      if (n.kind === 'fishingSpot') spotVisible(n, id);
+      else pool.setGeometry(id, (n.group.children[0] as THREE.Mesh).geometry);
     },
     removeNode(id) {
       const n = nodes.get(id);
       if (!n) return;
-      scene.remove(n.group);
+      if (n.kind === 'fishingSpot') scene.remove(n.group);
+      else pool.remove(id);
+      culled.delete(id);
       disposeNode(n);
       nodes.delete(id);
     },
@@ -288,15 +384,23 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       const nx = ((clientX - r.left) / r.width) * 2 - 1;
       const ny = -(((clientY - r.top) / r.height) * 2 - 1);
       if (nx < -1 || nx > 1 || ny < -1 || ny > 1) return null;
+      cullIfNeeded();
+      pool.flush();
       scene.updateMatrixWorld(true);
       raycaster.setFromCamera(new THREE.Vector2(nx, ny), rig.camera);
       const roots: THREE.Object3D[] = [];
       for (const n of nodes.values()) if (n.group.visible) roots.push(n.group);
-      for (const a of figures.values()) roots.push(a.rig.group);
-      for (const m of [facilities, piles]) for (const o of m.values()) roots.push(o);
-      for (const f of fires.values()) roots.push(f.group);
+      roots.push(pool.group);
+      for (const a of figures.values()) if (a.rig.group.visible) roots.push(a.rig.group);
+      for (const m of [facilities, piles]) for (const o of m.values()) if (o.visible) roots.push(o);
+      for (const f of fires.values()) if (f.group.visible) roots.push(f.group);
       const skip = opts?.skip;
       for (const hit of raycaster.intersectObjects(roots, true)) {
+        const inst = pool.idAt(hit.object, hit.instanceId);
+        if (inst !== null) {
+          if (!skip?.includes(inst)) return inst;
+          continue;
+        }
         let o: THREE.Object3D | null = hit.object;
         while (o && o.userData.pickId === undefined) o = o.parent;
         if (!o) continue;
@@ -313,6 +417,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       buildings.clear();
       for (const src of list) {
         const b = buildBuilding(src);
+        freezeStatic(b.group);
         buildings.set(src.id, b);
         scene.add(b.group);
       }
@@ -321,8 +426,10 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       world.removeFacility(id);
       const g = buildFacility(id, kind);
       g.position.set(x + 0.5, 0, y + 0.5);
+      freezeStatic(g);
       facilities.set(id, g);
       scene.add(g);
+      cullDirty = true;
     },
     removeFacility(id) {
       const g = facilities.get(id);
@@ -334,8 +441,10 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       world.removeFire(id);
       const f = buildFire(id);
       f.group.position.set(x + 0.5, 0, y + 0.5);
+      freezeStatic(f.group, false);
       fires.set(id, f);
       scene.add(f.group);
+      cullDirty = true;
     },
     removeFire(id) {
       const f = fires.get(id);
@@ -362,8 +471,10 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
           if (old && old.userData.key === key) continue;
           if (old) scene.remove(old);
           const g = buildPile(it, slot);
+          freezeStatic(g);
           piles.set(it.id, g);
           scene.add(g);
+          cullDirty = true;
         }
       }
       for (const [id, g] of piles)
@@ -379,7 +490,49 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       if (motion !== 'off') feedback.burst(id, color);
     },
     feedback,
+    stats() {
+      cullIfNeeded();
+      pool.flush();
+      let meshes = 0;
+      let triangles = 0;
+      let instanced = 0;
+      const visible = (o: THREE.Object3D): boolean => {
+        for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false;
+        return true;
+      };
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!(m.isMesh || (o as THREE.Sprite).isSprite) || !visible(o)) return;
+        if ((m.material as THREE.Material | undefined)?.visible === false) return;
+        const im = o as THREE.InstancedMesh;
+        const n = im.isInstancedMesh ? im.count : 1;
+        if (n === 0) return;
+        meshes++;
+        if (im.isInstancedMesh) instanced += n;
+        const g = m.geometry as THREE.BufferGeometry | undefined;
+        const verts = g ? (g.index?.count ?? g.getAttribute('position')?.count ?? 0) : 4;
+        triangles += (verts / 3) * n;
+      });
+      const info = renderer.info?.render;
+      return {
+        drawCalls: info?.calls ?? meshes,
+        triangles: info?.triangles ?? triangles,
+        meshes,
+        instanced,
+      };
+    },
     dispose() {
+      // Free GPU buffers of everything still in the scene before it is taken apart.
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+        for (const mat of mats) {
+          for (const v of Object.values(mat))
+            if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose();
+          mat.dispose();
+        }
+      });
       feedback.dispose();
       for (const id of [...nodes.keys()]) world.removeNode(id);
       for (const id of [...figures.keys()]) world.removeFigure(id);
@@ -393,7 +546,12 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
         ground.dispose();
         ground = null;
       }
+      pool.dispose();
+      scene.remove(pool.group);
+      disposeNodeCaches();
+      scene.clear();
       renderer.dispose();
+      renderer.forceContextLoss?.();
       renderer.domElement.parentNode?.removeChild(renderer.domElement);
     },
   };

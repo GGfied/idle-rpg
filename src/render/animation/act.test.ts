@@ -240,6 +240,20 @@ describe('cooking pose', () => {
     expect(cook(0.2, 'off').armAngle).toBe(cook(0.8, 'off').armAngle);
     expect(cook(0.2, 'off').bodyBobY).toBe(0);
   });
+  it('the free hand hangs at its own side, never across the belly or the back (M4: it read as a sleeve with no hand / an X)', () => {
+    // torso frame: shoulder at x -6; hardcoded limits, not read from the keys. A back view halves the sideways reach.
+    for (const [reach, maxX] of [
+      [1, -6],
+      [0.5, -3],
+    ] as const) {
+      for (let i = 0; i <= 40; i++) {
+        const h = hands(cook(i / 40, 'on', reach)).back;
+        expect(h.x).toBeLessThan(maxX);
+        expect(h.x).toBeGreaterThan(-11);
+        expect(h.y).toBeGreaterThan(13);
+      }
+    }
+  });
   it('key phases ascend and span 0..1', () => {
     const ph = COOK_KEYS.swing.map((k) => k.phase);
     expect(ph[0]).toBe(0);

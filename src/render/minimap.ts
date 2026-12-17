@@ -403,7 +403,9 @@ export interface PlacedLabel {
 /** Label alpha when it has to sit under the player marker. */
 export const MINIMAP_LABEL_FADED_ALPHA = 0.4;
 /** Clear space kept around the player marker for labels, CSS px radius. */
-export const MINIMAP_PLAYER_KEEPOUT_PX = 6;
+export const MINIMAP_PLAYER_KEEPOUT_PX = 10;
+/** Dark backing behind region names so they read over water, sand and grass alike. */
+export const MINIMAP_LABEL_BACKING = 'rgba(8, 12, 20, 0.62)';
 
 function boxInCircle(l: number, t: number, w: number, h: number, r: number): boolean {
   for (const cx of [l, l + w]) {
@@ -546,6 +548,8 @@ function layoutLabels(
       const before = out.length;
       for (const avoid of [true, false]) {
         if (out.length > before) break;
+        // A region name is never drawn under the player arrow: with no clear spot it is omitted.
+        if (!avoid && pass === 'region') break;
         const clear = (l: number, t: number, w: number, hh: number) =>
           !avoid || !hitsPlayer(l, t, w, hh);
         const p = frame.tileToPx({ x: label.x, y: label.y });
@@ -560,8 +564,14 @@ function layoutLabels(
             [0, 1],
             [0, -2],
             [0, 2],
+            [0, -3],
+            [0, 3],
             [-0.4, 0],
             [0.4, 0],
+            [-0.4, -1],
+            [0.4, -1],
+            [-0.4, 1],
+            [0.4, 1],
           ]) {
             const cx = p.x + ox * w;
             const cy = p.y + oy * h;
@@ -666,6 +676,8 @@ function drawLabels(ctx: Minimap2D, placed: readonly PlacedLabel[], dpr: number)
     ctx.globalAlpha = p.faded ? MINIMAP_LABEL_FADED_ALPHA : 1;
     if (p.label.kind === 'region') {
       ctx.textAlign = 'center';
+      ctx.fillStyle = MINIMAP_LABEL_BACKING;
+      ctx.fillRect(p.left, p.top, p.w, p.h);
       drawOutlinedText(ctx, p.label.text, p.x, p.y, dpr);
       continue;
     }

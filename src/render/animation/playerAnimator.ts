@@ -13,7 +13,7 @@ import type { FigureLook, FigureRect, PlayerView } from '@render/index';
 import {
   ACT_PLAN,
   AXE_GRIP_Y,
-  BACK_VIEW_SWING_REACH,
+  FACING_REACH,
   CHOP_SWING_PERIOD_MS,
   DEFAULT_TOOL_TINT,
   POSE_BLEND_MS,
@@ -264,10 +264,10 @@ export function createPlayerAnimator(
       if (o?.facing !== undefined) {
         left = facingIsLeft(o.facing, left);
         swingAxis(o.facing, axis);
+        view.reach = FACING_REACH[o.facing];
         const back = facingIsBack(o.facing);
         if (back !== isBack) {
           isBack = back;
-          view.reach = back ? BACK_VIEW_SWING_REACH : 1;
           playerView.setBackView?.(back); // redraws the body with the back of the head
         }
       } else if (o?.facingLeft !== undefined) {

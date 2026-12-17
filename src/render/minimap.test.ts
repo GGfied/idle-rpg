@@ -247,9 +247,9 @@ describe('minimap labels', () => {
 
   it('places by global tile with the view centre (no origin needed)', () => {
     const { ctx } = textCtx();
-    const [p] = layoutMinimapLabels(ctx, [region('Hill', 1005, 498)], v);
-    expect([p!.x, p!.y]).toEqual([80, 52]); // 60 + 5*4, 60 - 2*4
-    expect(p!.left).toBeCloseTo(80 - (4 * 6 + 2) / 2);
+    const [p] = layoutMinimapLabels(ctx, [region('Hill', 1006, 496)], v);
+    expect([p!.x, p!.y]).toEqual([84, 44]); // 60 + 6*4, 60 - 4*4
+    expect(p!.left).toBeCloseTo(84 - (4 * 6 + 2) / 2);
   });
   it('culls labels whose box leaves the circle', () => {
     const { ctx } = textCtx();
@@ -268,12 +268,12 @@ describe('minimap labels', () => {
       true,
     );
   });
-  it('drops a region when every nudge still overlaps or leaves the circle', () => {
+  it('drops regions when no nudge clears the player arrow inside the circle', () => {
     const { ctx } = textCtx();
     const tiny: MinimapView = { centre: { x: 1000, y: 500 }, radiusPx: 12, pxPerTile: 4 };
     expect(
       layoutMinimapLabels(ctx, [region('Aa', 1000, 500), region('Bb', 1000, 500)], tiny),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
   });
   it('places facilities before regions so icons win overlaps', () => {
     const { ctx } = textCtx();
@@ -306,14 +306,14 @@ describe('minimap labels', () => {
   });
   it('the region the player stands in always wins its label over neighbours listed first', () => {
     const { ctx } = textCtx();
-    // Circle just big enough for one anchor-position box: no nudge fits, so order decides.
-    const small: MinimapView = { centre: { x: 1000, y: 500 }, radiusPx: 13, pxPerTile: 2 };
+    // Small circle: the player keep-out leaves little room, so placement order decides.
+    const small: MinimapView = { centre: { x: 1000, y: 500 }, radiusPx: 28, pxPerTile: 2 };
     const out = layoutMinimapLabels(
       ctx,
-      [region('Aa', 1000.5, 500), region('Bb', 999.5, 500), region('Hm', 1000, 500)],
+      [region('Aa', 1000.5, 497), region('Bb', 999.5, 497), region('Hm', 1000, 497)],
       small,
     );
-    expect(out.map((p) => p.label.text)).toContain('Hm');
+    expect(out[0]!.label.text).toBe('Hm');
   });
   it('spawn case: bank name and overlapping region both get placed without overlap', () => {
     const { ctx } = textCtx();
@@ -602,7 +602,7 @@ describe('player marker vs labels', () => {
       save: () => {},
       restore: () => {},
       clip: () => {},
-      fillRect: () => {},
+      fillRect: (x: number, y: number, w: number, h: number) => ev.push(`rect:${x},${y},${w},${h}`),
       strokeRect: () => {},
       drawImage: () => {},
     } as unknown as Minimap2D;
@@ -625,17 +625,59 @@ describe('player marker vs labels', () => {
     expect(hitsCentre(p!)).toBe(false);
     expect(p!.faded).toBeUndefined();
   });
-  it('keeps the label but fades it when no clear spot exists', () => {
+  it('omits a region name rather than draw it under the player when no clear spot exists', () => {
     const { ctx } = ctxLog();
     const tall: MinimapView = { ...v, radiusPx: 16 };
-    const [p] = layoutMinimapLabels(ctx, [region('Hi', 1000, 500)], tall);
-    expect(p).toBeDefined();
-    expect(p!.faded).toBe(true);
+    expect(layoutMinimapLabels(ctx, [region('Hi', 1000, 500)], tall)).toHaveLength(0);
+  });
+  it('keeps region names clear of the whole player arrow and inside the circle (desktop + phone)', () => {
+    const { ctx } = ctxLog();
+    for (const [r, dpr] of [
+      [65, 1],
+      [48, 2],
+      [130, 1.5],
+    ] as const) {
+      const view: MinimapView = { ...v, radiusPx: r * dpr, pixelRatio: dpr };
+      for (const [x, y] of [
+        [1000, 500],
+        [1001, 500],
+        [1000, 499],
+        [999, 501],
+      ] as const) {
+        for (const p of layoutMinimapLabels(ctx, [region('Shorewatch Village', x, y)], view)) {
+          const c = r * dpr;
+          // arrow is within ~8.7 CSS px of the centre (corner distance of the chevron)
+          const e = 8.7 * dpr;
+          const hits =
+            p.left < c + e && p.left + p.w > c - e && p.top < c + e && p.top + p.h > c - e;
+          expect(hits).toBe(false);
+          expect(p.faded).toBeUndefined();
+          for (const [px, py] of [
+            [p.left, p.top],
+            [p.left + p.w, p.top],
+            [p.left, p.top + p.h],
+            [p.left + p.w, p.top + p.h],
+          ] as const) {
+            expect(Math.hypot(px - c, py - c)).toBeLessThanOrEqual(c);
+          }
+        }
+      }
+    }
+  });
+  it('paints a dark backing rect behind a region name, before its text', () => {
+    const { ctx, ev } = ctxLog();
+    const big: MinimapView = { ...v, radiusPx: 60 };
+    clearMinimapLabelCache();
+    const img = buildMinimapImage({ width: 4, height: 4, kindAt: () => 'grass' }, { pxPerTile: 4 });
+    drawMinimap(ctx, {} as CanvasImageSource, img, big, [], [region('Eastmere', 1000, 497)]);
+    const i = ev.findIndex((e) => e.startsWith('rect:') && !e.startsWith('rect:0,0,'));
+    expect(i).toBeGreaterThan(-1);
+    expect(ev.findIndex((e) => e.startsWith('text:Eastmere'))).toBeGreaterThan(i);
   });
   it('draws the label translucent and the player dot after every label and marker', () => {
     const { ctx, ev } = ctxLog();
     const img = buildMinimapImage({ width: 4, height: 4, kindAt: () => 'grass' }, { pxPerTile: 4 });
-    const tiny: MinimapView = { ...v, radiusPx: 16 };
+    const tiny: MinimapView = { ...v, radiusPx: 20 };
     drawMinimap(
       ctx,
       {} as CanvasImageSource,
@@ -645,7 +687,7 @@ describe('player marker vs labels', () => {
         { kind: 'player', tile: { x: 1000, y: 500 } },
         { kind: 'npc', tile: { x: 1000, y: 500 } },
       ],
-      [region('Hi', 1000, 500)],
+      [{ text: 'Hi', x: 1000, y: 500, kind: 'facility', icon: 'bank' }],
     );
     expect(ev.some((e) => e.startsWith('text:Hi:a0.4'))).toBe(true);
     const lastText = Math.max(...ev.map((e, i) => (e.startsWith('text:') ? i : -1)));

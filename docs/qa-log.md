@@ -33,3 +33,4 @@ Older lines: `docs/archive/qa-log-2026-10-08.md`.
 - 03:34 mutant:setItem no-op+removeItem save before reload 6/9 pass e,f,f2 (e: 'logs 1 -> 0', no TypeError) mutant port 9204 cwd mut_t22
 - 03:40 B2c desktop+phone live 10/10 pass (5 per viewport) - tests/e2e/animDefault.e2e.mjs Brave, reduced-motion emulated; wall 41.9 s (gate wait 16.9 s); first run 3/5 desktop = test-side reload race, fixed
 - 03:41 B2c mutant:defaults reduced desktop 2/5 pass c1,c2,c3 red (c1 store reduced) - $SCRATCH/mut_b2c
+- 17:42 performance 3d-world: phone 390x844 dpr2 + desktop, llvmpipe: JS/frame ~0.9 ms, 54-69 draw calls, 374 meshes built at once (323 off-frustum), fps GPU-bound (phone 20, dpr1 32 vs dpr2 11), heap +0.5 MB per 2D<->3D toggle, chop tap did not start a session in harness — next: graphics DPR cap/MSAA, instancing

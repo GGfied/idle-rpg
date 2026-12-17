@@ -152,6 +152,22 @@ export const FACING_SWING: Readonly<Record<Facing8, { x: number; y: number }>> =
  * fraction (the arm then rises beside the head instead of sticking out across the screen).
  */
 export const BACK_VIEW_SWING_REACH = 0.5;
+/**
+ * Sideways reach of a solved pose per facing (L4: s/se/sw/e/w and n/ne/nw used to share one value each, so a facing and its
+ * mirror or neighbour looked alike). The more the figure points along the screen depth axis (n, s), the more the arm
+ * points toward/away from the camera instead of out to the side; e/w are the full side profile. All within
+ * [BACK_VIEW_SWING_REACH, 1], the range the swing reach tests cover.
+ */
+export const FACING_REACH: Readonly<Record<Facing8, number>> = {
+  n: BACK_VIEW_SWING_REACH,
+  ne: 0.7,
+  e: 1,
+  se: 0.9,
+  s: 0.75,
+  sw: 0.9,
+  w: 1,
+  nw: 0.7,
+};
 
 export interface AxeRect {
   x: number;
@@ -656,7 +672,8 @@ export const LIGHT_KEYS: Readonly<Record<MotionParams['chopStyle'], readonly Act
   static: [{ phase: 0, ease: 'step', ...LIGHT_HIT, dip: 0, kneel: 0, lean: 6 }],
 };
 
-const COOK_HOLD = { bx: -1, by: 14, twist: 0, kneel: 0 } as const;
+/** The free hand hangs relaxed at its own side (outside the torso, not across the belly where it read as a sleeve with no hand). */
+const COOK_HOLD = { bx: -9, by: 15, twist: 0, kneel: 0 } as const;
 /** Skewer held out and a little down, the food above the flames. */
 const COOK_OVER = { ...COOK_HOLD, gx: 19.5, gy: 8, theta: -54, lean: 9, dip: 2.4 } as const;
 /** The poke: hand and food dip into the flame (one per cook tick, TICKS_PER_COOK pokes per cycle minus the check). */

@@ -176,3 +176,15 @@ export interface RegionEdges {
   /** Row-major, `y * width + x`. Tiles on the world's right/bottom edge never have the bit set. */
   readonly edges: Uint8Array;
 }
+
+/** A monster spawn zone: inclusive world-tile rects. `monsters` references `id`. */
+export interface SpawnZone {
+  readonly id: string;
+  readonly name: string;
+  readonly rects: readonly {
+    readonly x0: number;
+    readonly y0: number;
+    readonly x1: number;
+    readonly y1: number;
+  }[];
+}

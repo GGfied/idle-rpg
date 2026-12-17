@@ -7,11 +7,8 @@ import { newGame } from '@app/game/newGame';
 import { applyVisualPrefs } from '@app/scenes/applyPrefs';
 import { createAppStore } from '@app/store';
 
-const setup = (reduced = false) => {
-  const prefs = createPreferencesStore({
-    storage: createMemoryStorage(),
-    prefersReducedMotion: reduced,
-  });
+const setup = () => {
+  const prefs = createPreferencesStore({ storage: createMemoryStorage() });
   return { prefs, store: createAppStore(newGame(CONTENT), CONTENT, prefs) };
 };
 const texts = (s: ReturnType<typeof setup>['store']): string[] =>
@@ -28,14 +25,12 @@ describe('setPref', () => {
 
   it('playerLook reaches the store and the persisted prefs; an invalid look is rejected', () => {
     const storage = createMemoryStorage();
-    const prefs = createPreferencesStore({ storage, prefersReducedMotion: false });
+    const prefs = createPreferencesStore({ storage });
     const store = createAppStore(newGame(CONTENT), CONTENT, prefs);
     expect(store.getState().prefs.playerLook).toBe('player');
     store.getState().setPref({ playerLook: 'player_f' });
     expect(store.getState().prefs.playerLook).toBe('player_f');
-    expect(createPreferencesStore({ storage, prefersReducedMotion: false }).get().playerLook).toBe(
-      'player_f',
-    );
+    expect(createPreferencesStore({ storage }).get().playerLook).toBe('player_f');
     store.getState().setPref({ playerLook: 'dragon' } as never);
     expect(store.getState().prefs.playerLook).toBe('player_f');
   });
@@ -104,7 +99,7 @@ describe('prefs reach vfx and animation', () => {
   it('applies vfx mode, xp drops and animation mode (including off)', () => {
     const vfx = { setMode: vi.fn(), setXpDrops: vi.fn() };
     const animator = { setMode: vi.fn() };
-    const p = defaultPreferences(false);
+    const p = defaultPreferences();
     applyVisualPrefs(
       {
         ...p,
@@ -118,10 +113,10 @@ describe('prefs reach vfx and animation', () => {
     expect(animator.setMode).toHaveBeenCalledWith('off');
   });
   it('tolerates missing targets', () => {
-    expect(() => applyVisualPrefs(defaultPreferences(true), {})).not.toThrow();
+    expect(() => applyVisualPrefs(defaultPreferences(), {})).not.toThrow();
   });
-  it('reduced-motion device flag does not change the visual defaults', () => {
-    expect(setup(true).store.getState().prefs.visuals).toEqual({ vfx: 'on', animations: 'on' });
+  it('visual defaults are on', () => {
+    expect(setup().store.getState().prefs.visuals).toEqual({ vfx: 'on', animations: 'on' });
   });
 });
 

@@ -2,6 +2,36 @@
 
 ## 2026-12-18
 
+### v0.1.10 · 2026-12-18 SGT
+
+**Phone performance, memory leaks, 2D fixes, and the combat groundwork**
+
+#### Changed
+
+- **3D on phones** (`src/render/three/`) - pixel ratio capped at 1.5 and no anti-aliasing on touch screens; trees and
+  rocks drawn in shared batches (about 275 node draws down to about 14); objects beyond the fog hidden; static meshes
+  no longer recalculated every frame; camera draw distance 200 → 80; the 3D world is fully released on switching to 2D.
+- **Minimap area names** (`src/render/minimap.ts`) - drawn on a dark backing and kept clear of the player arrow; a
+  name that can't fit clear of it is left out instead of drawn faded underneath.
+- **2D cooking pose** - the free hand now hangs at the player's side instead of crossing the body.
+- **2D facings** - each facing has its own arm reach, so poses in different directions no longer look the same.
+
+#### Fixed
+
+- **Leaks when switching 2D ↔ 3D** - window/resize/observer listeners released on destroy, Phaser's unused sound
+  listeners off, Phaser's visibilitychange listener removed.
+
+#### Added (not playable yet - wiring comes next)
+
+- **Combat** (`features/combat`) - melee with fists or a weapon, OSRS-style hit chance and max hit, attack speed,
+  retaliation, XP (4 Strength + 1.33 Hitpoints per damage), drops, respawn at the save point with nothing lost.
+- **Monsters** (`features/monsters`) - chicken, giant rat, cow, goblin, giant spider, hill boar, cave bat, wolf,
+  bandit, skeleton; wander, aggression, leash, flee, respawn; bones always, plus 13 new drop items.
+- **Spawn areas** (`features/world`) - Willowbrook Meadow, Goblin Camp, Spider Grove, Wolf Hills, Bandit Camp,
+  Skeleton Crypt; respawn point in the village.
+- **Wallet** (`features/economy`) - coins as a balance, never an item.
+- **Bury bones** (`features/skills/prayer`) - Prayer XP: bones 4.5, wolf bones 9, big bones 15.
+
 ### v0.1.9 · 2026-12-18 SGT
 
 **3D world: tap through yourself, nameplates, tap markers, XP drops**
