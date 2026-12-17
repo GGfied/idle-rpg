@@ -55,6 +55,9 @@ Leftovers (from 2026-10-08 runbook + 3D runbook)
 
 ## Next step
 
+Waiting on the user: one-tap bury?; redo bat_wing/bandana icons?; phone minimap long names (smaller font/short name?); +xp float on bury. Next feature candidates: weapons/gear source (smithing, shop or drops) so combat isn't fists-only.
+
+Older: 
 When integrator P2b (app/, store.ts) finishes: C6 integrator wiring (combat+monsters+wallet+bury+drops+3D hooks) with persistence save bump in the same round; then hud C8; then checkpoint push.
 
 Old: 
@@ -66,6 +69,7 @@ Dispatch C0 (core) + L1 (persistence) + L2/L4 (animation) + L3 (graphics) in par
 
 ## Log
 
+- 2026-12-18 v0.2.0 fd16a11 pushed + live (Workers/CI/tag green).
 - 2026-12-18 C7 done (integrator, ~8 min): 13 tests, mutant red. Whole tree lint/test(2916)/build green → v0.2.0 push. Open for user: one-tap bury?; +xp float for bury not wired; bat_wing/bandana icons weak.
 - 2026-12-18 C8 done (hud): 5 tests, mutant red. No player panel exists → coins under Skills totals. Tap on bone opens menu (Bury first), not one-tap bury — ask user.
 - 2026-12-18 C9 done (graphics): itemIcons 252 + groundItems 20 green, mutant red. Icons 4–13 KB → URL not data URL, so 3D pile colour falls back to hash hue (park).
