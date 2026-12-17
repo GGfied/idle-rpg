@@ -113,4 +113,16 @@ describe('player3d', () => {
     s.player.frame(true);
     expect(anims(s.world)).toEqual(['death']);
   });
+
+  it('the players swing plays attack, a monster swing does not', () => {
+    const s = setup();
+    const me = { kind: 'player' } as const;
+    const mon = { kind: 'monster', id: 'g1' } as const;
+    s.emit([{ type: 'hitLanded', attacker: me, defender: mon, damage: 2 }]);
+    expect(s.world.setAnim).toHaveBeenLastCalledWith('player', 'attack');
+    s.emit([{ type: 'missed', attacker: me, defender: mon }]);
+    expect(anims(s.world).filter((a) => a === 'attack')).toHaveLength(2);
+    s.emit([{ type: 'missed', attacker: mon, defender: me }]);
+    expect(anims(s.world).filter((a) => a === 'attack')).toHaveLength(2);
+  });
 });

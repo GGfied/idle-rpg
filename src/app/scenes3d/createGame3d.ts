@@ -14,6 +14,7 @@ import { createNodes3d } from './nodes3d';
 import { createProps3d } from './props3d';
 import { createNpcs3d } from './npcs3d';
 import { createMonsters3d } from './monsters3d';
+import { createMonsterHooks } from './monsterHooks3d';
 import type { MonsterHooks } from './monsters3d';
 import { PLAYER_FIGURE, createPlayer3d } from './player3d';
 import { createFeedbackWiring } from './feedback3d';
@@ -62,7 +63,11 @@ export function createGame3d(
 
   const props = (opts.createProps ?? createProps3d)(world, deps);
   const npcs = (opts.createNpcs ?? createNpcs3d)(world, deps);
-  const monsters = (opts.createMonsters ?? createMonsters3d)(world, deps, opts.monsterHooks);
+  const monsters = (opts.createMonsters ?? createMonsters3d)(
+    world,
+    deps,
+    opts.monsterHooks ?? createMonsterHooks(deps.store),
+  );
 
   const feedback = (opts.createFeedback ?? createFeedbackWiring)(world, deps);
   const start = deps.store.getState().game.movement.position;

@@ -662,6 +662,353 @@ def ashes_icon(outline, seed):
     return im
 
 
+# ---------------------------------------------------------------- monster drops
+def _segd(x, y, a, b):
+    """(distance, t) from point to segment a-b."""
+    ax, ay = a
+    bx, by = b
+    vx, vy = bx - ax, by - ay
+    t = clamp(((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy))
+    return math.hypot(x - ax - vx * t, y - ay - vy * t), t
+
+
+def _shade(cols, d, r, x, y, cx, cy, seed, grain=0.1):
+    """Round-body lighting from the top-left: d = distance from the axis, r = radius."""
+    h = math.sqrt(max(0.0, 1 - min(d / r, 1.0) ** 2))
+    lum = 0.30 + 0.45 * h - 0.16 * ((x - cx) + (y - cy)) / (r * 2.2)
+    lum += (noise(int(x), int(y), seed) - 0.5) * grain
+    return ramp(cols, lum)
+
+
+def bone_icon(cols, outline, seed, a, b, r, knob, crack=False, marrow=None):
+    """One long bone a->b: shaft radius r, two double-lobed knobs of radius knob."""
+    im = Img()
+    ax, ay = a
+    bx, by = b
+    L = math.hypot(bx - ax, by - ay)
+    ux, uy = (bx - ax) / L, (by - ay) / L
+    px, py = -uy, ux
+    lobes = []
+    for (ex, ey) in (a, b):
+        for s in (-1, 1):
+            lobes.append((ex + px * s * knob * 0.62, ey + py * s * knob * 0.62))
+
+    def fn(x, y):
+        best = None
+        d, _ = _segd(x, y, a, b)
+        if d <= r:
+            best = (d, r)
+        for (lx, ly) in lobes:
+            dl = math.hypot(x - lx, y - ly)
+            if dl <= knob * 0.78 and (best is None or dl / (knob * 0.78) < best[0] / best[1]):
+                best = (dl, knob * 0.78)
+        if best is None:
+            return None
+        c = _shade(cols, best[0], best[1], x, y, (ax + bx) / 2, (ay + by) / 2, seed)
+        if crack and abs((x - ax) * px + (y - ay) * py) < 0.7 and 0.3 < ((x - ax) * ux + (y - ay) * uy) / L < 0.62:
+            return mix(c, hx('#201408'), 0.7)
+        return c
+    im.paint(fn)
+    if marrow:
+        for (ex, ey) in (a, b):
+            im.set(int(ex), int(ey), marrow)
+    im.outline(outline)
+    return im
+
+
+def two_bones_icon(cols, outline, seed):
+    im = bone_icon(cols, outline, seed, (6, 6), (25, 25), 2.0, 3.6)
+    other = bone_icon(cols, outline, seed + 1, (25, 6), (6, 25), 2.0, 3.6)
+    for k, v in other.p.items():
+        if k not in im.p or im.p[k] == outline:
+            im.p[k] = v
+    # a few rib/spine nicks so it reads as a wolf's, grey-blue
+    return im
+
+
+def feather_icon(outline, seed):
+    im = Img()
+    a, b = (6.0, 26.0), (26.0, 5.0)
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    vane = [hx(s) for s in ('#8aa0b4', '#c4d2de', '#eef3f7', '#ffffff')]
+
+    def fn(x, y):
+        d, t = _segd(x, y, a, b)
+        sx = (x - a[0]) * (b[1] - a[1]) - (y - a[1]) * (b[0] - a[0])
+        side = sx / L
+        w = 5.2 * math.sin(math.pi * min(0.97, 0.12 + t * 0.9)) ** 0.8 * (1 - 0.35 * t)
+        if t < 0.1:
+            w = 0.0
+        if d < 0.75:
+            return hx('#7a6a58') if t < 0.22 else hx('#5f7388')
+        if t < 0.12 or abs(side) > w:
+            return None
+        lum = 0.62 + (0.2 if side < 0 else -0.05) - 0.3 * abs(side) / max(w, 1) * 0.5
+        # vane split lines
+        if int((t * L + abs(side) * 0.6)) % 4 == 0:
+            lum -= 0.16
+        return ramp(vane, lum + (noise(int(x), int(y), seed) - 0.5) * 0.06)
+    im.paint(fn)
+    im.outline(hx('#1c2630'))
+    return im
+
+
+def cowhide_icon(outline, seed):
+    im = Img()
+    brown = [hx(s) for s in ('#4a2c18', '#7a4a28', '#a86c3a', '#c99058')]
+
+    def fn(x, y):
+        dx, dy = (x - 16) / 13.5, (y - 16) / 11.0
+        q = max(abs(dx), abs(dy)) ** 4 + 0.25 * (abs(dx) * abs(dy))
+        edge = 1.0 + (noise(int(x), int(y), seed) - 0.5) * 0.28 + 0.12 * math.sin(x * 0.9 + y * 0.7)
+        # leg notches at the corners
+        if abs(dx) > 0.62 and abs(dy) > 0.55:
+            edge -= 0.35
+        if q > edge:
+            return None
+        lum = 0.55 - 0.16 * (dx + dy) * 0.5 + (noise(int(x), int(y), seed + 2) - 0.5) * 0.14
+        # white and dark cow patches
+        p1 = math.hypot((x - 11) / 5.0, (y - 12) / 3.6)
+        p2 = math.hypot((x - 21) / 4.2, (y - 20) / 3.6)
+        if p1 < 1:
+            return ramp([hx('#b8aea0'), hx('#e8e2d6'), hx('#faf6ee')], lum + 0.1)
+        if p2 < 1:
+            return ramp([hx('#14100c'), hx('#2a221c'), hx('#46392e')], lum)
+        return ramp(brown, lum)
+    im.paint(fn)
+    im.outline(hx('#1e1008'))
+    return im
+
+
+def rat_tail_icon(outline, seed):
+    im = Img()
+    pink = [hx(s) for s in ('#6a4a4c', '#a87c7c', '#d0a4a0', '#ecc8c0')]
+    pts = []
+    for i in range(41):
+        t = i / 40
+        pts.append((5 + 22 * t, 21 - 3 * math.sin(t * 9) - 9 * t + 6 * math.sin(t * 3.2)))
+
+    def fn(x, y):
+        best = None
+        for i, (px, py) in enumerate(pts):
+            d = math.hypot(x - px, y - py)
+            r = 3.0 - 2.1 * (i / 40)
+            if d <= r and (best is None or d / r < best[0]):
+                best = (d / r, r, d)
+        if best is None:
+            return None
+        c = _shade(pink, best[2], best[1], x, y, 16, 16, seed, 0.06)
+        if int(x + y) % 5 == 0:
+            c = mix(c, hx('#6a4a4c'), 0.35)  # ring scales
+        return c
+    im.paint(fn)
+    im.outline(hx('#2a1214'))
+    return im
+
+
+def silk_icon(outline, seed):
+    im = Img()
+    sil = [hx(s) for s in ('#9aa4b0', '#cdd5de', '#eef2f6', '#ffffff')]
+
+    def fn(x, y):
+        dx, dy = x - 16, y - 16
+        d = math.hypot(dx, dy)
+        if d > 10.5:
+            return None
+        ang = math.atan2(dy, dx)
+        # criss-crossed wound threads
+        a = math.sin(ang * 3 + d * 0.9)
+        b = math.sin(ang * 2 - d * 1.1 + 1.3)
+        if min(abs(a), abs(b)) > 0.55:
+            return None if d > 8.5 else ramp(sil, 0.35)
+        lum = 0.82 - 0.35 * (d / 10.5) - 0.12 * (dx + dy) / 14 + (noise(int(x), int(y), seed) - 0.5) * 0.1
+        return ramp(sil, lum)
+    im.paint(fn)
+    # trailing loose strand
+    for i in range(8):
+        im.set(24 + i // 2, 23 + i, hx('#e4eaf0'))
+    im.outline(hx('#2a3038'))
+    return im
+
+
+def bat_wing_icon(outline, seed):
+    im = Img()
+    mem = [hx(s) for s in ('#2a1838', '#4a2c60', '#6e4a88', '#9a78b0')]
+    top = (27, 5)
+    tips = [(3, 14), (9, 26), (19, 28)]
+    base = (26, 20)
+
+    def inside(x, y):
+        # fan polygon from the top bone round the finger tips, scalloped between fingers
+        pts = [top] + tips + [base]
+        c = False
+        for i in range(len(pts)):
+            x1, y1 = pts[i]
+            x2, y2 = pts[(i + 1) % len(pts)]
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                c = not c
+        return c
+
+    def fn(x, y):
+        bone = min(_segd(x, y, top, t)[0] for t in tips)
+        # scallop: pull the edge in between fingers
+        if not inside(x, y):
+            return None
+        dt = min(math.hypot(x - tx, y - ty) for tx, ty in tips)
+        for (p, q) in ((tips[0], tips[1]), (tips[1], tips[2])):
+            mx, my = (p[0] + q[0]) / 2 + 3, (p[1] + q[1]) / 2 - 3
+            if math.hypot(x - mx, y - my) < 4.2:
+                return None
+        if bone < 0.8:
+            return hx('#c8b8d8') if bone < 0.4 else hx('#8a6ca4')
+        lum = 0.45 + 0.35 * (1 - dt / 28) + (noise(int(x), int(y), seed) - 0.5) * 0.1
+        return ramp(mem, lum)
+    im.paint(fn)
+    im.outline(hx('#120a1a'))
+    return im
+
+
+def tusk_icon(outline, seed):
+    im = Img()
+    iv = [hx(s) for s in ('#7a6a48', '#c2b088', '#ece0bc', '#fff8e0')]
+    cx, cy, R = 21.0, 22.0, 15.0
+    a0, a1 = math.radians(185), math.radians(275)
+
+    def fn(x, y):
+        dx, dy = x - cx, y - cy
+        d = math.hypot(dx, dy)
+        ang = math.atan2(dy, dx) % (2 * math.pi)
+        t = (ang - a0) / (a1 - a0)
+        if not (0 <= t <= 1):
+            return None
+        r = 1.0 + 3.2 * (1 - t) ** 0.8
+        off = abs(d - R)
+        if off > r:
+            return None
+        lum = 0.35 + 0.5 * (1 - off / r) - 0.18 * (1 if d > R else 0) + 0.1 * t
+        lum += (noise(int(x), int(y), seed) - 0.5) * 0.06
+        return ramp(iv, lum)
+    im.paint(fn)
+    im.outline(hx('#2a2010'))
+    return im
+
+
+def pelt_icon(outline, seed):
+    im = Img()
+    fur = [hx(s) for s in ('#3c4048', '#6a707a', '#98a0aa', '#c8ced6')]
+
+    def fn(x, y):
+        dx, dy = (x - 16) / 13.5, (y - 16) / 9.5
+        edge = 1.0 + 0.2 * (noise(int(x // 2), int(y // 2), seed) - 0.5) * 2 + 0.1 * math.sin(math.atan2(dy, dx) * 9)
+        # four stubby legs + tail
+        legs = any(math.hypot((x - lx) / 2.8, (y - ly) / 3.4) < 1 for lx, ly in ((6, 6), (26, 6), (6, 26), (26, 26), (30, 16)))
+        if math.hypot(dx, dy) > edge * 0.95 and not legs:
+            return None
+        lum = 0.5 - 0.1 * (dx + dy) + (noise(int(x), int(y), seed + 1) - 0.5) * 0.38
+        # fur flecks along the body, lighter belly stripe
+        if abs(dy) < 0.22:
+            lum += 0.18
+        if noise(int(x), int(y), seed + 7) > 0.9:
+            lum += 0.25
+        return ramp(fur, lum)
+    im.paint(fn)
+    im.outline(hx('#14161a'))
+    return im
+
+
+def bandana_icon(outline, seed):
+    im = Img()
+    red = [hx(s) for s in ('#50100e', '#8a1c18', '#c0302a', '#e8584a')]
+
+    def fn(x, y):
+        # triangle point down, two tie tails at the top corners
+        top, bot = 6.0, 25.0
+        if top <= y <= bot:
+            half = 12.0 * (1 - (y - top) / (bot - top)) + 0.4
+            if abs(x - 16) <= half:
+                lum = 0.55 - 0.12 * (x - 16) / 12 + 0.1 * math.sin((x + y) * 0.9) + (noise(int(x), int(y), seed) - 0.5) * 0.08
+                if (int(x) + int(y)) % 4 == 0 and y > 9 and abs(x - 16) < half - 2:
+                    return hx('#f0e6d0')  # white dots
+                return ramp(red, lum)
+        return None
+    im.paint(fn)
+    # knot tails
+    for i in range(5):
+        im.set(3 + i, 5 + i // 2, hx('#a82a22'))
+        im.set(28 - i, 5 + i // 2, hx('#a82a22'))
+    im.set(2, 4, hx('#7a1612'))
+    im.set(29, 4, hx('#7a1612'))
+    im.outline(hx('#220606'))
+    return im
+
+
+def fragment_icon(outline, seed):
+    im = Img()
+    old = [hx(s) for s in ('#5a4a30', '#9c8a60', '#cfbf8c', '#ece0b4')]
+
+    def shard(pts, cols, sd):
+        def fn(x, y):
+            c = False
+            for i in range(len(pts)):
+                x1, y1 = pts[i]
+                x2, y2 = pts[(i + 1) % len(pts)]
+                if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                    c = not c
+            if not c:
+                return None
+            lum = 0.5 + 0.03 * (22 - x - y) + (noise(int(x), int(y), sd) - 0.5) * 0.18
+            return ramp(cols, lum)
+        im.paint(fn)
+    shard([(5, 8), (16, 5), (20, 12), (14, 20), (7, 17)], old, seed)
+    shard([(18, 18), (27, 15), (28, 25), (21, 27)], old, seed + 1)
+    for (x, y) in ((9, 11), (12, 10), (23, 20)):
+        im.set(x, y, hx('#4a3c24'))
+    im.outline(hx('#241a0a'))
+    return im
+
+
+def charm_icon(outline, seed):
+    im = Img()
+    gr = [hx(s) for s in ('#143a14', '#2a7a24', '#58b840', '#b0ec80')]
+    # string loop
+    for i in range(60):
+        a = math.pi * (0.1 + 0.8 * i / 59)
+        im.set(round(16 + 12 * math.cos(a) * -1), round(3 + 13 * math.sin(a) * 0.9), hx('#b8905a'))
+    # carved green stone, rough diamond
+    def fn(x, y):
+        dx, dy = abs(x - 16) / 6.6, abs(y - 21) / 8.0
+        if dx + dy > 1.0 + (noise(int(x), int(y), seed) - 0.5) * 0.15:
+            return None
+        lum = 0.5 - 0.35 * ((x - 16) + (y - 21)) / 12 + (noise(int(x), int(y), seed + 1) - 0.5) * 0.12
+        # carved crude face: two eyes and a mouth
+        if (int(x), int(y)) in ((14, 19), (18, 19), (14, 23), (15, 24), (16, 24), (17, 24), (18, 23)):
+            return hx('#0c1e0c')
+        return ramp(gr, lum)
+    im.paint(fn)
+    im.outline(hx('#081408'))
+    return im
+
+
+def build_monster():
+    out = {}
+    O = hx('#2a1c0a')
+    out['bones'] = bone_icon([hx(s) for s in ('#8a7c68', '#c4b8a0', '#ece4d0', '#fffcf0')], O, 3, (8, 24), (23, 9), 1.6, 3.2)
+    out['big_bones'] = bone_icon([hx(s) for s in ('#5a4020', '#9a7a48', '#cca874', '#ecd2a0')], hx('#1e1206'), 5, (6, 26), (26, 6), 3.0, 5.2,
+                                 crack=True, marrow=hx('#7a2a22'))
+    out['wolf_bones'] = two_bones_icon([hx(s) for s in ('#4a525c', '#838d98', '#b4bdc6', '#dde3e8')], hx('#12161c'), 7)
+    out['feather'] = feather_icon(None, 9)
+    out['cowhide'] = cowhide_icon(None, 11)
+    out['rat_tail'] = rat_tail_icon(None, 13)
+    out['spider_silk'] = silk_icon(None, 15)
+    out['bat_wing'] = bat_wing_icon(None, 17)
+    out['boar_tusk'] = tusk_icon(None, 19)
+    out['wolf_pelt'] = pelt_icon(None, 21)
+    out['bandit_bandana'] = bandana_icon(None, 23)
+    out['bone_fragment'] = fragment_icon(None, 25)
+    out['goblin_charm'] = charm_icon(None, 27)
+    return out
+
+
 # ---------------------------------------------------------------- the registry
 def build():
     O_WOOD = hx('#1c1108')
@@ -729,6 +1076,7 @@ def build():
     out['small_fishing_net'] = net_icon(O_WOOD, 21)
     out['fishing_rod'] = rod_icon(O_WOOD, 19)
     out['fishing_bait'] = bait_icon(hx('#1a0f0a'), 29)
+    out.update(build_monster())
     return out
 
 

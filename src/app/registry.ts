@@ -27,7 +27,29 @@ import type { GatherDef, GatherEvent } from '@core/skills';
 import type { System } from '@core/engine';
 import { err, ok } from '@core/utils';
 import type { CombatEvent } from '@features/combat';
-import { createPlayerHp, deserializePlayerHp, serializePlayerHp } from '@features/combat';
+import {
+  COMBAT_SESSION_DEFAULT,
+  createPlayerHp,
+  deserializePlayerHp,
+  deserializeSession,
+  serializePlayerHp,
+  serializeSession,
+} from '@features/combat';
+import {
+  WALLET_SAVE_KEY,
+  defaultWallet,
+  deserializeWallet,
+  serializeWallet,
+} from '@features/economy';
+import type { EconomyEvent } from '@features/economy';
+import {
+  MONSTERS_SAVE_KEY,
+  MONSTER_ITEMS,
+  defaultMonstersSave,
+  deserializeMonsters,
+  serializeMonsters,
+} from '@features/monsters';
+import type { MonsterEvent } from '@features/monsters';
 import { deserializeMovement, serializeMovement } from '@features/movement';
 import type { PrayerEvent } from '@features/skills/prayer';
 import {
@@ -66,6 +88,7 @@ import type { ItemCookedEvent } from '@app/game/cooking';
 import { createFiremakingSystem } from '@app/game/firemaking';
 import type { FireLightStartedEvent, FireLitEvent } from '@app/game/firemaking';
 import { createGroundSystem } from '@app/game/ground';
+import { createCombatSystem, createMonstersSystem } from '@app/game/combatSystems';
 import {
   createFacilitySystem,
   createNpcSystem,
@@ -75,7 +98,7 @@ import {
   playTimeSystem,
   prayerSystem,
 } from '@app/game/systems';
-import type { GameState, MetaState } from '@app/game/types';
+import type { GameMonsters, GameState, MetaState } from '@app/game/types';
 
 /** Every event a system can emit. Add a feature's event union here. */
 export type AppEvent =
@@ -85,6 +108,8 @@ export type AppEvent =
   | ProgressionEvent
   | CombatEvent
   | PrayerEvent
+  | MonsterEvent
+  | EconomyEvent
   | GroundItemEvent
   | CookingEvent
   | FireEvent
@@ -124,6 +149,7 @@ export const CONTENT: Content = {
     FISHING_ITEMS,
     FACILITY_ITEMS,
     COOKING_ITEMS,
+    MONSTER_ITEMS,
   ),
   tools: createToolRegistry(WOODCUTTING_TOOLS, MINING_TOOLS, FISHING_TOOLS),
   gatherDefs: new Map([...WOODCUTTING_NODES, ...MINING_NODES].map((d) => [d.id, d])),
@@ -157,6 +183,8 @@ export const NODE_EXAMINE: Readonly<Record<string, string>> = {
 /** Tick systems, run in this order every 600 ms. */
 export const SYSTEMS: readonly System<GameState, AppEvent>[] = [
   createMovementSystem(CONTENT),
+  createMonstersSystem(CONTENT),
+  createCombatSystem(CONTENT),
   createGatherSystem(CONTENT),
   createFishingSystem(CONTENT),
   createFacilitySystem(CONTENT),
@@ -192,8 +220,8 @@ export const metaSlice: SaveSlice<MetaState> = {
   },
 };
 
-/** Save schema v3: inventory + progression + movement + meta + bank + hp + prayer
- * (hp/prayer read progression, so they come after it in key order; bank/hp/prayer default when absent). */
+/** Save schema v4: inventory + progression + movement + meta + bank + hp + prayer + combat + monsters + wallet
+ * (hp/prayer read progression, so they come after it in key order; bank/hp/prayer/combat/monsters/wallet default when absent). */
 export const SAVE_SCHEMA = createSaveSchema({
   inventory: {
     key: 'inventory',
@@ -232,5 +260,24 @@ export const SAVE_SCHEMA = createSaveSchema({
       deserializePrayerPoints(d, getLevel(decoded?.progression as ProgressionState, 'prayer')),
     defaultValue: (decoded) =>
       createPrayerPoints(getLevel(decoded.progression as ProgressionState, 'prayer')),
+  },
+  combat: {
+    key: 'combat',
+    serialize: serializeSession,
+    deserialize: deserializeSession,
+    defaultValue: () => COMBAT_SESSION_DEFAULT,
+  },
+  // Monsters carry the last tick seen so respawn timers save as ticks left.
+  monsters: {
+    key: MONSTERS_SAVE_KEY,
+    serialize: (m: GameMonsters) => serializeMonsters(m, m.tick),
+    deserialize: (d: unknown) => ok<GameMonsters>({ ...deserializeMonsters(d), tick: 0 }),
+    defaultValue: () => ({ ...deserializeMonsters(defaultMonstersSave()), tick: 0 }),
+  },
+  wallet: {
+    key: WALLET_SAVE_KEY,
+    serialize: serializeWallet,
+    deserialize: (d: unknown) => ok(deserializeWallet(d)),
+    defaultValue: defaultWallet,
   },
 });

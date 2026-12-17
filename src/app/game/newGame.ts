@@ -6,9 +6,11 @@ import { createGatheringState } from '@core/skills';
 import { createFishingState } from '@features/skills/fishing';
 import { createCookingState } from '@features/skills/cooking';
 import { applyStarterKits } from '@app/game/starterKits';
-import { createPlayerHp } from '@features/combat';
+import { COMBAT_SESSION_DEFAULT, createPlayerHp } from '@features/combat';
+import { defaultWallet } from '@features/economy';
+import { emptyMonstersState } from '@features/monsters';
 import { createMovementState } from '@features/movement';
-import { createPrayerPoints } from '@features/skills/prayer';
+import { createBuryState, createPrayerPoints } from '@features/skills/prayer';
 import { STARTING_ITEMS } from '@features/skills/woodcutting';
 import type { Content } from '@app/registry';
 import type { GameState, SavedGame } from '@app/game/types';
@@ -35,6 +37,10 @@ function baseGame(content: Content, progression: GameState['progression']): Game
     progression,
     hp: createPlayerHp(getLevel(progression, 'hitpoints')),
     prayer: createPrayerPoints(getLevel(progression, 'prayer')),
+    combat: COMBAT_SESSION_DEFAULT,
+    monsters: { ...emptyMonstersState(), tick: 0 },
+    wallet: defaultWallet(),
+    bury: createBuryState(),
     movement: createMovementState(content.spawn),
     gathering: createGatheringState(),
     fishing: createFishingState(),

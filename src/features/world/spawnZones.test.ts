@@ -5,6 +5,8 @@ import {
   SPAWN_ZONES,
   buildingAt,
   createWorldCollisionGrid,
+  WORLD_OBJECT_SPAWNS,
+  OBJECT_SPAWNS,
   zoneTiles,
 } from './index';
 import { WORLD_DEF } from './logic';
@@ -78,5 +80,26 @@ describe('spawn zones', () => {
 
   it('respawn point is walkable', () => {
     expect(createWorldCollisionGrid().isWalkable(RESPAWN_POINT.x, RESPAWN_POINT.y)).toBe(true);
+  });
+
+  it('aggressive zones keep >= 6 tiles (Chebyshev) from every path, bridge and facility tile', () => {
+    const AGGRESSIVE = ['spider_cellar', 'wolf_hills', 'bandit_camp', 'skeleton_crypt'];
+    const MIN = 6;
+    const hazards: { x: number; y: number }[] = [...WORLD_OBJECT_SPAWNS, ...OBJECT_SPAWNS].map(
+      (o) => ({ x: o.x, y: o.y }),
+    );
+    for (let y = 0; y < 100; y++)
+      for (let x = 0; x < 130; x++) {
+        const t = WORLD_DEF.terrainAt(x, y);
+        if (t === 'path' || t === 'bridge') hazards.push({ x, y });
+      }
+    expect(hazards.length).toBeGreaterThan(50);
+    for (const id of AGGRESSIVE)
+      for (const z of zoneTiles(id))
+        for (const h of hazards)
+          expect(
+            Math.max(Math.abs(z.x - h.x), Math.abs(z.y - h.y)),
+            `${id} ${z.x},${z.y}`,
+          ).toBeGreaterThanOrEqual(MIN);
   });
 });

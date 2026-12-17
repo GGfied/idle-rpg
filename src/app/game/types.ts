@@ -3,9 +3,11 @@ import type { BankState, InventoryState } from '@core/inventory';
 import type { ProgressionState } from '@core/progression';
 import type { GatheringState } from '@core/skills';
 import type { DialogueState } from '@features/story';
-import type { PlayerHpState } from '@features/combat';
+import type { CombatSession, PlayerHpState } from '@features/combat';
+import type { MonstersState } from '@features/monsters';
+import type { WalletState } from '@features/economy';
 import type { MovementState } from '@features/movement';
-import type { PrayerPointsState } from '@features/skills/prayer';
+import type { BuryState, PrayerPointsState } from '@features/skills/prayer';
 import type { FishingState } from '@features/skills/fishing';
 import type { CookingState } from '@features/skills/cooking';
 import type { FireState } from '@features/facilities';
@@ -48,6 +50,9 @@ export interface FiremakingState {
   lighting: LightingState | null;
 }
 
+/** Monsters plus the last tick seen, so the save slice can store respawn timers as ticks left. */
+export type GameMonsters = MonstersState & { tick: number };
+
 /** The whole game, joined from every feature's slice. Plain data. */
 export interface GameState {
   inventory: InventoryState;
@@ -55,6 +60,14 @@ export interface GameState {
   hp: PlayerHpState;
   prayer: PrayerPointsState;
   progression: ProgressionState;
+  /** Melee fight: target, swing timers, monsters fighting the player (hp lives in `hp`). */
+  combat: CombatSession;
+  /** Live monsters (saved: only which slots are dead and for how long). */
+  monsters: GameMonsters;
+  /** Coins balance (never an item). */
+  wallet: WalletState;
+  /** Bone-burying cooldown (not saved). */
+  bury: BuryState;
   movement: MovementState;
   gathering: GatheringState;
   /** Fishing session + spot positions (not saved: spots are re-seeded on load). */
@@ -92,5 +105,14 @@ export interface GameState {
 /** The save slices (what survives a reload). */
 export type SavedGame = Pick<
   GameState,
-  'inventory' | 'bank' | 'hp' | 'prayer' | 'progression' | 'movement' | 'meta'
+  | 'inventory'
+  | 'bank'
+  | 'hp'
+  | 'prayer'
+  | 'progression'
+  | 'movement'
+  | 'meta'
+  | 'combat'
+  | 'monsters'
+  | 'wallet'
 >;

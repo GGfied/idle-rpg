@@ -33,6 +33,7 @@ import {
 } from '@app/game/actions';
 import type { UseTarget } from '@app/game/actions';
 import { interactSpot } from '@app/game/fishing';
+import { attackMonster, buryItem, examineMonster } from '@app/game/combatActions';
 import { getNpcDef } from '@features/npc';
 import { advanceTalk, closeTalk } from '@app/game/dialogue';
 import type { GameState } from '@app/game/types';
@@ -128,6 +129,11 @@ export interface AppState {
   interactTree(nodeId: string): void;
   interactSpot(spotId: string): void;
   examineSpot(spotId: string): void;
+  /** Walk up to a monster (instance id) and fight it. */
+  attackMonster(id: string): void;
+  examineMonster(id: string): void;
+  /** Bury one bone of this item id from the bag (Prayer xp). */
+  buryItem(itemId: string): void;
   examineTree(nodeId: string): void;
   examineItem(slot: number): void;
   dropSlot(slot: number): void;
@@ -239,6 +245,13 @@ export function createAppStore(
     toggleRun: () => set((s) => ({ game: { ...s.game, movement: toggleRun(s.game.movement) } })),
     walkTo: (tile) => set(follow(act((g) => walkTo(g, content, tile)))),
     interactSpot: (id) => set(follow(act((g) => interactSpot(g, content, id)))),
+    attackMonster: (id) => set(follow(act((g) => attackMonster(g, content, id)))),
+    examineMonster: (id) => set(act((g) => examineMonster(g, id))),
+    buryItem: (itemId) => {
+      const out: AppEvent[] = [];
+      set(act((g) => buryItem(g, content, itemId, out)));
+      get().noteEvents(out);
+    },
     examineSpot: (id) => set(act((g) => examineSpot(g, content, id))),
     interactTree: (id) => set(follow(act((g) => interactTree(g, content, id)))),
     examineTree: (id) => set(act((g) => examineTree(g, content, id))),

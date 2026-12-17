@@ -11,10 +11,13 @@ export interface ItemMenuActions {
   examine: () => void;
   /** Light the logs (store action); only offered for lightable logs. */
   light?: () => void;
+  /** Item-specific actions from features (e.g. Bury); listed first, ahead of Use. */
+  extra?: ItemMenuOption[];
 }
 
 export function itemMenuOptions(a: ItemMenuActions, lightable: boolean): ItemMenuOption[] {
   return [
+    ...(a.extra ?? []),
     ...(lightable && a.light ? [{ label: 'Light', onSelect: a.light }] : []),
     ...(a.use ? [{ label: 'Use', onSelect: a.use }] : []),
     { label: 'Drop', onSelect: a.drop },

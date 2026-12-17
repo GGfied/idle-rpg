@@ -38,6 +38,20 @@ const WOODCUTTING_ITEM_IDS = [
   'cooked_chicken',
   'cooked_beef',
   'burnt_meat',
+  // monster drops
+  'bones',
+  'big_bones',
+  'wolf_bones',
+  'feather',
+  'cowhide',
+  'rat_tail',
+  'spider_silk',
+  'bat_wing',
+  'boar_tusk',
+  'wolf_pelt',
+  'bandit_bandana',
+  'bone_fragment',
+  'goblin_charm',
 ];
 
 describe('itemIconUrl', () => {

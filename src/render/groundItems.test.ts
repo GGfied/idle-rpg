@@ -238,6 +238,19 @@ describe('one icon source per item (inventory === bank === ground)', () => {
       'cooked_chicken',
       'cooked_beef',
       'burnt_meat',
+      'bones',
+      'big_bones',
+      'wolf_bones',
+      'feather',
+      'cowhide',
+      'rat_tail',
+      'spider_silk',
+      'bat_wing',
+      'boar_tusk',
+      'wolf_pelt',
+      'bandit_bandana',
+      'bone_fragment',
+      'goblin_charm',
     ];
     expect(itemIconIds()).toEqual([...IDS].sort());
   });

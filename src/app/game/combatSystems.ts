@@ -1,0 +1,194 @@
+/** Tick systems for monsters and melee combat, plus applying combat events to the game. */
+import type { CombatProfile, Tile } from '@core/contracts';
+import type { System } from '@core/engine';
+import { dropGroundItem } from '@core/items';
+import { combatLevel, getLevel } from '@core/progression';
+import { monsterEngages, playerProfile, tickCombat } from '@features/combat';
+import type { CombatEvent, CombatSession } from '@features/combat';
+import { add } from '@features/economy';
+import { MONSTER_BY_ID, createMonsterTargets, tickMonsters } from '@features/monsters';
+import type { MonsterEvent } from '@features/monsters';
+import { clearPath, findPath, findPathToAdjacent, isAdjacentTo, setPath } from '@features/movement';
+import { RESPAWN_POINT, zoneTiles } from '@features/world';
+import { addChat, addImportantChat } from '@app/game/chat';
+import { cancelActions } from '@app/game/cancel';
+import { grantXp } from '@app/game/systems';
+import type { AppEvent, Content } from '@app/registry';
+import type { GameMonsters, GameState } from '@app/game/types';
+
+const ZERO_BONUSES = { attack: 0, defence: 0, meleeStrength: 0 } as const;
+const STEP_SEARCH_NODES = 300;
+
+/** The player's melee profile. Equipment has no combat bonuses yet: zero bonuses, fists speed. */
+export function playerCombatProfile(g: Pick<GameState, 'progression'>): CombatProfile {
+  const lv = (s: 'attack' | 'strength' | 'defence' | 'hitpoints'): number =>
+    getLevel(g.progression, s);
+  return playerProfile(
+    {
+      attack: lv('attack'),
+      strength: lv('strength'),
+      defence: lv('defence'),
+      hitpoints: lv('hitpoints'),
+    },
+    ZERO_BONUSES,
+  );
+}
+
+/** Lower-case display name of a monster instance. */
+export const monsterName = (g: GameState, id: string): string => {
+  const inst = g.monsters.instances[id];
+  return (inst && MONSTER_BY_ID.get(inst.defId)?.name.toLowerCase()) ?? 'monster';
+};
+
+/** Ids the player is fighting or being fought by (what `monsters` needs as `engaged`). */
+export const engagedIds = (c: CombatSession): Set<string> =>
+  new Set([...Object.keys(c.engaged), ...(c.target ? [c.target] : [])]);
+
+function withoutEngaged(c: CombatSession, id: string): CombatSession {
+  const engaged = { ...c.engaged };
+  delete engaged[id];
+  return { ...c, engaged, target: c.target === id ? null : c.target };
+}
+
+/** Monsters: spawn, wander, aggro, chase, respawn; then fold aggro/disengage into the fight. */
+export function createMonstersSystem(content: Content): System<GameState, AppEvent> {
+  const step = (from: Tile, to: Tile): Tile | null =>
+    findPath(content.grid, from, to, { maxNodes: STEP_SEARCH_NODES })?.[0] ?? null;
+  return (state, ctx) => {
+    const r = tickMonsters(state.monsters, {
+      ...ctx,
+      zoneTiles,
+      step,
+      player: { pos: state.movement.position, level: combatLevel(state.progression), alive: true },
+      engaged: engagedIds(state.combat),
+    });
+    let combat = state.combat;
+    for (const e of r.events) {
+      if (e.type === 'monsterAggroed') combat = monsterEngages(combat, e.id, ctx.tick).session;
+      else if (e.type === 'monsterDisengaged') combat = withoutEngaged(combat, e.id);
+    }
+    const monsters: GameMonsters = { ...r.state, tick: ctx.tick };
+    return { state: { ...state, monsters, combat }, events: r.events as MonsterEvent[] };
+  };
+}
+
+/** One combat tick over the live monsters, then every resulting event applied to the game. */
+export function createCombatSystem(content: Content): System<GameState, AppEvent> {
+  return (input, ctx) => {
+    let monsters = input.monsters;
+    const targets = createMonsterTargets({
+      get: () => monsters,
+      set: (m) => {
+        monsters = { ...m, tick: monsters.tick };
+      },
+    });
+    const r = tickCombat(
+      { session: input.combat, hp: input.hp },
+      {
+        tick: ctx.tick,
+        rng: ctx.rng,
+        player: playerCombatProfile(input),
+        playerPosition: input.movement.position,
+        targets,
+        respawn: RESPAWN_POINT,
+        dropsOf: (id) => {
+          const def = MONSTER_BY_ID.get(monsters.instances[id]?.defId ?? '');
+          return def && { always: def.alwaysDrops, table: def.dropTable };
+        },
+      },
+    );
+    let state: GameState = { ...input, combat: r.state.session, hp: r.state.hp, monsters };
+    const out: AppEvent[] = [];
+    for (const e of r.events) state = applyCombatEvent(state, e, content, ctx.tick, out);
+    state = engageRetaliators(state, ctx.tick);
+    return { state, events: [...r.events, ...out] };
+  };
+}
+
+/** A monster the player hit wakes up in `combat` mode: make it fight back. */
+function engageRetaliators(state: GameState, tick: number): GameState {
+  let combat = state.combat;
+  for (const inst of Object.values(state.monsters.instances)) {
+    if (inst.mode === 'combat') combat = monsterEngages(combat, inst.id, tick).session;
+  }
+  return combat === state.combat ? state : { ...state, combat };
+}
+
+function applyCombatEvent(
+  state: GameState,
+  e: CombatEvent,
+  content: Content,
+  tick: number,
+  out: AppEvent[],
+): GameState {
+  switch (e.type) {
+    case 'xpGranted':
+      return grantXp(state, e.skill, e.amount, out);
+    case 'targetDied':
+      return addChat(state, `You defeated the ${monsterName(state, e.target)}.`);
+    case 'lootDropped':
+      return applyLoot(state, e, content, tick, out);
+    case 'needsApproach':
+      return approach(state, content, e.position);
+    case 'playerDied':
+      return addImportantChat(state, 'Oh dear, you are dead!');
+    case 'playerRespawned': {
+      const s = cancelActions(state);
+      return {
+        ...s,
+        movement: { ...clearPath(s.movement), position: { ...e.position }, destination: undefined },
+        pendingGround: null,
+      };
+    }
+    default:
+      return state;
+  }
+}
+
+/** Walk to a tile beside the target; re-path only when the current path no longer ends beside it. */
+export function approach(state: GameState, content: Content, target: Tile): GameState {
+  const path = state.movement.path;
+  const end = path[path.length - 1];
+  if (end && isAdjacentTo(end, target)) return state;
+  const found = findPathToAdjacent(content.grid, state.movement.position, target);
+  if (found === null)
+    return addImportantChat(
+      { ...state, combat: { ...state.combat, target: null } },
+      "I can't reach that.",
+    );
+  return { ...state, movement: setPath(state.movement, found) };
+}
+
+type Loot = Extract<CombatEvent, { type: 'lootDropped' }>;
+
+/** Items go to the ground where it died; coins go straight to the wallet. */
+function applyLoot(
+  state: GameState,
+  e: Loot,
+  content: Content,
+  tick: number,
+  out: AppEvent[],
+): GameState {
+  let s = state;
+  const names: string[] = [];
+  for (const d of e.drops) {
+    if ('coins' in d) {
+      const w = add(s.wallet, d.coins);
+      s = { ...s, wallet: w.state };
+      out.push(...w.events);
+      if (d.coins > 0) names.push(`${d.coins} coins`);
+    } else {
+      const def = content.items.get(d.itemId);
+      if (!def) continue;
+      const g = dropGroundItem(
+        s.ground,
+        { itemId: d.itemId, qty: d.quantity, x: e.position.x, y: e.position.y, tick },
+        content.items,
+      );
+      s = { ...s, ground: g.state };
+      out.push(...g.events);
+      names.push(def.name.toLowerCase());
+    }
+  }
+  return names.length ? addChat(s, `Loot: ${names.join(', ')}.`) : s;
+}

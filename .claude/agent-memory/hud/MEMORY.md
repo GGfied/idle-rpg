@@ -7,6 +7,8 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 - Unlock tree: locked node = "Unknown" + "?" only (no ItemSlot/label/aria-label). First draft must be the visual form asked for.
 
 ## Testing (no jsdom; vitest env node)
+- Store-driven overlays (TargetBox): pure `xView(ids, instances, defs)` helper + presentational `XView`; connected selector returns a primitive string key so ticks don't re-render; linger via useEffect timer (2026-12-17).
+- Feature menu options: pass through itemMenuOptions `extra` (listed first) instead of per-feature branches (2026-12-17).
 - Pref toggle pattern: export a pure `XRow({on,onChange})` over ToggleRow from SettingsPanel, connected wrapper uses `useApp(s=>s.prefs.x)` + `useSetPref()`; test the Row via renderToStaticMarkup (2026-12-17).
 - Keep logic in pure, unit-tested helpers in ui/*.ts (tabSelect, itemMenu, chatScroll, runToggle, worldMapView...).
 - Components: renderToStaticMarkup in .test.tsx, strip `<!-- -->` before asserting text; or call the component fn and invoke props.onClick/onSelect.

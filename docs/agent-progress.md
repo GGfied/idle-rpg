@@ -55,3 +55,10 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 18:08 animation L2+L4: done. L2 free hand to its own side (COOK_HOLD bx -9 by 15); L4 FACING_REACH per facing wired in setState; both tests red-proven by mutants; animation suite 315 green, full suite 2842 green; lint/build red only from others (prefs.test.ts prettier, lifecycle3d.test.ts tsc) — next: qa
 - 18:10 integrator P2b: leaks closed in src/app (WorldScene DESTROY release, Phaser noAudio, Phaser visibilitychange capture); heap growth remains ~0.5 MB/toggle outside app listeners — next: graphics checks render/three + Phaser texture retention
 - 18:12 core version bump: 0.1.9 -> 0.1.10 in package.json + package-lock.json (2 root fields) — next: main session changelog
+- 21:16 persistence C6a: save v3->v4 (monsters, wallet defaults; combat left to slice defaultValue) — mutant killed, done
+- 21:22 integrator C6: monsters+combat+wallet+bury wired, SAVE_SCHEMA v4 slices, combatIntegration.test red-proven — next: C7 3D hooks / hud C8
+- 21:23 map spider_cellar: moved Spider Grove to (46,1)-(58,8), proximity test added, mutant red — next: report
+- 21:28 graphics monster-icons: 13 icons added, tests green — next: report
+- 21:28 integrator C7: monsters/combat 3D wired (hooks, events anims, splats, plates, bury xp) — next: qa parked
+- 21:29 hud C8: coin balance (Skills panel), TargetBox, Bury menu option done; tests green, lint ok — next: none
+- 21:32 core version: bumped app version 0.1.10 -> 0.2.0 (package.json, package-lock.json) — next: none

@@ -1,7 +1,7 @@
 /** Player intents as pure state changes. The store calls these; the tick does the rest. */
 import type { Tile } from '@core/contracts';
 import { countItem, deposit, itemIds, swapSlots, withdraw } from '@core/inventory';
-import { isDepleted, stopGather } from '@core/skills';
+import { isDepleted } from '@core/skills';
 import {
   TINDERBOX_ID,
   facilityDef,
@@ -10,9 +10,9 @@ import {
   requirementsFor,
 } from '@features/facilities';
 import { getNpcDef, optionsFor as npcOptions } from '@features/npc';
-import { stopFishing } from '@features/skills/fishing';
-import { cancelCooking, interactCook, isCookable } from '@app/game/cooking';
-import { cancelLighting, isLightable, lightLogs } from '@app/game/firemaking';
+import { interactCook, isCookable } from '@app/game/cooking';
+import { isLightable, lightLogs } from '@app/game/firemaking';
+import { cancelActions } from '@app/game/cancel';
 import { findPathToAdjacent, setDestination, setPath } from '@features/movement';
 import { NODE_EXAMINE } from '@app/registry';
 import { gatherNode } from '@app/game/gatherNode';
@@ -23,26 +23,6 @@ import { findPathToTalk } from '@app/game/reach';
 import { meets } from '@app/game/requirements';
 import { nothingLeft } from '@app/game/gatherMessages';
 import type { GameState } from '@app/game/types';
-
-/** A new click cancels whatever the player was doing. */
-function cancelActions(state: GameState): GameState {
-  return cancelCooking(
-    cancelLighting({
-      ...state,
-      gathering: stopGather(state.gathering).state,
-      fishing: stopFishing(state.fishing).state,
-      pendingFishing: null,
-      pendingCook: null,
-      pendingInteraction: null,
-      pendingFacility: null,
-      pendingNpc: null,
-      pendingGround: null,
-      talk: null,
-      bankOpen: false,
-      bankMode: 'full',
-    }),
-  );
-}
 
 /** Click on ground: stop chopping and walk there. */
 export function walkTo(state: GameState, content: Content, target: Tile): GameState {

@@ -274,7 +274,7 @@ export const AREA_ZONES: readonly AreaZone[] = [
   ...VILLAGE_AREAS,
   { id: 'oak_ridge', kind: 'forest', name: 'Oak Ridge', x0: 62, y0: 0, x1: 79, y1: 25 },
   // Spider Grove sits inside Whispering Wood; listed first so it wins the overlap.
-  { id: 'spider_grove', kind: 'forest', name: 'Spider Grove', x0: 44, y0: 17, x1: 58, y1: 21 },
+  { id: 'spider_grove', kind: 'forest', name: 'Spider Grove', x0: 46, y0: 1, x1: 58, y1: 8 },
   { id: 'whispering_wood', kind: 'forest', name: 'Whispering Wood', x0: 40, y0: 0, x1: 79, y1: 25 },
   { id: 'greatmere_shore', kind: 'shore', name: 'Greatmere Shore', x0: 0, y0: 52, x1: 79, y1: 55 },
   { id: 'greatmere', kind: 'lake', name: 'Greatmere', x0: 0, y0: 26, x1: 62, y1: 51 },
@@ -370,7 +370,7 @@ export const RESPAWN_POINT: Tile = PLAYER_SPAWN;
 export const SPAWN_ZONES: readonly SpawnZone[] = [
   { id: 'starter_field', name: 'Willowbrook Meadow', rects: [{ x0: 0, y0: 17, x1: 10, y1: 24 }] },
   { id: 'goblin_camp', name: 'Goblin Camp', rects: [{ x0: 0, y0: 0, x1: 9, y1: 6 }] },
-  { id: 'spider_cellar', name: 'Spider Grove', rects: [{ x0: 44, y0: 17, x1: 58, y1: 21 }] },
+  { id: 'spider_cellar', name: 'Spider Grove', rects: [{ x0: 46, y0: 1, x1: 58, y1: 8 }] },
   { id: 'wolf_hills', name: 'Wolf Hills', rects: [{ x0: 84, y0: 6, x1: 100, y1: 18 }] },
   { id: 'bandit_camp', name: 'Bandit Camp', rects: [{ x0: 86, y0: 31, x1: 98, y1: 41 }] },
   { id: 'skeleton_crypt', name: 'Skeleton Crypt', rects: [{ x0: 102, y0: 82, x1: 116, y1: 90 }] },

@@ -2,6 +2,35 @@
 
 ## 2026-12-18
 
+### v0.2.0 · 2026-12-18 SGT
+
+**Monsters and melee combat (3D)**
+
+Version 0.2.0. Monsters now live in the world and you can fight them in the 3D view. Save version 4 (older saves load
+with the new data at defaults).
+
+#### Added
+
+- **Monsters in 3D** - chicken, giant rat, cow, goblin, giant spider, hill boar, cave bat, wolf, bandit, skeleton in
+  Willowbrook Meadow, Goblin Camp, Spider Grove, Wolf Hills, Bandit Camp and Skeleton Crypt; they wander, aggressive
+  ones attack players under twice their level, give up when led too far, and respawn. Nameplate "Goblin (level 5)" in
+  green/yellow/red by level difference.
+- **Melee combat** - tap a monster to attack (long-press: Attack / Examine / Cancel); fists for now (no weapons yet);
+  OSRS-style hit chance and max hit; monsters hit back and you retaliate; attack/hit/death animations, HP bars, red
+  damage and blue miss splats; XP: 4 Strength + 1.33 Hitpoints per damage.
+- **Death** - "Oh dear, you are dead!": respawn in the village with full HP, nothing lost.
+- **Loot** - bones always (big bones from boars, wolf bones from wolves), coins from goblins, bandits and skeletons,
+  plus feathers, raw chicken/beef, cowhide, rat tails, spider silk, bat wings, boar tusks, wolf pelts, bandanas, bone
+  fragments and goblin charms, each with its own icon.
+- **Coins** - a wallet balance shown under the Skills panel totals; coin drops go straight in.
+- **Target box** - name, level and HP of what you're fighting; stays 3 s after the kill.
+- **Bury bones** - "Bury" first in the bones menu; Prayer XP 4.5 / 9 (wolf) / 15 (big); shows in the skill tracker.
+
+#### Changed
+
+- **Spider Grove** sits north in Whispering Wood, at least 7 tiles from any path; aggressive areas are kept 6+ tiles
+  from paths, bridges and facilities.
+
 ### v0.1.10 · 2026-12-18 SGT
 
 **Phone performance, memory leaks, 2D fixes, and the combat groundwork**

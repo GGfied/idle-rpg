@@ -14,10 +14,14 @@ import type { Migrations } from './types';
  * default 1) so a migrated player starts full. Never overwrites an existing hp/prayer.
  * Also in v3 (NO migration needed): the movement slice persists `runEnergy`; movement's
  * deserializer defaults it when absent, so v1/v2 movement data loads unchanged.
+ * v4 adds `monsters` ({ v: 1, dead: {} }), `wallet` ({ coins: 0 }) and `combat` (combat session).
+ * The migration fills monsters and wallet; it leaves `combat` ABSENT because core cannot know the
+ * combat feature's default: app's slice must carry `defaultValue` (COMBAT_SESSION_DEFAULT).
+ * Never overwrites an existing value of any of them.
  * Deliberately NOT persisted: gathering node state (trees are all standing on load), an
  * in-progress action, and rng state (the rng reseeds on load).
  */
-export const CURRENT_VERSION = 3;
+export const CURRENT_VERSION = 4;
 
 const V1_KEYS = ['inventory', 'progression', 'movement', 'meta', 'bank'] as const;
 const V2_KEYS = V1_KEYS;
@@ -70,8 +74,24 @@ function migrateV2toV3(data: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
+const V4_KEYS = [...V3_KEYS, 'combat', 'monsters', 'wallet'] as const;
+
+/**
+ * v3 -> v4: adds monsters and wallet defaults; combat stays absent (slice defaultValue supplies
+ * it). Fresh object, known keys only, never spreads the untrusted input.
+ */
+function migrateV3toV4(data: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of V4_KEYS) {
+    if (Object.hasOwn(data, key)) out[key] = data[key];
+  }
+  if (!Object.hasOwn(out, 'monsters')) out.monsters = { v: 1, dead: {} };
+  if (!Object.hasOwn(out, 'wallet')) out.wallet = { coins: 0 };
+  return out;
+}
+
 /** `migrations[n]` upgrades version n to n + 1. */
-export const migrations: Migrations = { 1: migrateV1toV2, 2: migrateV2toV3 };
+export const migrations: Migrations = { 1: migrateV1toV2, 2: migrateV2toV3, 3: migrateV3toV4 };
 
 export const MAX_SAVE_BYTES = 1_000_000;
 export const MAX_DEPTH = 32;

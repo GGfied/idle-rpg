@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { TabId } from '@app/store';
 import { useApp, useRuntime } from '@app/ui/context';
 import { AreaBanner } from '@app/ui/components/AreaBanner';
+import { TargetBox } from '@app/ui/components/TargetBox';
 import { ContextMenu } from '@app/ui/components/ContextMenu';
 import { UseHint } from '@app/ui/components/UseHint';
 import { DialoguePanel } from '@app/ui/panels/DialoguePanel';
@@ -82,6 +83,7 @@ export function Hud() {
         </>
       )}
       <AreaBanner />
+      <TargetBox />
       <UseHint />
       <DialoguePanel />
       <LevelUpPopup />

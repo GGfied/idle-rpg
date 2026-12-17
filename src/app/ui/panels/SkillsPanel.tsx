@@ -11,6 +11,7 @@ import {
 } from '@core/progression';
 import { useApp } from '@app/ui/context';
 import { Panel } from '@app/ui/components/Panel';
+import { CoinBalance } from '@app/ui/components/CoinBalance';
 import { SkillIcon } from '@app/ui/components/SkillIcon';
 import { ProgressBar } from '@app/ui/components/ProgressBar';
 import { SkillUnlocks } from '@app/ui/panels/SkillUnlocks';
@@ -27,6 +28,7 @@ export function SkillsPanel() {
         <span>Total level: {totalLevel(progression)}</span>
         <span>Combat level: {combatLevel(progression)}</span>
       </div>
+      <CoinBalance />
       <ul className="skill-grid">
         {SKILLS.map((skill) => (
           <li key={skill.id}>

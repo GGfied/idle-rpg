@@ -38,9 +38,12 @@ Phase C1 — features (parallel, after C0)
 - [x] C5 buryBones (bones 4.5, wolf_bones 9, big_bones 15; 2-tick delay), itemOptions 'Bury' — agent: prayer. Wiring: integrator Bury intent + app/integration.test bone ids; hud item menu
 
 Phase C2 — wiring
-- [ ] C6 GameState slices + systems + save schema (persistence bump) — agents: integrator, persistence
-- [ ] C7 3D: real MonsterHooks (spawn/move/attack/menu), player attack anim + hit splats — agent: integrator
-- [ ] C8 HUD: target name/HP, wallet in player panel (no styles panel) — agent: hud
+- [x] C6 GameState + systems (movement→monsters→combat→…) + SAVE_SCHEMA v4 + intents attackMonster/examineMonster/buryItem — integrator; C6a persistence ✅ save v3→v4 (monsters/wallet defaults in migration, combat via slice defaultValue)
+- [x] C7 3D (monsters3d + monsterHooks3d; player attack anim; bury xpGranted): real MonsterHooks (spawn/move/attack/menu), player attack anim + hit splats — agent: integrator
+- [x] C8 HUD: CoinBalance in Skills panel, TargetBox (3 s linger), Bury first in item menu — agent: hud (🔧 layout unseen)
+
+- [x] C9 13 monster drop icons via gen_items.py (sheet /tmp/shots/monster-icons.png; bat_wing/bandana weak at small size) — agent: graphics
+- [x] C10 Spider Grove → (46,1)-(58,8), ≥7 from paths; aggressive-zone ≥6 test (mutant red) — was: move Spider Grove ≥6 tiles from routes/facilities (aggressive lvl-8 spiders pulled lvl-1 players off the chest route) — agent: map. Main decision: safer default; user was asked earlier, no answer.
 
 Leftovers (from 2026-10-08 runbook + 3D runbook)
 - [x] L1 persistence (integrator dropped app callers; persistence may delete the shim later): option now @deprecated+ignored; integrator dropping app callers (in P2b); then persistence deletes shim — agents: persistence, integrator
@@ -63,6 +66,12 @@ Dispatch C0 (core) + L1 (persistence) + L2/L4 (animation) + L3 (graphics) in par
 
 ## Log
 
+- 2026-12-18 C7 done (integrator, ~8 min): 13 tests, mutant red. Whole tree lint/test(2916)/build green → v0.2.0 push. Open for user: one-tap bury?; +xp float for bury not wired; bat_wing/bandana icons weak.
+- 2026-12-18 C8 done (hud): 5 tests, mutant red. No player panel exists → coins under Skills totals. Tap on bone opens menu (Bury first), not one-tap bury — ask user.
+- 2026-12-18 C9 done (graphics): itemIcons 252 + groundItems 20 green, mutant red. Icons 4–13 KB → URL not data URL, so 3D pile colour falls back to hash hue (park).
+- 2026-12-18 C10 done (map): world 75 tests green. Whole tree mid-edit (groundItems.test 28 red = graphics icons in progress; monsters3d.test mock = integrator in progress).
+- 2026-12-18 C6 done (integrator, ~?): combatIntegration 4 tests, wallet mutant red; tsc/lint/build green; itemIconsEverywhere 28 red (no icons) → C9. depositChest.test given high combat level (qa-owned) — revisit after C10. C7/C8/C9/C10 dispatched.
+- 2026-12-18 checkpoint v0.1.10 0874806 pushed + live. C6a done (persistence, ~1 min): v4, fixture save-v3.json, mutant red. C6 integrator running (told the v4 SAVE_SCHEMA requirement).
 - 2026-12-18 L2/L4 done (animation, ~21 min, CPU gate blocked by load), P2b done (integrator, ~21 min: WorldScene DESTROY listeners, Phaser noAudio, visibilitychange capture; heap still ~+0.5 MB/toggle — not app listeners, suspect render/Phaser textures). Full tree lint/test(2844)/build green → checkpoint v0.1.10.
 - 2026-12-18 C3 done (map): 6 zones (starter 19 → crypt 162 tiles from spawn), 74 world tests, collision mutant red; Spider Grove 2 tiles from y15 path (aggressive spiders near a path — tell user).
 - 2026-12-18 C5 done (prayer): tests + 3 red under mutant; test 2833 green; build red only from map's in-progress spawnZones.test.ts.

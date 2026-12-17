@@ -68,6 +68,14 @@ export function createPlayer3d(
   let lastHp: number | null = null;
   const offEvents = deps.onEvents((events) => {
     for (const e of events) {
+      if ((e.type === 'hitLanded' || e.type === 'missed') && e.attacker.kind === 'player') {
+        if (!dead) {
+          world.setAnim(PLAYER_FIGURE, 'attack');
+          holdUntil = now() + HIT_HOLD_MS;
+          current = null;
+        }
+        continue;
+      }
       if (e.type !== 'hpChanged') continue;
       const hp = e as { current: number; max: number };
       world.setHealth(PLAYER_FIGURE, hp.current < hp.max ? hp.current / hp.max : null);

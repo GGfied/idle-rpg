@@ -15,6 +15,7 @@ import {
 import { itemIconUrl } from '@render/index';
 import { isLightable } from '@app/game/firemaking';
 import { itemMenuOptions } from '@app/ui/itemMenu';
+import { itemOptions } from '@features/skills/prayer';
 
 interface DragState {
   from: number;
@@ -55,6 +56,7 @@ export function InventoryPanel() {
   };
   const examineItem = useApp((s) => s.examineItem);
   const lightSlot = useApp((s) => s.lightSlot);
+  const buryItem = useApp((s) => s.buryItem);
 
   const [drag, setDrag] = useState<DragState | null>(null);
   const press = useRef<Press | null>(null);
@@ -139,6 +141,10 @@ export function InventoryPanel() {
                       drop: () => dropSlot(i),
                       examine: () => examineItem(i),
                       light: () => lightSlot(i),
+                      extra: itemOptions(stack?.itemId ?? '').map((label) => ({
+                        label,
+                        onSelect: () => buryItem(stack?.itemId ?? ''),
+                      })),
                     },
                     isLightable(stack?.itemId ?? ''),
                   ),

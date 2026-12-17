@@ -16,6 +16,7 @@ import {
 } from './index';
 import fixtureV1 from './fixtures/save-v1.json?raw';
 import fixtureV2 from './fixtures/save-v2.json?raw';
+import fixtureV3 from './fixtures/save-v3.json?raw';
 
 /** Pass-through slice: the shape is each feature's concern; here we check what the codec hands over. */
 const raw = (key: string): SaveSlice<unknown> => ({
@@ -55,9 +56,9 @@ interface V1Data {
 const v1Data = (JSON.parse(fixtureV1) as { data: V1Data }).data;
 
 describe('save v1 -> v2 migration', () => {
-  it('is at version 3 with migrations for 1 and 2', () => {
-    expect(CURRENT_VERSION).toBe(3);
-    expect(Object.keys(migrations)).toEqual(['1', '2']);
+  it('is at version 4 with migrations for 1, 2 and 3', () => {
+    expect(CURRENT_VERSION).toBe(4);
+    expect(Object.keys(migrations)).toEqual(['1', '2', '3']);
   });
 
   it('migrates the v1 fixture: empty bank, everything else intact', () => {
@@ -175,10 +176,10 @@ describe('save v2 -> v3 migration', () => {
     );
   });
 
-  it('round-trips a v3 save', () => {
+  it('round-trips a current-version save', () => {
     const state = { ...v2Data, hp: { current: 7 }, prayer: { current: 2 } };
     const json = encodeSave(v3Schema, state, 5);
-    expect(JSON.parse(json).version).toBe(3);
+    expect(JSON.parse(json).version).toBe(CURRENT_VERSION);
     expect(decodeSave(v3Schema, json)).toEqual(ok(state));
   });
 
@@ -358,7 +359,7 @@ describe('save v2 -> v3 migration', () => {
     expect(JSON.parse(String((storage.get(SAVE_KEY) as { value: string }).value)).version).toBe(2);
     expect(mgr.save(loaded.value).ok).toBe(true);
     const written = JSON.parse(String((storage.get(SAVE_KEY) as { value: string }).value));
-    expect(written.version).toBe(3);
+    expect(written.version).toBe(CURRENT_VERSION);
     expect(written.data.hp).toEqual({ current: 10 });
     expect(written.data.bank).toEqual(v2Data.bank);
   });
@@ -407,5 +408,58 @@ describe('fixtures decode through the real slice deserializers', () => {
     const bad = JSON.parse(fixtureV2) as { data: { inventory: { slots: unknown[] } } };
     bad.data.inventory.slots[1] = { itemId: 'logs', quantity: 14 };
     expect(decodeSave(realSchema, JSON.stringify(bad)).ok).toBe(false);
+  });
+});
+
+describe('save v3 -> v4 migration', () => {
+  const v4Schema = createSaveSchema({
+    inventory: raw('inventory'),
+    progression: raw('progression'),
+    movement: raw('movement'),
+    meta: raw('meta'),
+    bank: raw('bank'),
+    hp: raw('hp'),
+    prayer: raw('prayer'),
+    combat: { ...raw('combat'), defaultValue: () => ({ target: null }) },
+    monsters: raw('monsters'),
+    wallet: raw('wallet'),
+  });
+  const v3Data = (JSON.parse(fixtureV3) as { data: Record<string, unknown> }).data;
+
+  it('loads the v3 fixture: every old value kept, new slices default', () => {
+    expect(decodeSave(v4Schema, fixtureV3)).toEqual(
+      ok({
+        ...v3Data,
+        combat: { target: null },
+        monsters: { v: 1, dead: {} },
+        wallet: { coins: 0 },
+      }),
+    );
+  });
+
+  it('keeps existing monsters, wallet and combat (never overwrites)', () => {
+    const extra = {
+      monsters: { v: 1, dead: { s1: 5 } },
+      wallet: { coins: 77 },
+      combat: { target: 'x' },
+    };
+    const json = JSON.stringify({ version: 3, savedAt: 1, data: { ...v3Data, ...extra } });
+    expect(decodeSave(v4Schema, json)).toEqual(ok({ ...v3Data, ...extra }));
+  });
+
+  it('migration returns a fresh object, known keys only, does not mutate', () => {
+    const input = Object.freeze({ ...v3Data, junk: 1 });
+    const out = migrations[3]!(input);
+    expect(out).not.toBe(input);
+    expect('wallet' in input).toBe(false);
+    expect(out.junk).toBeUndefined();
+    expect(out.wallet).toEqual({ coins: 0 });
+    expect(out.monsters).toEqual({ v: 1, dead: {} });
+    expect('combat' in out).toBe(false);
+  });
+
+  it('v1 and v2 fixtures chain through to v4 defaults', () => {
+    const r = decodeSave(v4Schema, fixtureV2);
+    expect(r.ok && (r.value as { wallet: unknown }).wallet).toEqual({ coins: 0 });
   });
 });

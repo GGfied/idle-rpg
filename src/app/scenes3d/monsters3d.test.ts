@@ -1,24 +1,40 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SceneDeps } from '@app/scenes/WorldScene';
-import { createMonsters3d } from './monsters3d';
+import { createMonsters3d, DEATH_MS, SPLAT_HIT, SPLAT_MISS } from './monsters3d';
 import type { MonsterSnap } from './monsters3d';
 
+const ME = { kind: 'player' } as const;
+const G1 = { kind: 'monster', id: 'g1' } as const;
+
 function setup() {
-  let mons: MonsterSnap[] = [
-    { id: 'g1', kind: 'goblin', x: 4, y: 5, size: 1, hp: 5, maxHp: 5, inCombat: false },
-  ];
+  const first: MonsterSnap = {
+    id: 'g1',
+    kind: 'goblin',
+    x: 4,
+    y: 5,
+    size: 1,
+    hp: 5,
+    maxHp: 5,
+    inCombat: false,
+    label: 'Goblin (level 2)',
+    labelColor: '#40ff40',
+  };
+  let mons: MonsterSnap[] = [first];
   const subs: Array<() => void> = [];
+  let onEv: (e: unknown[]) => void = () => undefined;
   let tick = 0;
+  let t = 0;
   const store = {
     closeMenu: vi.fn(),
     openMenu: vi.fn(),
     game: {},
-    prefs: { visuals: { vfx: 'on' } },
+    prefs: { visuals: { vfx: 'on' }, hud: { hidden: false } },
   };
   const deps = {
     store: { getState: () => store, subscribe: (f: () => void) => (subs.push(f), () => undefined) },
     tick: () => tick,
     alpha: () => 1,
+    onEvents: (cb: (e: unknown[]) => void) => ((onEv = cb), () => undefined),
   } as unknown as SceneDeps;
   const world = {
     addMonster: vi.fn(),
@@ -27,32 +43,51 @@ function setup() {
     setAnim: vi.fn(),
     setHealth: vi.fn(),
     floatText: vi.fn(),
+    setLabel: vi.fn(),
   };
   const attack = vi.fn();
-  const m = createMonsters3d(world, deps, {
-    select: () => mons,
-    attack,
-    menu: () => ({ title: 'Goblin', options: [{ label: 'Attack Goblin', onSelect: attack }] }),
-  });
+  const m = createMonsters3d(
+    world,
+    deps,
+    {
+      select: () => mons,
+      attack,
+      menu: () => ({ title: 'Goblin', options: [{ label: 'Attack Goblin', onSelect: attack }] }),
+    },
+    () => t,
+  );
   const update = (next: MonsterSnap[]): void => {
     mons = next;
     tick++;
     subs.forEach((f) => f());
   };
-  return { world, m, attack, update, store, first: mons[0]! };
+  return {
+    world,
+    m,
+    attack,
+    update,
+    store,
+    first,
+    emit: (e: unknown[]) => onEv(e),
+    time: (v: number) => (t = v),
+  };
 }
 
 describe('monsters3d', () => {
-  it('adds a monster with its kind, size and no HP bar at full health', () => {
+  it('adds a monster with its kind, size, nameplate and no HP bar at full health', () => {
     const s = setup();
     expect(s.world.addMonster).toHaveBeenCalledWith('mon:g1', 'goblin', 4, 5, 1);
     expect(s.world.setHealth).toHaveBeenLastCalledWith('mon:g1', null);
+    expect(s.world.setLabel).toHaveBeenCalledWith('mon:g1', 'Goblin (level 2)', {
+      color: '#40ff40',
+    });
   });
 
-  it('a hit floats the damage over the monster', () => {
+  it('Show HUD off hides the nameplate', () => {
     const s = setup();
-    s.update([{ ...s.first, hp: 3 }]);
-    expect(s.world.floatText).toHaveBeenCalledWith('mon:g1', '2', '#ff4040');
+    s.store.prefs.hud.hidden = true;
+    s.update([s.first]);
+    expect(s.world.setLabel).toHaveBeenLastCalledWith('mon:g1', null, { color: '#40ff40' });
   });
 
   it('tap attacks it', () => {
@@ -62,25 +97,52 @@ describe('monsters3d', () => {
     expect(s.m.tap('npc:x')).toBe(false);
   });
 
-  it('long-press opens its menu', () => {
+  it('long-press opens its menu with Cancel', () => {
     const s = setup();
     s.m.menu('mon:g1', 1, 2);
-    expect(s.store.openMenu.mock.calls[0]![0].title).toBe('Goblin');
+    const o = s.store.openMenu.mock.calls[0]![0];
+    expect(o.title).toBe('Goblin');
+    expect(o.options.map((x: { label: string }) => x.label)).toEqual(['Attack Goblin', 'Cancel']);
   });
 
-  it('damage shows the HP fraction and plays hit', () => {
+  it('a landed hit plays hit and a red splat, with the HP bar', () => {
     const s = setup();
     s.update([{ ...s.first, hp: 2 }]);
+    s.emit([{ type: 'hitLanded', attacker: ME, defender: G1, damage: 3 }]);
     expect(s.world.setHealth).toHaveBeenLastCalledWith('mon:g1', 0.4);
     expect(s.world.setAnim).toHaveBeenLastCalledWith('mon:g1', 'hit');
+    expect(s.world.floatText).toHaveBeenCalledWith('mon:g1', '3', SPLAT_HIT);
   });
 
-  it('death plays death; a vanished monster is removed', () => {
+  it('a miss splats a blue 0 on the monster and on the player', () => {
     const s = setup();
-    s.update([{ ...s.first, hp: 0 }]);
+    s.emit([{ type: 'missed', attacker: ME, defender: G1 }]);
+    s.emit([{ type: 'missed', attacker: G1, defender: ME }]);
+    expect(s.world.floatText).toHaveBeenCalledWith('mon:g1', '0', SPLAT_MISS);
+    expect(s.world.floatText).toHaveBeenCalledWith('player', '0', SPLAT_MISS);
+  });
+
+  it('the monster swinging plays attack, then returns to idle', () => {
+    const s = setup();
+    s.emit([{ type: 'hitLanded', attacker: G1, defender: ME, damage: 1 }]);
+    expect(s.world.setAnim).toHaveBeenLastCalledWith('mon:g1', 'attack');
+    s.time(1000);
+    s.m.frame();
+    expect(s.world.setAnim).toHaveBeenLastCalledWith('mon:g1', 'idle');
+  });
+
+  it('death plays death, removes after the delay, and a respawn adds it again', () => {
+    const s = setup();
+    s.update([{ ...s.first, hp: 0, dead: true }]);
     expect(s.world.setAnim).toHaveBeenLastCalledWith('mon:g1', 'death');
-    s.update([]);
+    s.m.frame();
+    expect(s.world.removeMonster).not.toHaveBeenCalled();
+    s.time(DEATH_MS + 1);
+    s.m.frame();
     expect(s.world.removeMonster).toHaveBeenCalledWith('mon:g1');
+    s.update([{ ...s.first, x: 6 }]);
+    expect(s.world.addMonster).toHaveBeenCalledTimes(2);
+    expect(s.world.addMonster).toHaveBeenLastCalledWith('mon:g1', 'goblin', 6, 5, 1);
   });
 
   it('a step walks it, then it idles', () => {

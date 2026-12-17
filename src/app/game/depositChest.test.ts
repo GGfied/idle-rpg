@@ -56,7 +56,10 @@ describe('deposit chest intents', () => {
   });
 
   it('tapping the deposit chest walks there and opens deposit-only', () => {
-    let s = interactFacility(newGame(CONTENT), CONTENT, 'deposit_chest_1');
+    // A high combat level so the monsters on the way (the chest is past the Spider Grove) ignore the player.
+    const g = newGame(CONTENT);
+    const strong = { xp: { ...g.progression.xp, defence: 14_000_000, hitpoints: 14_000_000 } };
+    let s = interactFacility({ ...g, progression: strong }, CONTENT, 'deposit_chest_1');
     expect(s.pendingFacility?.kind).toBe('deposit_chest');
     const rng = scriptedRng([0]);
     for (let t = 1; t <= 300 && !s.bankOpen; t++) s = step(s, { tick: t, rng }).state;
