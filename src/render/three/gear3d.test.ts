@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { buildFigureRig } from './figure3d';
+import { createActor, setActorAnim, updateActor } from './anim3d';
+import { applyEquipment, parseGear, TIER_COLORS } from './gear3d';
+
+const Q = new THREE.Quaternion();
+function actor() {
+  const a = createActor(buildFigureRig('player'), 'p');
+  return a;
+}
+const find = (a: ReturnType<typeof actor>, slot: string) => a.rig.gear?.get(slot);
+const colorOf = (o: THREE.Object3D) =>
+  ((o as THREE.Mesh).material as THREE.MeshLambertMaterial).color.getHex();
+
+describe('worn gear', () => {
+  it('weapon sits on the unscaled hand pivot with a sensible size', () => {
+    const a = actor();
+    applyEquipment(a, { weapon: 'steel_sword' });
+    a.rig.group.updateMatrixWorld(true);
+    const w = find(a, 'weapon')!;
+    expect(w.parent).toBe(a.rig.hand);
+    const s = w.getWorldScale(new THREE.Vector3());
+    expect([s.x, s.y, s.z].map((v) => +v.toFixed(3))).toEqual([1, 1, 1]);
+    const b = new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3());
+    expect(Math.max(b.x, b.y, b.z)).toBeGreaterThan(0.5);
+    expect(Math.max(b.x, b.y, b.z)).toBeLessThan(1.2);
+    const blade = w.children.find((c) => colorOf(c) === TIER_COLORS.steel);
+    expect(blade).toBeTruthy();
+  });
+
+  it('applies tier colours and shares materials across figures', () => {
+    const a = actor();
+    const b = actor();
+    applyEquipment(a, {
+      weapon: 'bronze_mace',
+      body: 'iron_platebody',
+      legs: 'leather_chaps',
+      feet: 'leather_boots',
+    });
+    applyEquipment(b, { weapon: 'bronze_mace' });
+    expect(parseGear('bronze_mace')!.color).toBe(TIER_COLORS.bronze);
+    const head = find(a, 'weapon')!.children[1] as THREE.Mesh;
+    expect(colorOf(head)).toBe(TIER_COLORS.bronze);
+    expect(head.material).toBe((find(b, 'weapon')!.children[1] as THREE.Mesh).material);
+    expect(head.geometry).toBe((find(b, 'weapon')!.children[1] as THREE.Mesh).geometry);
+    const tops = a.meshes.filter((m) => m.name === 'top');
+    expect(colorOf(tops[0]!)).toBe(TIER_COLORS.iron);
+    expect(
+      a.meshes.filter((m) => m.name === 'pants').every((m) => colorOf(m) === TIER_COLORS.leather),
+    ).toBe(true);
+    expect(find(a, 'body')!.children.length).toBe(2); // pauldrons
+    applyEquipment(a, { body: null, legs: null });
+    expect(find(a, 'body')).toBeUndefined();
+    expect(colorOf(a.meshes.find((m) => m.name === 'top')!)).not.toBe(TIER_COLORS.iron);
+  });
+
+  it('shield is on the left, helm on the head', () => {
+    const a = actor();
+    applyEquipment(a, { shield: 'iron_kiteshield', head: 'leather_hood' });
+    a.rig.group.updateMatrixWorld(true);
+    const c = new THREE.Box3().setFromObject(find(a, 'shield')!).getCenter(new THREE.Vector3());
+    expect(c.x).toBeLessThan(-0.3);
+    const h = new THREE.Box3().setFromObject(find(a, 'head')!).getCenter(new THREE.Vector3());
+    expect(h.y).toBeGreaterThan(1.5);
+  });
+
+  it('ignores unknown ids and slot mismatches', () => {
+    const a = actor();
+    applyEquipment(a, { weapon: 'wooden_spoon', shield: 'iron_sword', head: 'gold_helm' });
+    expect(a.rig.gear!.size).toBe(0);
+  });
+
+  it('weapon is hidden while chopping and returns after', () => {
+    const a = actor();
+    applyEquipment(a, { weapon: 'iron_battleaxe' });
+    setActorAnim(a, 'chop');
+    updateActor(a, 0.1, 'on', Q);
+    expect(find(a, 'weapon')!.visible).toBe(false);
+    expect(a.rig.tool!.axe.visible).toBe(true);
+    setActorAnim(a, 'idle');
+    updateActor(a, 0.1, 'on', Q);
+    expect(find(a, 'weapon')!.visible).toBe(true);
+    setActorAnim(a, 'attack');
+    updateActor(a, 0.25, 'on', Q);
+    expect(find(a, 'weapon')!.rotation.x).toBeGreaterThan(0.3);
+  });
+
+  it('arms_trader has an apron look', () => {
+    const rig = buildFigureRig('arms_trader');
+    expect(rig.body.children.some((c) => c.name === 'apron')).toBe(true);
+  });
+});

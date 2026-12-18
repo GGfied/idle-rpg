@@ -3,12 +3,7 @@ Full history: docs/archive/agent-memory-integrator-2026-10-09.md
 
 ## Safety (live dev server)
 - Edit scripts: absolute paths, full heredocs (never bare `cat >`), types+callers in one script, `npx tsc --noEmit` after every script; grep that edits landed.
-- Prettier only on named files (never `src/app` or `game/*.ts` globs: hits hud/others' files); check with `git diff`.
 - Don't wire a module whose index doesn't export yet: report blocked. Name foreign red tests/tsc errors as the owner's mid-edit.
-- Kill only your own Chrome PID, never pkill a pattern. Max 2 e2e runs per foreground call (600 s cap).
-- Follow the latest explicit order from the coordinator; wait for the final word before wiring a sibling's feature.
-- Keep the per-swing `say(WOODCUTTING_MESSAGES.started)` in `animator.onImpact` (user's request); confirm before removing on a QA note.
-- Don't claim a root cause you could not reproduce.
 
 ## Wiring patterns
 - Systems take `Content` as a factory arg and import only types from registry (value import registry<->systems crashes).
@@ -43,3 +38,5 @@ Full history: docs/archive/agent-memory-integrator-2026-10-09.md
 - 2026-12-18 C7 monsters3d: one-shots (attack/hit) come from combat EVENTS (deps.onEvents), looping anims from state; hold 400 ms via injected `now`; death keeps the instance listed (mode dead) until DEATH_MS then removeMonster, respawn re-adds; splats: player damage from feedback3d (hp drop), misses/0 here. Hooks in scenes3d/monsterHooks3d.ts (store-backed). Bury events go via the action's `out` array then store.noteEvents. game.combat IS the session (game.combat.target).
 - 2026-12-18 Q4 one event channel: store.noteEvents publishes to store.onEvents listeners; runtime tick calls only noteEvents (no second listener set), so tick and action events share feedback/anim paths. New actions that push AppEvents need no extra wiring.
 - 2026-12-18 G4 equipment: a persistence bump needs EVERY new slice in the same round, and a save slice needs a GameState field (save(game) reads game[key]) + SavedGame pick + newGame default. Equip glue in game/equipment.ts (equipItem/unequipSlot/equipOptions/equipmentView); equipping never touches the combat session (next swing uses new weapon speed, OSRS-like). SaveManager.save needs load() on the SAME manager instance first. Low-tier gear barely moves maxHit at lvl 1: assert bonuses/attackRoll.
+- 2026-12-18 G4b shops: panel state is game.openShopId (transient; cancelActions clears it = walk-away rule); glue in game/shop.ts (shopView(game, content, id)); ItemBought/ItemSold added to AppEvent (EconomyEvent lacks them). Concurrent hud edits to store.ts: re-read right before a read-modify-write, never prettier a file hud is editing (a duplicate TabId line appeared).
+- 2026-12-18 G4b add-on: player3d sends world.setEquipment on add + equipment ref change; npcs3d LOOK_3D map (arms_trader) until a 2D sprite exists.

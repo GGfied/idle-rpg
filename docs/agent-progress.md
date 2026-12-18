@@ -75,3 +75,7 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 02:40 graphics G6a: 29 combat gear icons (gen_items.py build_gear, tinted per tier) + test id lists — mutant red (steel_helm.svg removed), build green; npc files red/unformatted (not mine) — next: none
 - 02:40 integrator G4 equipment: gear items+equipment/shops slices+shopsSystem+equipItem/unequipSlot wired, tests green, mutant red — next: shop intents (next slice)
 - 02:45 core version: bump app 0.2.0 -> 0.2.1 (package.json, package-lock.json x2) — next: none
+- 02:48 graphics G6b: worn gear 3D (setEquipment, gear3d.ts, arms_trader look) — tests green, mutant red — next: integrator wires
+- 02:49 integrator G4b: shop routing wired (openShopId, openShop/closeShop/buyItem/sellItem, shopView), 5 tests green + mutant red — next: report
+- 02:50 hud G5: equipment tab, wield/wear menu+one-tap, shop panel done; lint/test/build green (lint error only in render/three/gear3d.ts), mutant red, layout unseen — next: qa
+- 02:51 core version: bumped app version 0.2.1 -> 0.2.2 (package.json, package-lock.json x2) — next: report

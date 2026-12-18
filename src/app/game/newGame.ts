@@ -59,6 +59,7 @@ function baseGame(content: Content, progression: GameState['progression']): Game
     tick: 0,
     talk: null,
     bankOpen: false,
+    openShopId: null,
     bankMode: 'full',
     chat: [],
     meta: { playTimeMs: 0 },

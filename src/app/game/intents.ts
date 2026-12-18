@@ -1,5 +1,6 @@
 /** Applies the intents that facilities, NPC options and dialogue produce (they are plain data). */
 import { addChat } from '@app/game/chat';
+import { openShop } from '@app/game/shop';
 import type { GameState } from '@app/game/types';
 
 export type AppIntent = { type: string; [key: string]: unknown };
@@ -13,6 +14,14 @@ export function applyIntent(state: GameState, intent: AppIntent): GameState {
     return { ...state, bankOpen: true, bankMode: 'full' };
   if (intent.type === 'openPanel' && intent.panel === 'depositPanel')
     return { ...state, bankOpen: true, bankMode: 'depositOnly' };
+  if (intent.type === 'openShop' && typeof intent.shopId === 'string')
+    return openShop(state, intent.shopId);
+  if (
+    intent.type === 'openPanel' &&
+    typeof intent.panel === 'string' &&
+    intent.panel.startsWith('shop:')
+  )
+    return openShop(state, intent.panel.slice('shop:'.length));
   // TODO: startRecipe (smithing/cooking/crafting runners), giveItem, grantXp once an owner exposes them.
   return addChat(state, 'Nothing interesting happens.');
 }

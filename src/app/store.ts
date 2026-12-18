@@ -34,6 +34,7 @@ import {
 import type { UseTarget } from '@app/game/actions';
 import { interactSpot } from '@app/game/fishing';
 import { attackMonster, buryItem, examineMonster } from '@app/game/combatActions';
+import { buyItem, closeShop, openShop, sellItem } from '@app/game/shop';
 import { equipItem, unequipSlot } from '@app/game/equipment';
 import type { EquipmentSlot } from '@core/equipment';
 import { getNpcDef } from '@features/npc';
@@ -48,8 +49,7 @@ export interface UseSelection {
   slot: number;
   itemId: string;
 }
-
-export type TabId = 'inventory' | 'skills';
+export type TabId = 'inventory' | 'equipment' | 'skills';
 
 export interface MenuOption {
   label: string;
@@ -167,6 +167,11 @@ export interface AppState {
   advanceDialogue(choiceIndex?: number): void;
   closeDialogue(): void;
   closeBank(): void;
+  /** Open a shop panel by id (Trade option or dialogue); `game.openShopId` holds it. */
+  openShop(shopId: string): void;
+  closeShop(): void;
+  buyItem(shopId: string, itemId: string, qty: number): void;
+  sellItem(shopId: string, itemId: string, qty: number): void;
   /** Escape key: closes the bank (dialogue and settings close themselves in their own panels). */
   escape(): void;
   bankDeposit(slot: number, quantity: number | 'all'): void;
@@ -294,8 +299,21 @@ export function createAppStore(
     advanceDialogue: (i) => set(act((g) => advanceTalk(g, content, i))),
     closeDialogue: () => set(act((g) => closeTalk(g))),
     closeBank: () => set(act((g) => closeBank(g))),
+    openShop: (id) => set(act((g) => openShop(g, id))),
+    closeShop: () => set(act((g) => closeShop(g))),
+    buyItem: (shop, id, q) => {
+      const out: AppEvent[] = [];
+      set(act((g) => buyItem(g, content, shop, id, q, out)));
+      get().noteEvents(out);
+    },
+    sellItem: (shop, id, q) => {
+      const out: AppEvent[] = [];
+      set(act((g) => sellItem(g, content, shop, id, q, out)));
+      get().noteEvents(out);
+    },
     escape: () => {
       if (get().game.bankOpen) get().closeBank();
+      if (get().game.openShopId) get().closeShop();
     },
     bankDeposit: (slot, q) => set(act((g) => bankDeposit(g, content, slot, q))),
     bankWithdraw: (id, q) => set(act((g) => bankWithdraw(g, content, id, q))),

@@ -102,6 +102,17 @@ function reset(r: Rig): void {
   r.body.position.set(0, 0, 0);
   r.body.scale.set(1, 1, 1);
   if (r.tool) r.tool.axe.visible = r.tool.pick.visible = r.tool.rod.visible = false;
+  const w = r.gear?.get('weapon');
+  if (w) {
+    w.visible = true;
+    w.rotation.x = 0;
+  }
+}
+
+/** Held weapon hides while a skilling tool is shown. */
+function hideWeapon(r: Rig): void {
+  const w = r.gear?.get('weapon');
+  if (w) w.visible = false;
 }
 
 function setFlash(a: Actor, on: boolean): void {
@@ -148,6 +159,7 @@ function pose(a: Actor, amp: number): void {
     case 'mine': {
       const f = a.state === 'chop' ? 7 : 5;
       if (r.tool) (a.state === 'chop' ? r.tool.axe : r.tool.pick).visible = true;
+      hideWeapon(r);
       if (right) right.rotation.x = -1.6 + Math.sin(t * f) * 0.9 * amp;
       if (left) left.rotation.x = -0.5;
       r.body.rotation.x = 0.1 + Math.sin(t * f) * 0.08 * amp;
@@ -155,6 +167,7 @@ function pose(a: Actor, amp: number): void {
     }
     case 'fish':
       if (r.tool) r.tool.rod.visible = true;
+      hideWeapon(r);
       if (right) right.rotation.x = -1.2 + Math.sin(t * 2) * 0.06 * amp;
       if (left) left.rotation.x = -0.4;
       break;
@@ -164,7 +177,10 @@ function pose(a: Actor, amp: number): void {
       break;
     case 'attack': {
       const s = amp > 0 ? Math.sin(prog * Math.PI) : 0;
-      if (right) right.rotation.x = -2.2 * s;
+      const armed = !!r.gear?.get('weapon');
+      if (right) right.rotation.x = (armed ? -1.7 : -2.2) * s;
+      // Armed: the blade points forward and chops down through the swing.
+      if (armed) r.gear!.get('weapon')!.rotation.x = 0.9 * s;
       r.body.position.z = 0.25 * s;
       r.body.rotation.x = 0.2 * s;
       break;

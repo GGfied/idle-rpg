@@ -54,7 +54,7 @@ import {
   serializeShops,
   serializeWallet,
 } from '@features/economy';
-import type { EconomyEvent } from '@features/economy';
+import type { EconomyEvent, ItemBought, ItemSold } from '@features/economy';
 import {
   MONSTERS_SAVE_KEY,
   MONSTER_ITEMS,
@@ -124,6 +124,8 @@ export type AppEvent =
   | PrayerEvent
   | MonsterEvent
   | EconomyEvent
+  | ItemBought
+  | ItemSold
   | GroundItemEvent
   | CookingEvent
   | FireEvent

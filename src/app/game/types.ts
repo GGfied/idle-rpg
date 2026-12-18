@@ -101,6 +101,8 @@ export interface GameState {
   tick: number;
   /** Whether the bank panel is open (not saved). */
   bankOpen: boolean;
+  /** Id of the shop panel that is open, or null (not saved). */
+  openShopId: string | null;
   /** Which bank UI is open: the full bank, or a deposit chest that only accepts deposits (not saved). */
   bankMode: 'full' | 'depositOnly';
   chat: ChatLine[];

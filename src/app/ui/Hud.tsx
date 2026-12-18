@@ -7,6 +7,8 @@ import { ContextMenu } from '@app/ui/components/ContextMenu';
 import { UseHint } from '@app/ui/components/UseHint';
 import { DialoguePanel } from '@app/ui/panels/DialoguePanel';
 import { BankPanel } from '@app/ui/panels/BankPanel';
+import { EquipmentPanel } from '@app/ui/panels/EquipmentPanel';
+import { ShopPanel } from '@app/ui/panels/ShopPanel';
 import { LevelUpPopup, SkillTracker } from '@app/ui/panels/Notices';
 import { Minimap, Orbs } from '@app/ui/panels/Minimap';
 import { ChatBox } from '@app/ui/panels/ChatBox';
@@ -20,6 +22,7 @@ import { SettingsButton, SettingsPanel, useSettingsOpen } from '@app/ui/panels/S
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'inventory', label: 'Inventory' },
+  { id: 'equipment', label: 'Equipment' },
   { id: 'skills', label: 'Skills' },
 ];
 
@@ -126,10 +129,12 @@ export function Hud() {
         <div className="hud-body">
           {settings ? <SettingsPanel /> : null}
           {!settings && tab === 'inventory' ? <InventoryPanel /> : null}
+          {!settings && tab === 'equipment' ? <EquipmentPanel /> : null}
           {!settings && tab === 'skills' ? <SkillsPanel /> : null}
         </div>
       </aside>
       <BankPanel />
+      <ShopPanel />
       <MenuLayer />
     </>
   );

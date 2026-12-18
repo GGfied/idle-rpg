@@ -2,6 +2,21 @@
 
 ## 2026-12-18
 
+### v0.2.2 · 2026-12-18 SGT
+
+**Wear gear and shop at Willowbrook Arms**
+
+#### Added
+
+- **Equipment tab** (between Inventory and Skills) - your worn gear laid out by slot; tap a worn item to remove it;
+  Attack / Defence / Strength bonuses and weapon speed.
+- **Wield / Wear** - one tap on gear in the inventory equips it; long-press lists Wield or Wear first. Gear you can't
+  use yet is greyed with its requirement ("Requires Attack 5 (you: 1)").
+- **Willowbrook Arms shop** - Trade with Brannoc (or "Let's trade." in his chat) opens it: tap to buy 1, long-press
+  for 5 / 10; sell side lists what he'll buy with prices; walking away closes it. Full-screen on phones.
+- **Gear in 3D** - your weapon, shield, helm, body, legs, gloves and boots show on your character in their tier colour;
+  attacks swing the weapon; tools still show while skilling. Brannoc wears a leather apron.
+
 ### v0.2.1 · 2026-12-18 SGT
 
 **Gear groundwork, one-tap bury, icon and minimap polish**

@@ -5,6 +5,7 @@ import type { TilePalette } from '@render/palette';
 import { CameraRig, type Bounds } from './cameraRig';
 import { buildGround, type Ground3d } from './ground3d';
 import { MAX_PILE } from '@render/groundItemModel';
+import { applyEquipment, type GearSet } from './gear3d';
 import { buildFigureRig, type FigureLookLike } from './figure3d';
 import { buildMonsterRig } from './monsters3d';
 import {
@@ -103,6 +104,11 @@ export interface World3d {
   /** look: 2D FigureLook, or a look id ('player', 'player_f', NPC spriteKey 'banker'...). Unknown = default. */
   addFigure(id: string, look?: FigureLookLike): void;
   moveFigure(id: string, x: number, y: number, facingRad: number): void;
+  /**
+   * Show worn gear on a figure. Item ids `{bronze|iron|steel}_{dagger|sword|mace|battleaxe|helm|platebody|platelegs|kiteshield}`
+   * and `leather_{hood|body|chaps|gloves|boots}`; null clears a slot, unknown ids are ignored. Only slots given change.
+   */
+  setEquipment(id: string, gear: GearSet): void;
   removeFigure(id: string): void;
   /** kind keyword picks the body plan: rat/wolf/dog/boar quadruped, goblin/guard/bandit humanoid, slime blob, bird/bat winged. */
   addMonster(id: string, kind: string, x: number, y: number, size?: number): void;
@@ -315,6 +321,10 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       figures.set(id, a);
       scene.add(a.rig.group);
       cullDirty = true;
+    },
+    setEquipment(id, gear) {
+      const a = figures.get(id);
+      if (a) applyEquipment(a, gear);
     },
     moveFigure(id, x, y, facingRad) {
       const f = figures.get(id)?.rig.group;

@@ -2,6 +2,8 @@
 export interface ItemMenuOption {
   label: string;
   onSelect: () => void;
+  /** Unmet requirement text: the entry is shown greyed with this reason. */
+  locked?: string;
 }
 
 export interface ItemMenuActions {

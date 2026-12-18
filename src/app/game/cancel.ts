@@ -21,6 +21,7 @@ export function cancelActions(state: GameState): GameState {
       pendingGround: null,
       talk: null,
       bankOpen: false,
+      openShopId: null,
       bankMode: 'full',
     }),
   );

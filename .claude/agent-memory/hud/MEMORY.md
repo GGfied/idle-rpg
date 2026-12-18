@@ -30,6 +30,7 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 - Unlock tree is a SIBLING of .skill-detail; columns repeat(var(--n),minmax(0,1fr)). .slot outside a grid needs explicit width/height.
 
 ## Components / patterns
+- Gear/shop (2026-12-18): keep menu entries in pure helpers (equipMenuOptions) so the menu order/locked state is unit-testable; read game state at tap time via runtime.store.getState() instead of subscribing; a new tab needs TabId in store.ts (integrator-owned, I made the 1-line edit and reported it); shop/bank overlays reuse .bank-overlay; test click handlers by expanding function components and calling props.onClick on aria-label (no jsdom).
 - One-tap actions: pure `slotTap(selected,slot,itemId)` in slotDrag.ts (use-mode first, then data-driven itemOptions), panel only dispatches; menu stays for long-press (2026-12-18).
 - Rejected actions: aria-disabled + dim + store `say(text)`, never native disabled.
 - Phone fold = 3-state pref (auto/collapsed/expanded) + pure isFolded(mode, phone); bottom inset published as px CSS var on :root via ResizeObserver + bottomInset().

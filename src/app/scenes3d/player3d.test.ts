@@ -24,6 +24,7 @@ function setup(animations: 'on' | 'reduced' | 'off' = 'on') {
     setAnim: vi.fn(),
     setHealth: vi.fn(),
     setMotionLevel: vi.fn(),
+    setEquipment: vi.fn(),
   };
   let t = 0;
   const player = createPlayer3d(world, deps, () => t);
@@ -124,5 +125,21 @@ describe('player3d', () => {
     expect(anims(s.world).filter((a) => a === 'attack')).toHaveLength(2);
     s.emit([{ type: 'missed', attacker: mon, defender: me }]);
     expect(anims(s.world).filter((a) => a === 'attack')).toHaveLength(2);
+  });
+
+  it('sends worn gear on add and when equipment changes (null on unequip)', () => {
+    const t = setup();
+    expect(t.world.setEquipment).toHaveBeenCalledTimes(1);
+    const worn = (t.g as { equipment: object }).equipment;
+    t.game({ equipment: { ...worn, weapon: 'bronze_sword' } });
+    expect(t.world.setEquipment).toHaveBeenLastCalledWith(
+      'player',
+      expect.objectContaining({ weapon: 'bronze_sword' }),
+    );
+    t.game({ equipment: { ...worn, weapon: null } });
+    expect(t.world.setEquipment).toHaveBeenLastCalledWith(
+      'player',
+      expect.objectContaining({ weapon: null }),
+    );
   });
 });

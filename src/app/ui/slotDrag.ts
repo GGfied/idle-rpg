@@ -1,4 +1,5 @@
 import { itemOptions } from '@features/skills/prayer';
+import { equipOptions } from '@app/game/equipment';
 
 /** Pure helpers for inventory drag-to-swap and the "Use" flow (the DOM glue lives in InventoryPanel). */
 
@@ -26,11 +27,12 @@ export function useHintText(itemName: string): string {
   return `Use ${itemName} → …`;
 }
 
-export type SlotTap = UseTap | 'bury';
+export type SlotTap = UseTap | 'bury' | 'equip';
 
-/** A real tap: use-mode wins; otherwise bones bury on one tap (OSRS left-click); else null = open the menu. */
+/** A real tap: use-mode wins; otherwise bones bury and gear wields/wears on one tap (OSRS left-click); else null = open the menu. */
 export function slotTap(selected: number | null, slot: number, itemId: string): SlotTap | null {
   const use = tapWhileUsing(selected, slot);
   if (use) return use;
-  return itemOptions(itemId)[0] === 'Bury' ? 'bury' : null;
+  if (itemOptions(itemId)[0] === 'Bury') return 'bury';
+  return equipOptions(itemId).length > 0 ? 'equip' : null;
 }

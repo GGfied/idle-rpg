@@ -60,4 +60,9 @@ describe('npcs3d', () => {
     expect(m.options[0].label).toMatch(/Talk/);
     expect(m.options.at(-1).label).toBe('Cancel');
   });
+
+  it('the arms trader gets the 3D arms_trader look', () => {
+    const s = setup();
+    expect(s.world.addFigure).toHaveBeenCalledWith('npc:arms_trader_1', 'arms_trader');
+  });
 });

@@ -16,6 +16,8 @@ import { itemIconUrl } from '@render/index';
 import { isLightable } from '@app/game/firemaking';
 import { itemMenuOptions } from '@app/ui/itemMenu';
 import { itemOptions } from '@features/skills/prayer';
+import { requirementContext } from '@app/game/requirements';
+import { equipMenuOptions, gearLockText } from '@app/ui/gearView';
 
 interface DragState {
   from: number;
@@ -43,7 +45,7 @@ export function InventoryPanel() {
   const slots = useApp((s) => s.game.inventory.slots);
   const openMenu = useApp((s) => s.openMenu);
   const rawDrop = useApp((s) => s.dropSlot);
-  const { audio } = useRuntime();
+  const { audio, store } = useRuntime();
   const swap = useSwapSlots();
   const useItem = useUseItem();
   const useItemOn = useUseItemOn();
@@ -57,6 +59,16 @@ export function InventoryPanel() {
   const examineItem = useApp((s) => s.examineItem);
   const lightSlot = useApp((s) => s.lightSlot);
   const buryItem = useApp((s) => s.buryItem);
+  const equipItem = useApp((s) => s.equipItem);
+  const say = useApp((s) => s.say);
+  /** Unmet requirement text for gear (read at tap time, so a tick never re-renders the grid). */
+  const lockOf = (itemId: string): string | null =>
+    gearLockText(itemId, requirementContext(store.getState().game, CONTENT.items));
+  const wear = (itemId: string): void => {
+    const locked = lockOf(itemId);
+    if (locked) say(locked);
+    else equipItem(itemId);
+  };
 
   const [drag, setDrag] = useState<DragState | null>(null);
   const press = useRef<Press | null>(null);
@@ -131,6 +143,7 @@ export function InventoryPanel() {
                 const tap = e.type === 'click' ? slotTap(selected, i, stack?.itemId ?? '') : null;
                 if (tap === 'cancel') return cancelUse?.();
                 if (tap === 'bury') return buryItem(stack?.itemId ?? '');
+                if (tap === 'equip') return wear(stack?.itemId ?? '');
                 if (tap === 'useOn') return useItemOn?.({ kind: 'item', slot: i });
                 openMenu({
                   x: e.clientX,
@@ -142,10 +155,15 @@ export function InventoryPanel() {
                       drop: () => dropSlot(i),
                       examine: () => examineItem(i),
                       light: () => lightSlot(i),
-                      extra: itemOptions(stack?.itemId ?? '').map((label) => ({
-                        label,
-                        onSelect: () => buryItem(stack?.itemId ?? ''),
-                      })),
+                      extra: [
+                        ...equipMenuOptions(stack?.itemId ?? '', lockOf(stack?.itemId ?? ''), () =>
+                          wear(stack?.itemId ?? ''),
+                        ),
+                        ...itemOptions(stack?.itemId ?? '').map((label) => ({
+                          label,
+                          onSelect: () => buryItem(stack?.itemId ?? ''),
+                        })),
+                      ],
                     },
                     isLightable(stack?.itemId ?? ''),
                   ),

@@ -58,9 +58,9 @@ smithing offered next since mines, furnace and anvil exist)
 - [x] G1 (village_arms "Willowbrook Arms": bronze/iron/leather, buys back all gear; price = value × mult × stock factor 0.5–1.25; sell 40%; restock 1/50 ticks; save `shops`) shops: stock, restock, buy/sell from item values, wallet spend — agent: economy
 - [~] G2 shopkeeper NPC `arms_trader` "Brannoc the armsman" (npc ✅ openShop intent; map ✅ (23,14); story ✅ arms_trader_greeting ("Let's trade." → openPanel 'shop:village_arms'); look key `banker` until graphics adds an arms_trader sprite) (Trade → shop id) placed in the village — agents: npc, map
 - [x] G3 gear drops (goblin bronze 1/40, bandit iron 1/50, skeleton iron 1/60 + steel 1/200, wolf/boar leather 1/30; withGear helper) — agent: monsters
-- [~] G4 wiring (equipment ✅ equipItem/unequipSlot/equipOptions/equipmentView, shops slice+tickShops ✅; shop intents + openShop routing next): player profile from worn gear, equip/shop intents, save v5 equipment slice — agents: integrator, persistence
-- [ ] G5 HUD: equipment panel (worn + bonuses), shop panel, Wield/Wear in item menu — agent: hud
-- [~] (G6a ✅ 29 gear icons; + arms_trader 2D sprite/3D look later) G6 3D held weapon/shield/armour colours on the figure + icons for the new items — agent: graphics
+- [x] G4 wiring (equipment, shops slice, G4b: openShopId + openShop/closeShop/buyItem/sellItem, shopView, openShop + 'shop:<id>' routing, 3D setEquipment + arms_trader 3D look): player profile from worn gear, equip/shop intents, save v5 equipment slice — agents: integrator, persistence
+- [x] G5 (EquipmentView/Panel tab, gearView one-tap equip + locked text, ShopView/ShopPanel full-screen on phone; layout unseen) HUD: equipment panel (worn + bonuses), shop panel, Wield/Wear in item menu — agent: hud
+- [x] (G6a ✅ icons; G6b ✅ setEquipment + weapon swing + 3D arms_trader look; wiring added to integrator G4b; + arms_trader 2D sprite/3D look later) G6 3D held weapon/shield/armour colours on the figure + icons for the new items — agent: graphics
 
 Leftovers (from 2026-10-08 runbook + 3D runbook)
 - [x] L1 persistence (integrator dropped app callers; persistence may delete the shim later): option now @deprecated+ignored; integrator dropping app callers (in P2b); then persistence deletes shim — agents: persistence, integrator
@@ -86,6 +86,9 @@ Full log: docs/archive/runbook-monsters-combat-2026-12-18.md
 - Decisions taken by main without an answer: Spider Grove moved off the chest route (aggressive spiders vs lvl-1);
   coins under Skills totals (no player panel). Parked: 3D pile colour from URL icons (hash hue); heap +0.5 MB/toggle.
 - 2026-12-18 user "Go" → Phase Q (all four defaults) + Phase G (equipment + shop + drops). Q1–Q4, G0 dispatched.
+- 2026-12-18 G5 done (hud): tests + Close mutant red. Full tree lint/test(3111)/build green → v0.2.2 push. Phase G complete except a 2D arms_trader sprite (npc look = banker in 2D).
+- 2026-12-18 G4b done (integrator): shop.test 5 + 3D tests, mutant red. Concurrency: hud touched store.ts (TabId dup) — told hud to stay in app/ui. integrator MEMORY 6.3 KB (slightly over).
+- 2026-12-18 v0.2.1 260983f live. G6b done (graphics): gear3d 6 tests, mutant red, fixed tint-restore bug; test 3099 green. G4b (integrator) + G5 (hud) running.
 - 2026-12-18 G4 equipment wiring done (integrator); npc prettier + npc.test fixed. Full tree lint/test(3088)/build green → v0.2.1 push.
 - 2026-12-18 G6a done (graphics): 29 icons, MEMORY trimmed 9.8→5.1 KB; itemIconsEverywhere green; lesson promoted to .claude/agents/graphics.md (seen twice). Open: npc prettier + app npc.test 'both bankers exist' red (arms_trader_1).
 - 2026-12-18 G3 done (monsters): 35 tests, 5-sigma rate test, mutant red. Full tree red only in app (integrator mid-edit: npc.test, equipment.test).

@@ -11,7 +11,7 @@ const HIT_HOLD_MS = 400;
 
 type Player3dWorld = Pick<
   World3d,
-  'addFigure' | 'removeFigure' | 'setAnim' | 'setHealth' | 'setMotionLevel'
+  'addFigure' | 'removeFigure' | 'setEquipment' | 'setAnim' | 'setHealth' | 'setMotionLevel'
 >;
 
 /** Tool kind (gather, fishing method, lighting/cooking) -> the 3D work pose. */
@@ -42,9 +42,29 @@ export function createPlayer3d(
   let holdUntil = 0;
   let dead = false;
 
+  let worn = deps.store.getState().game.equipment;
+  const sendGear = (): void => {
+    const e = worn;
+    world.setEquipment(PLAYER_FIGURE, {
+      weapon: e.weapon,
+      shield: e.shield,
+      head: e.head,
+      body: e.body,
+      legs: e.legs,
+      hands: e.hands,
+      feet: e.feet,
+    });
+  };
   const add = (): void => {
     world.addFigure(PLAYER_FIGURE, PLAYER_LOOKS[lookId]);
+    sendGear();
     current = null;
+  };
+  const syncGear = (): void => {
+    const e = deps.store.getState().game.equipment;
+    if (e === worn) return;
+    worn = e;
+    sendGear();
   };
   const syncPrefs = (): void => {
     const p = deps.store.getState().prefs;
@@ -63,7 +83,10 @@ export function createPlayer3d(
   };
   add();
   syncPrefs();
-  const unsub = deps.store.subscribe(syncPrefs);
+  const unsub = deps.store.subscribe(() => {
+    syncPrefs();
+    syncGear();
+  });
 
   let lastHp: number | null = null;
   const offEvents = deps.onEvents((events) => {

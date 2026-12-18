@@ -19,6 +19,10 @@ export interface Rig {
   arms: THREE.Object3D[];
   wings: THREE.Object3D[];
   tool: { axe: THREE.Object3D; pick: THREE.Object3D; rod: THREE.Object3D } | null;
+  /** Unscaled right-hand pivot (weapons attach here, like tools). Figures only. */
+  hand?: THREE.Object3D;
+  /** Worn gear objects by slot, owned by gear3d. */
+  gear?: Map<string, THREE.Object3D>;
   /** Top of the head in group units (HP bar height). */
   height: number;
   plan: 'figure' | 'quadruped' | 'humanoid' | 'blob' | 'bird';
@@ -64,7 +68,26 @@ export function pivot(parent: THREE.Object3D, name: string, pos: V3): THREE.Grou
   return g;
 }
 
+/** 3D-only looks (no 2D NPC look yet). `apron` recolours the flared robe over a darker tunic. */
+const LOOKS_3D: Record<string, { look: FigureLook; apron?: number }> = {
+  arms_trader: {
+    look: {
+      ...PLAYER_LOOK,
+      hairStyle: 'short',
+      hair: 0x2a2018,
+      outfit: 'coat',
+      top: 0x2e2a28,
+      shirt: 0x2e2a28,
+      pants: 0x3a3430,
+      boots: 0x2a2420,
+      belt: 0x5a3a1e,
+    },
+    apron: 0x7a4e2a,
+  },
+};
+
 export function resolveLook(look: FigureLookLike): FigureLook {
+  if (typeof look === 'string' && Object.hasOwn(LOOKS_3D, look)) return LOOKS_3D[look]!.look;
   if (typeof look === 'string') {
     const found =
       (Object.hasOwn(NPC_LOOKS, look) && NPC_LOOKS[look as keyof typeof NPC_LOOKS]) ||
@@ -91,6 +114,7 @@ function addTools(hand: THREE.Object3D): NonNullable<Rig['tool']> {
 /** Low-poly person ~1.7 units tall, feet at y=0, facing +Z at yaw 0. Colours from the 2D look. */
 export function buildFigureRig(lookIn?: FigureLookLike, skinOverride?: number): Rig {
   const look = resolveLook(lookIn);
+  const apron = typeof lookIn === 'string' ? LOOKS_3D[lookIn]?.apron : undefined;
   const skin = skinOverride ?? look.skin;
   const group = new THREE.Group();
   const body = pivot(group, 'body', [0, 0, 0]);
@@ -105,17 +129,22 @@ export function buildFigureRig(lookIn?: FigureLookLike, skinOverride?: number): 
   part(body, 'top', BOX, look.top, [0.56, 0.62, 0.3], [0, 1.06, 0]);
   part(body, 'belt', BOX, look.belt ?? look.pants, [0.58, 0.07, 0.32], [0, 0.78, 0]);
   if (look.outfit === 'coat') {
-    part(body, 'robe', ROBE, look.top, [0.62, 0.55, 0.62], [0, 0.55, 0]);
+    part(body, 'robe', ROBE, apron ?? look.top, [0.62, 0.55, 0.62], [0, 0.55, 0]);
+    if (apron !== undefined) part(body, 'apron', BOX, apron, [0.4, 0.55, 0.03], [0, 1.0, 0.16]);
     if (look.shirt !== undefined)
       part(body, 'shirt', BOX, look.shirt, [0.14, 0.3, 0.02], [0, 1.2, 0.16]);
   }
   let tool: Rig['tool'] = null;
+  let hand: THREE.Object3D | undefined;
   for (const sx of [-1, 1]) {
     const arm = pivot(body, sx < 0 ? 'armL' : 'armR', [sx * 0.38, 1.34, 0]);
     part(arm, 'sleeve', LIMB, look.top, [0.17, 0.6, 0.17], [0, -0.3, 0]);
     part(arm, 'skin', BOX, skin, [0.15, 0.15, 0.15], [0, -0.64, 0]);
     // Tools hang off an UNSCALED pivot: parenting under the scaled hand mesh shrank them to 0.15.
-    if (sx > 0) tool = addTools(pivot(arm, 'hand', [0, -0.64, 0]));
+    if (sx > 0) {
+      hand = pivot(arm, 'hand', [0, -0.64, 0]);
+      tool = addTools(hand);
+    }
     arms.push(arm);
   }
   part(body, 'skin', BOX, skin, [0.34, 0.34, 0.34], [0, 1.52, 0]);
@@ -132,6 +161,7 @@ export function buildFigureRig(lookIn?: FigureLookLike, skinOverride?: number): 
     arms,
     wings: [],
     tool,
+    hand,
     height: 1.85,
     plan: 'figure',
     squash: false,
