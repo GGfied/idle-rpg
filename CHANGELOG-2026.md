@@ -2,6 +2,23 @@
 
 ## 2026-12-18
 
+### v0.2.7 · 2026-12-18 SGT
+
+**Combat chat, 3D lighting**
+
+#### Added
+
+- **Combat in chat** - fights now log to the chatbox: "You attack the goblin." / "The giant spider attacks you!" once per
+  fight, then each swing: "You hit the goblin for 3.", "You miss the goblin.", "The goblin hits you for 2.", "The goblin
+  misses you."
+- **Realistic human animations (off for now)** - procedural walk/run with planted feet, idle breathing, chop, mine, fish,
+  cook, sword and fist attacks, hit flinch and death fall; switched on in a later version.
+
+#### Changed
+
+- **3D lighting** - sun shadows (off on low-end phones), natural muted colours, gradient sky with matching fog, deep
+  teal water, and no more light cracks between ground tiles.
+
 ### v0.2.6 · 2026-12-18 SGT
 
 **3D hit splats**

@@ -214,7 +214,7 @@ describe('draw-call budget', () => {
       const m = o as THREE.Mesh;
       if (m.isMesh && m.visible && (m.material as THREE.Material).visible) calls++;
     });
-    const props = calls - (w.ground!.land.length + w.ground!.water.length);
+    const props = calls - (w.ground!.land.length + w.ground!.water.length) - 1; // minus the sky dome
     expect(props).toBe(57);
   });
 });

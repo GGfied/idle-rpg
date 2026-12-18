@@ -11,7 +11,7 @@ import { MONSTER_BY_ID, createMonsterTargets, tickMonsters } from '@features/mon
 import type { MonsterEvent } from '@features/monsters';
 import { clearPath, findPath, findPathToAdjacent, isAdjacentTo, setPath } from '@features/movement';
 import { RESPAWN_POINT, zoneTiles } from '@features/world';
-import { addChat, addImportantChat } from '@app/game/chat';
+import { addChat, addCombatChat, addImportantChat } from '@app/game/chat';
 import { cancelActions } from '@app/game/cancel';
 import { grantXp } from '@app/game/systems';
 import type { AppEvent, Content } from '@app/registry';
@@ -66,12 +66,17 @@ export function createMonstersSystem(content: Content): System<GameState, AppEve
       engaged: engagedIds(state.combat),
     });
     let combat = state.combat;
+    let chat = state;
     for (const e of r.events) {
-      if (e.type === 'monsterAggroed') combat = monsterEngages(combat, e.id, ctx.tick).session;
-      else if (e.type === 'monsterDisengaged') combat = withoutEngaged(combat, e.id);
+      if (e.type === 'monsterAggroed') {
+        const m = monsterEngages(combat, e.id, ctx.tick);
+        if (m.events.length)
+          chat = addCombatChat(chat, `The ${monsterName(state, e.id)} attacks you!`);
+        combat = m.session;
+      } else if (e.type === 'monsterDisengaged') combat = withoutEngaged(combat, e.id);
     }
     const monsters: GameMonsters = { ...r.state, tick: ctx.tick };
-    return { state: { ...state, monsters, combat }, events: r.events as MonsterEvent[] };
+    return { state: { ...chat, monsters, combat }, events: r.events as MonsterEvent[] };
   };
 }
 
@@ -111,10 +116,27 @@ export function createCombatSystem(content: Content): System<GameState, AppEvent
 /** A monster the player hit wakes up in `combat` mode: make it fight back. */
 function engageRetaliators(state: GameState, tick: number): GameState {
   let combat = state.combat;
+  let s = state;
   for (const inst of Object.values(state.monsters.instances)) {
-    if (inst.mode === 'combat') combat = monsterEngages(combat, inst.id, tick).session;
+    if (inst.mode !== 'combat') continue;
+    const m = monsterEngages(combat, inst.id, tick);
+    if (m.events.length) s = addCombatChat(s, `The ${monsterName(state, inst.id)} attacks you!`);
+    combat = m.session;
   }
-  return combat === state.combat ? state : { ...state, combat };
+  return combat === state.combat ? state : { ...s, combat };
+}
+
+type Swing = Extract<CombatEvent, { type: 'hitLanded' | 'missed' }>;
+
+/** "You hit the goblin for 3." / "The goblin misses you." */
+export function swingLine(g: GameState, e: Swing): string {
+  const hit = e.type === 'hitLanded';
+  if (e.attacker.kind === 'player') {
+    const who = e.defender.kind === 'monster' ? monsterName(g, e.defender.id) : 'monster';
+    return hit ? `You hit the ${who} for ${e.damage}.` : `You miss the ${who}.`;
+  }
+  const who = e.attacker.kind === 'monster' ? monsterName(g, e.attacker.id) : 'monster';
+  return hit ? `The ${who} hits you for ${e.damage}.` : `The ${who} misses you.`;
 }
 
 function applyCombatEvent(
@@ -127,6 +149,9 @@ function applyCombatEvent(
   switch (e.type) {
     case 'xpGranted':
       return grantXp(state, e.skill, e.amount, out);
+    case 'hitLanded':
+    case 'missed':
+      return addCombatChat(state, swingLine(state, e));
     case 'targetDied':
       return addChat(state, `You defeated the ${monsterName(state, e.target)}.`);
     case 'lootDropped':

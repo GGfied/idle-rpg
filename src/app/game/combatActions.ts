@@ -4,8 +4,8 @@ import { startAttack } from '@features/combat';
 import { MONSTER_BY_ID } from '@features/monsters';
 import { buryBones } from '@features/skills/prayer';
 import { cancelActions } from '@app/game/cancel';
-import { addChat, addImportantChat } from '@app/game/chat';
-import { approach } from '@app/game/combatSystems';
+import { addChat, addCombatChat, addImportantChat } from '@app/game/chat';
+import { approach, monsterName } from '@app/game/combatSystems';
 import { grantXp } from '@app/game/systems';
 import type { AppEvent, Content } from '@app/registry';
 import type { GameState } from '@app/game/types';
@@ -17,7 +17,8 @@ export function attackMonster(state: GameState, content: Content, id: string): G
   if (state.combat.target === id) return state;
   const s = cancelActions(state);
   const combat = startAttack(s.combat, id).session;
-  return approach({ ...s, combat }, content, inst.pos);
+  const said = addCombatChat(s, `You attack the ${monsterName(s, id)}.`);
+  return approach({ ...said, combat }, content, inst.pos);
 }
 
 /** Chat text for examining a monster. */

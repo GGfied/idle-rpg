@@ -1,3 +1,4 @@
+import { natural } from './palette3d';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ROCK_LOOKS } from '@render/rockArt';
@@ -33,7 +34,7 @@ export function merge(pieces: Piece[]): THREE.BufferGeometry {
       new THREE.Vector3(...(p.scale ?? [1, 1, 1])),
     );
     g.applyMatrix4(m);
-    const c = new THREE.Color(p.color);
+    const c = new THREE.Color(natural(p.color));
     const n = g.getAttribute('position').count;
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);

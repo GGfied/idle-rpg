@@ -45,10 +45,20 @@ import {
   type MinimapRenderer,
 } from './minimap3d';
 import { InstancePool, freezeStatic } from './instancing3d';
+import {
+  configureRenderer,
+  createLighting,
+  isLowEnd,
+  markShadows,
+  planShadows,
+  type LightingRenderer,
+  type ShadowMode,
+} from './lighting3d';
+import { SKY_HORIZON } from './palette3d';
 import { buildBridges, buildFacility, buildPile, type GroundItem3d } from './props3d';
 
 /** The slice of WebGLRenderer the world uses; tests inject a fake. */
-export interface RendererLike {
+export interface RendererLike extends LightingRenderer {
   domElement: HTMLElement;
   setSize(w: number, h: number, updateStyle?: boolean): void;
   setPixelRatio?(r: number): void;
@@ -99,6 +109,10 @@ export interface World3dOptions {
   devicePixelRatio?: number;
   /** Figure rig: 'classic' boxy figures (default until R2 animates the skinned rig) or 'realistic' skinned bodies. */
   figureStyle?: FigureStyle;
+  /** Sun shadows: 'auto' (desktop 1024, touch 512, off on low-end touch), 'on', 'off'. */
+  shadows?: ShadowMode;
+  /** Override low-end detection (tests). */
+  lowEnd?: boolean;
 }
 
 export interface World3d {
@@ -177,7 +191,7 @@ export interface World3d {
   dispose(): void;
 }
 
-const SKY = 0x9cc7e8;
+const SKY = SKY_HORIZON;
 
 /** Hide nodes/props/figures farther than this from the follow target (fog far is 70). */
 export const CULL_RADIUS = 72;
@@ -186,8 +200,6 @@ const CULL_RECHECK = 3;
 
 function defaultRenderer(parent: HTMLElement, touch: boolean): RendererLike {
   const r = new THREE.WebGLRenderer({ antialias: !touch });
-  // Vertex colours are the same sRGB hex values the 2D map uses: skip the output conversion.
-  r.outputColorSpace = THREE.LinearSRGBColorSpace;
   parent.appendChild(r.domElement);
   return r;
 }
@@ -200,12 +212,13 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
   );
   const sky = opts.sky ?? SKY;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(sky);
-  scene.fog = new THREE.Fog(sky, 30, 70);
-  scene.add(new THREE.HemisphereLight(0xdfefff, 0x6b5a3c, 1.1));
-  const sun = new THREE.DirectionalLight(0xfff2d6, 1.4);
-  sun.position.set(-20, 30, 12);
-  scene.add(sun);
+  const plan = planShadows(opts.shadows ?? 'auto', touch, opts.lowEnd ?? isLowEnd());
+  configureRenderer(renderer, plan);
+  const lighting = createLighting(scene, plan);
+  if (opts.sky !== undefined) {
+    scene.background = new THREE.Color(sky);
+    scene.fog = new THREE.Fog(sky, 30, 70);
+  }
 
   const rig = new CameraRig();
   const minimap = createMinimapPass();
@@ -302,12 +315,14 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       }
       bounds = b ?? { width: source.width, height: source.height };
       ground = buildGround(source, { chunkSize: opts.chunkSize ?? 32, palette: opts.palette });
+      markShadows(ground.group, false, true);
       scene.add(ground.group);
       dropBridges();
       freezeStatic(ground.group);
       bridges = buildBridges(source);
       if (bridges) {
         freezeStatic(bridges);
+        markShadows(bridges, false, true);
         scene.add(bridges);
       }
     },
@@ -340,6 +355,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       for (const f of fires.values()) animateFire(f, clock);
       fireLights.update(fires.values(), follow.x + 0.5, follow.y + 0.5, clock);
       feedback.update(dt, motion, rig.camera, size().h, size().w);
+      lighting.update(follow.x + 0.5, follow.y + 0.5, rig.camera);
       renderer.render(scene, rig.camera);
     },
     addFigure(id, look) {
@@ -350,12 +366,16 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       );
       a.rig.group.name = id;
       figures.set(id, a);
+      markShadows(a.rig.group, true, false);
       scene.add(a.rig.group);
       cullDirty = true;
     },
     setEquipment(id, gear) {
       const a = figures.get(id);
-      if (a) applyEquipment(a, gear);
+      if (a) {
+        applyEquipment(a, gear);
+        markShadows(a.rig.group, true, false);
+      }
     },
     moveFigure(id, x, y, facingRad) {
       const f = figures.get(id)?.rig.group;
@@ -375,6 +395,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       a.rig.group.position.set(x + 0.5, 0, y + 0.5);
       a.rig.group.name = id;
       figures.set(id, a);
+      markShadows(a.rig.group, true, false);
       scene.add(a.rig.group);
       cullDirty = true;
     },
@@ -459,6 +480,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       for (const src of list) {
         const b = buildBuilding(src);
         freezeStatic(b.group);
+        markShadows(b.group, true, true);
         buildings.set(src.id, b);
         scene.add(b.group);
       }
@@ -468,6 +490,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       const g = buildFacility(id, kind);
       g.position.set(x + 0.5, 0, y + 0.5);
       freezeStatic(g);
+      markShadows(g, true, true);
       facilities.set(id, g);
       scene.add(g);
       cullDirty = true;
@@ -513,6 +536,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
           if (old) scene.remove(old);
           const g = buildPile(it, slot);
           freezeStatic(g);
+          markShadows(g, false, true);
           piles.set(it.id, g);
           scene.add(g);
           cullDirty = true;
@@ -592,6 +616,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       });
       feedback.dispose();
       minimap.dispose();
+      lighting.dispose();
       for (const id of [...nodes.keys()]) world.removeNode(id);
       for (const id of [...figures.keys()]) world.removeFigure(id);
       world.setBuildings([]);

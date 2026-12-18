@@ -20,6 +20,8 @@ export interface ChatLine {
   text: string;
   /** Error, warning or level-up: kept when game messages are switched off (see game/chat.ts). */
   important?: true;
+  /** Fight lines (start, dealt, received); the HUD can colour or filter them. */
+  kind?: 'combat';
 }
 
 export interface MetaState {

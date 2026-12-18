@@ -1,5 +1,13 @@
 import * as THREE from 'three';
 import type { Rig } from './figure3d';
+import {
+  REAL_ONE_SHOT,
+  createRealAnimator,
+  playReal,
+  setRealLevel,
+  updateReal,
+  type RealAnimator,
+} from './humanAnimPlayer3d';
 
 export type AnimState3d =
   'idle' | 'walk' | 'run' | 'chop' | 'mine' | 'fish' | 'cook' | 'attack' | 'hit' | 'death';
@@ -38,6 +46,8 @@ export interface Actor {
   /** Original materials for the hit flash. */
   meshes: THREE.Mesh[];
   origMats: THREE.Material[];
+  /** Mixer-driven clips (realistic rigs only); classic figures and monsters use pose(). */
+  real: RealAnimator | null;
 }
 
 export function createActor(rig: Rig, id: string): Actor {
@@ -57,17 +67,19 @@ export function createActor(rig: Rig, id: string): Actor {
     flashed: null,
     meshes,
     origMats: meshes.map((m) => m.material as THREE.Material),
+    real: rig.real ? createRealAnimator(rig) : null,
   };
 }
 
 export function setActorAnim(a: Actor, state: AnimState3d, speed = 1): void {
-  const shot = ONE_SHOT[state] !== undefined;
+  const shot = (a.real ? REAL_ONE_SHOT : ONE_SHOT)[state] !== undefined;
   if (a.state === state && !shot && a.speed === speed) return;
   if (a.state === 'death' && state === 'death') return;
   a.state = state;
   a.speed = speed;
   a.t = 0;
   a.prog = 0;
+  if (a.real) playReal(a.real, state, speed);
 }
 
 /** HP bar: frac in 0..1, or null to hide. */
@@ -259,17 +271,20 @@ export function updateActor(
 ): void {
   const amp = level === 'on' ? 1 : level === 'reduced' ? 0.5 : 0;
   a.t += dt * a.speed;
-  const dur = ONE_SHOT[a.state];
+  if (a.real) setRealLevel(a.real, level);
+  const dur = (a.real ? REAL_ONE_SHOT : ONE_SHOT)[a.state];
   if (dur !== undefined) {
     a.prog = Math.min(1, a.prog + (dt * a.speed) / dur);
     if (a.prog >= 1 && a.state !== 'death') {
       a.state = 'idle';
       a.t = 0;
       a.prog = 0;
+      if (a.real) playReal(a.real, 'idle', 1);
     }
   }
   if (level === 'off' && a.state === 'death') a.prog = 1;
-  pose(a, amp);
+  if (a.real) updateReal(a.real, dt);
+  else pose(a, amp);
   setFlash(
     a,
     a.state === 'hit' && level !== 'off' && a.prog < FLASH_END

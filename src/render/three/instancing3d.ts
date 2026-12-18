@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { hash01 } from './nodes3d';
 
 interface Member {
   geo: THREE.BufferGeometry;
   matrix: THREE.Matrix4;
+  tint: THREE.Color;
   visible: boolean;
 }
 interface Batch {
@@ -10,6 +12,13 @@ interface Batch {
   members: Set<string>;
   ids: string[];
   dirty: boolean;
+}
+
+/** Per-id brightness and warmth jitter (multiplies the vertex colours) so identical trees/rocks differ. */
+function tintOf(id: string): THREE.Color {
+  const v = 0.82 + hash01(id, 7) * 0.3;
+  const warm = (hash01(id, 8) - 0.5) * 0.12;
+  return new THREE.Color(v * (1 + warm), v, v * (1 - warm));
 }
 
 /**
@@ -41,7 +50,7 @@ export class InstancePool {
 
   add(id: string, geo: THREE.BufferGeometry, matrix: THREE.Matrix4): void {
     if (this.members.has(id)) this.remove(id);
-    this.members.set(id, { geo, matrix: matrix.clone(), visible: true });
+    this.members.set(id, { geo, matrix: matrix.clone(), tint: tintOf(id), visible: true });
     this.batch(geo).members.add(id);
     this.batch(geo).dirty = true;
   }
@@ -85,8 +94,12 @@ export class InstancePool {
       for (const id of b.members) if (this.members.get(id)!.visible) b.ids.push(id);
       if (b.ids.length > b.mesh.instanceMatrix.count) this.grow(b, b.ids.length);
       const arr = b.mesh.instanceMatrix.array as Float32Array;
-      for (let i = 0; i < b.ids.length; i++)
-        this.members.get(b.ids[i]!)!.matrix.toArray(arr, i * 16);
+      for (let i = 0; i < b.ids.length; i++) {
+        const mem = this.members.get(b.ids[i]!)!;
+        mem.matrix.toArray(arr, i * 16);
+        b.mesh.setColorAt(i, mem.tint);
+      }
+      if (b.mesh.instanceColor) b.mesh.instanceColor.needsUpdate = true;
       b.mesh.count = b.ids.length;
       b.mesh.visible = b.ids.length > 0;
       b.mesh.instanceMatrix.needsUpdate = true;
@@ -126,6 +139,7 @@ export class InstancePool {
     const m = new THREE.InstancedMesh(geo, this.material, cap);
     m.count = 0;
     m.matrixAutoUpdate = false;
+    m.castShadow = true;
     return m;
   }
 

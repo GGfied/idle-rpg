@@ -110,3 +110,6 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 07:53 graphics R1b: clothing layers, fist hands, AO, head volume, weapon grip done; turnaround v2 rendered; tests+build green — next: main wires bandit extras
 - 07:55 graphics R4 3D creatures: 10 distinct textured models (render/three/creature*3d.ts) lint+test+build green, lineup /tmp/shots/creatures3d.png — next: integrator/qa browser check, split >300-line creature files
 - 07:56 core version: bump 0.2.5 -> 0.2.6 (package.json, package-lock.json) in repo and /tmp/ckpt4 — next: none
+- 08:06 integrator combat chat: start/dealt/received lines kind 'combat' + tests, mutant red — next: report
+- 08:09 graphics R5 lighting: sun shadows (1024/512/off auto), ACES+sRGB, natural palette, sky dome, tests green, mutant red — next: main wires opts.shadows from settings if wanted
+- 08:10 graphics R2: realistic rig AnimationClips (humanAnim3d/Gait/Acts/AnimPlayer3d) + mixer in anim3d; tests green, mutant red — next: integrator flips figureStyle + scales walk/run playback, holds 880/520 ms
