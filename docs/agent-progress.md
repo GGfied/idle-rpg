@@ -101,3 +101,5 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 03:41 graphics 3d-combat-anim: attack 0.7/hit 0.4/death 0.8, tests+mutant done — next: integrator holds
 - 03:44 integrator M3: 2D monster views wired (scenes/monsterViews.ts, game/monsterSnaps.ts shared with 3D), 3D holds 780/470 — next: report
 - 03:50 core version-bump: 0.2.3 -> 0.2.4 (package.json, package-lock.json) — next: main session changelog
+- 03:55 vfx M4: hit splats (hitSplat/missSplat), 'attack' marker, setTargetResolver done; vfx tests green, mutant red — next: integrator wires resolver
+- 03:53 animation M5: 2D player 'attack'+'hit' one-shot acts (blade prop tier-tinted, unarmed punch), tests+mutant red, lint/test/build green — next: integrator swaps meleeUntil stand-in

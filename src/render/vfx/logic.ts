@@ -1,8 +1,18 @@
 import { LAYERS, isoProjection } from '@render/index';
-import { BLOCKED_TEXT, EFFECTS, EVENT_VFX, ITEM_TINT, REDUCED_LIFE_SCALE } from './data';
+import {
+  BLOCKED_TEXT,
+  EFFECTS,
+  EVENT_VFX,
+  ITEM_TINT,
+  REDUCED_LIFE_SCALE,
+  SPLAT_EVENTS,
+  SPLAT_STACK_PX,
+} from './data';
 import type {
   BlockedLabel,
+  CombatantRef,
   EffectDef,
+  TargetResolver,
   VfxContext,
   VfxCue,
   VfxEvent,
@@ -30,6 +40,7 @@ export function resolveEffect(
   const reduced = { ...def, lifeMs: def.lifeMs * REDUCED_LIFE_SCALE };
   if (reduced.kind === 'burst') reduced.jitter = 0;
   if (reduced.kind === 'blockedText') reduced.shakePx = 0;
+  if (reduced.kind === 'splat') reduced.riseY = 0; // no motion, number still readable
   return reduced;
 }
 
@@ -361,4 +372,50 @@ export function createKeyedRegistry<T>(cap: number, dispose: (item: T) => void):
     has: (key) => items.has(key),
     size: () => items.size,
   };
+}
+
+export interface SplatPlan {
+  effect: string;
+  text: string;
+  x: number;
+  y: number;
+  depth: number;
+}
+
+/**
+ * Plan the hit splat for a combat event, or undefined (unknown event, off mode, unresolved defender).
+ * `slot` = how many splats are already showing on this spot; each shifts the next one sideways.
+ */
+export function planSplat(
+  event: VfxEvent,
+  resolve: TargetResolver | undefined,
+  mode: VfxMode,
+  slot = 0,
+  table: typeof SPLAT_EVENTS = SPLAT_EVENTS,
+): SplatPlan | undefined {
+  const cfg = Object.hasOwn(table, event.type) ? table[event.type] : undefined;
+  if (!cfg || !resolve) return undefined;
+  const raw = cfg.damageField ? event[cfg.damageField] : 0;
+  const damage = typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0;
+  const effect = damage > 0 ? cfg.hit : cfg.miss;
+  const def = resolveEffect(effect, mode);
+  if (def?.kind !== 'splat') return undefined;
+  const ref = event[cfg.target] as CombatantRef | undefined;
+  if (!ref || typeof ref !== 'object') return undefined;
+  const p = resolve(ref);
+  if (!p) return undefined;
+  return {
+    effect,
+    text: String(damage),
+    x: p.x + splatOffset(slot),
+    y: p.y - (def.lift ?? 0),
+    depth: effectDepth(def.layer, p.x, p.y),
+  };
+}
+
+/** Sideways offset for the nth stacked splat: 0, +d, -d, +2d, -2d ... */
+export function splatOffset(slot: number, stepPx = SPLAT_STACK_PX): number {
+  if (slot <= 0) return 0;
+  const n = Math.ceil(slot / 2);
+  return slot % 2 === 1 ? n * stepPx : -n * stepPx;
 }

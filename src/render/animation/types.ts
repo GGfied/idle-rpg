@@ -1,7 +1,16 @@
 import type { Facing8 } from '@render/index';
 
 export type AnimState =
-  'idle' | 'walk' | 'chop' | 'mine' | 'fishNet' | 'fishRod' | 'lighting' | 'cooking';
+  | 'idle'
+  | 'walk'
+  | 'chop'
+  | 'mine'
+  | 'fishNet'
+  | 'fishRod'
+  | 'lighting'
+  | 'cooking'
+  | 'attack'
+  | 'hit';
 
 /** Plain state the integrator passes each frame. Never game logic. */
 export interface AnimInput {
@@ -25,6 +34,8 @@ export interface SetStateOpts {
   running?: boolean;
   /** Item id of the tool (bronze_axe), used only to tint it. */
   toolItemId?: string;
+  /** Attack state only: no weapon in hand (a punch: the blade is not drawn). Default false. */
+  unarmed?: boolean;
 }
 
 /** Gait of the walk state: 'run' is the same cycle, faster and bigger. */

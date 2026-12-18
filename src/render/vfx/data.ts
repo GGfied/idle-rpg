@@ -581,10 +581,30 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
   clickMarker: {
     kind: 'marker',
     layer: 'ground',
-    colors: { walk: 0xffee33, interact: 0xff3b30 },
+    colors: { walk: 0xffee33, interact: 0xff3b30, attack: 0xff2020 },
     halfW: ISO.tileWidth / 2,
     halfH: ISO.tileHeight / 2,
     lifeMs: 450,
+  },
+  hitSplat: {
+    kind: 'splat',
+    layer: 'overhead',
+    lift: 30,
+    color: 0xd42a2a,
+    fontPx: 13,
+    radius: 12,
+    riseY: 14,
+    lifeMs: 1000,
+  },
+  missSplat: {
+    kind: 'splat',
+    layer: 'overhead',
+    lift: 30,
+    color: 0x2f6fe0,
+    fontPx: 13,
+    radius: 12,
+    riseY: 14,
+    lifeMs: 1000,
   },
   blockedCross: {
     kind: 'cross',
@@ -630,6 +650,7 @@ export const REDUCED_LIFE_SCALE = 0.6;
  */
 export const LIMITS_DESKTOP: VfxLimits = {
   texts: 20,
+  splats: 16,
   particles: 64,
   fires: 8,
   fireParticles: 14,
@@ -638,6 +659,7 @@ export const LIMITS_DESKTOP: VfxLimits = {
 };
 export const LIMITS_MOBILE: VfxLimits = {
   texts: 12,
+  splats: 8,
   particles: 32,
   fires: 4,
   fireParticles: 6,
@@ -648,3 +670,15 @@ export const LIMITS_MOBILE: VfxLimits = {
 /** Drops spawned within this window stack upward instead of overlapping. */
 export const XP_STACK_WINDOW_MS = 700;
 export const XP_STACK_LINE_PX = 16;
+
+/** Combat events -> splat effect + the field holding the defender. `damage` > 0 picks hitSplat, else missSplat. */
+export const SPLAT_EVENTS: Readonly<
+  Record<string, { hit: string; miss: string; target: string; damageField?: string }>
+> = {
+  hitLanded: { hit: 'hitSplat', miss: 'missSplat', target: 'defender', damageField: 'damage' },
+  missed: { hit: 'missSplat', miss: 'missSplat', target: 'defender' },
+};
+
+/** Rapid splats on one spot fan out sideways by this many px per stacked splat. */
+export const SPLAT_STACK_PX = 14;
+export const SPLAT_STACK_WINDOW_MS = 400;

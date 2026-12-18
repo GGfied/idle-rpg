@@ -8,17 +8,12 @@ Full history: docs/archive/agent-memory-animation-2026-10-09.md
 - Never mutate live files (Vite hot-reloads the user's game): use a scratch rsync copy (`--delete` before each mutant run, fresh cp per mutant); `npx tsc --noEmit` after every save.
 - Tests must go red: hardcode limits (not read from ACT_ARMS etc.); feed wild keys via ACT_KEYS (swap + restore in finally).
 - Read the e2e's metric and model it in a temp vitest first (`--reporter=verbose --silent=false`; delete after). Never `vitest --root /` (hangs).
-- Pose crops: `scene.animate = noop`, drive `animator.setState/update(t0 + phase*period)`; clip via camera.worldView. Phone crops are unusable (camera inset).
-- Redirect e2e output to a scratch file and grep it; don't re-run.
-- macOS: no `timeout`; use `perl -pi` (never `sed -i -E`); no backticks in `perl -e "..."`.
-- Build failing from others' edits: `tsc | grep animation`. Grep wiring (app/scenes/worldEffects.ts) before claiming regressions.
 
 ## Imports and architecture
 - Import graphics only via `@render/index` (ESLint bans `../x` in render/animation). (PlayerView.body, facingScaleX, ART_SCALE). Rig at container index 1.
 - No geometry at module load in logic.ts (hud tests partially mock @render/index): build lazily (defaultGeom()).
 - State machine = priority table in data.ts + nextAnimState; new skills add GATHER_STATE_BY_TOOL entry + state def, no branches. Adding one may break app/scenes/animInput.test.ts: tell integrator.
 - MotionMode 'on'|'reduced'|'off' is a param (MOTION table); animator never reads matchMedia. 'off' = chopStyle 'static', fallMs/regrowMs 0. Reduced: REDUCED_WALK_SCALE 0.5 + breathScale (idle still); prefs may hold reduced forever.
-- Per-frame code: no allocation; change-gate calls into graphics (setBackView redraws).
 - Sway: shared ticker (treeSway.ts) rotates art child, skips culled. Flame flicker = FlameTarget/FlameLayer (flame.ts).
 
 ## Rig and tools
@@ -38,6 +33,7 @@ Full history: docs/archive/agent-memory-animation-2026-10-09.md
 - Rod: SWING_TIMELINES via swingPhase(); pulse('catch') defers until cast ends, reset by setState; test vs a no-pulse animator.
 
 ## Acts (lighting/cooking) and kneel
+- 2026-12-18 (M5 attack/hit): new one-shot acts = ACT_KEYS+ACT_PLAN+ACT_ARMS entries + GATHER_STATE_BY_TOOL (toolKind attack/hit) + ANIM_STATES row; prop tint via ACT_PLAN.rects(tint)+bladeTint(itemId); empty prop name = no graphic. Pose harness: setState(same state) does NOT restart: call setState idle between phases; monkeypatch scene().animator.setState/update to noop and call saved real ones; crop needs 90px above feet (blade overhead). Path through shoulder trips swingReach min-reach: add an arc key. Child count of front forearm now 9.
 - act.ts + ACT_KEYS/ACT_PLAN: one prop hand + second hand via solveGrip/legDip; Pose.armsSolved flags solved arms (axeVisible = tool shown). One-shot acts end on idle pose and clamp phase; hang targets gy 16.
 - ACT_ARMS per state: frontSide -1 (mirror IK), back upper clamped in WORLD terms (backUpperWorld, lean +- w). Shoulder y includes `sink = 2*hip*(1-cos)` at lean (test: shoulder pivot == rotated body point).
 - Kneel = hips drop ~5.6 + lean 30-34 + hands gx 9.5 gy 9.

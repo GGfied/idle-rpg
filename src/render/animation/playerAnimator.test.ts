@@ -1,7 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createPlayerAnimator } from './playerAnimator';
-import { computePose, makePose, projectSwing, swingAxis, swingLength } from './logic';
-import { GAITS, axeRects } from './data';
+import {
+  nextAnimState,
+  computePose,
+  makePose,
+  projectSwing,
+  swingAxis,
+  swingLength,
+} from './logic';
+import { ATTACK_ANIM_MS, GAITS, axeRects } from './data';
+import { handFromAngles } from './chop';
+import { rigGeom } from './logic';
 const HANDLE_H = axeRects(0)[0]!.h;
 import { PLAYER_LOOK, figureArmPivots } from '@render/index';
 import type { Facing8 } from '@render/index';
@@ -175,7 +184,7 @@ describe('player animator arm chain', () => {
     for (const n of ['armBackUpper', 'armBackFore', 'armFrontUpper', 'armFrontFore'])
       expect(find(nodes, n)).toBeDefined();
     expect(find(nodes, 'armFrontUpper').add).toHaveBeenCalledWith(find(nodes, 'armFrontFore'));
-    expect(find(nodes, 'armFrontFore').add).toHaveBeenCalledTimes(8); // arm art + axe, pick, net, rod, rodLine, tinderbox, food
+    expect(find(nodes, 'armFrontFore').add).toHaveBeenCalledTimes(9); // arm art + axe, pick, net, rod, rodLine, tinderbox, food
   });
   it('walking: shoulder = upper swing, elbow = forearm relative to it, arm opposite the thigh', () => {
     const { a, nodes } = setup();
@@ -461,7 +470,7 @@ describe('player animator acts (lighting, cooking)', () => {
       expect(parents).toHaveLength(1);
       expect(parents[0]!.args).toBeDefined();
       // the parent is the front forearm: the one that also holds the arm art and every other hand prop
-      expect(parents[0]!.add.mock.calls.length).toBe(8);
+      expect(parents[0]!.add.mock.calls.length).toBe(9);
       // and it holds the food at its rotated, solved angle (finite) every facing
       expect(Number.isFinite(food.setRotation.mock.calls.at(-1)![0])).toBe(true);
     },
@@ -519,5 +528,66 @@ describe('L4: every facing reads differently in a solved pose (cooking)', () => 
   it('a mirror pair has the same arm angles (only the flip differs)', () => {
     expect(frontUpper('sw')).toBeCloseTo(frontUpper('se'), 9);
     expect(frontUpper('nw')).toBeCloseTo(frontUpper('ne'), 9);
+  });
+});
+
+describe('player melee attack and hit states', () => {
+  const FACINGS: Facing8[] = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
+  const AP = 600; // literal: the attack lasts 0.6 s (not read from ATTACK_ANIM_MS)
+  const at = (
+    phase: number,
+    mode: 'on' | 'reduced' | 'off' = 'on',
+    state: 'attack' | 'hit' = 'attack',
+  ) => computePose(state, phase * (state === 'attack' ? AP : 280), makePose(), 1, AP, mode);
+  const blade = (nodes: ReturnType<typeof setup>['nodes']) =>
+    nodes.find((n) => n.name === 'blade')!;
+
+  it('maps the attack/hit tool kinds to their states; walking beats them', () => {
+    const base = { moving: false, gathering: true };
+    expect(nextAnimState('idle', { ...base, toolKind: 'attack' })).toBe('attack');
+    expect(nextAnimState('idle', { ...base, toolKind: 'hit' })).toBe('hit');
+    expect(nextAnimState('attack', { ...base, moving: true, toolKind: 'attack' })).toBe('walk');
+    expect(ATTACK_ANIM_MS).toBe(600);
+  });
+  it.each(FACINGS)('attack %s: blade shown, every pose finite, in front forearm', (f) => {
+    const { a, nodes } = setup();
+    a.setState('attack', { facing: f, toolItemId: 'iron_sword' });
+    for (const t of [0, 100, 190, 260, 400, 590]) a.update(t);
+    expect(blade(nodes).visible).toBe(true);
+    expect(Number.isFinite(blade(nodes).setRotation.mock.calls.at(-1)![0])).toBe(true);
+  });
+  it('the wind-up (arm raised, leaning back) precedes the strike (arm forward, leaning in)', () => {
+    const wind = at(0.32);
+    const hit = at(0.44);
+    expect(wind.lean).toBeLessThan(0);
+    expect(hit.lean).toBeGreaterThan(0.15);
+    // front hand: above the shoulder in the wind-up, ahead of it at the strike
+    const h = (p: ReturnType<typeof at>) =>
+      handFromAngles(rigGeom(PLAYER_LOOK), p.armUpperFront, p.armAngle, { x: 0, y: 0 });
+    expect(h(wind).y).toBeLessThan(0);
+    expect(h(hit).x).toBeGreaterThan(h(wind).x + 8);
+    expect(at(0.2).lean).toBeLessThan(0); // still drawing back before the strike key
+  });
+  it('returns to the idle pose at the end of the duration', () => {
+    const end = at(1);
+    const idle = at(0);
+    expect(end.lean).toBeCloseTo(0, 6);
+    expect(end.bodyBobY).toBeCloseTo(0, 6);
+    expect(end.armAngle).toBeCloseTo(idle.armAngle, 6);
+  });
+  it('animations off: the attack is a static pose; reduced is one held strike pose', () => {
+    expect(at(0.1, 'off').armAngle).toBe(at(0.6, 'off').armAngle);
+    expect(at(0.1, 'off').lean).toBe(at(0.4, 'off').lean);
+    expect(at(0.1, 'reduced').armAngle).toBe(at(0.8, 'reduced').armAngle);
+  });
+  it('unarmed hides the blade; the hit flinch leans back and recovers, with no prop of its own', () => {
+    const { a, nodes } = setup();
+    a.setState('attack', { facing: 'e', unarmed: true });
+    a.update(0);
+    a.update(250);
+    expect(blade(nodes).visible).toBe(false);
+    expect(at(0.3, 'on', 'hit').lean).toBeLessThan(-0.15);
+    expect(at(1, 'on', 'hit').lean).toBeCloseTo(0, 6);
+    expect(nodes.filter((n) => n.name === '')).toHaveLength(0);
   });
 });

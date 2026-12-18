@@ -12,6 +12,8 @@ import {
   diamondPoints,
   effectDepth,
   planEvent,
+  planSplat,
+  splatOffset,
   resolveEffect,
   stackOffset,
   stackSlot,
@@ -570,5 +572,71 @@ describe('createEmitBudget (per-fire particle cap)', () => {
   it('mobile caps are smaller than desktop by data', () => {
     expect(LIMITS_MOBILE.fireParticles).toBeLessThan(LIMITS_DESKTOP.fireParticles);
     expect(LIMITS_MOBILE.fires).toBeLessThan(LIMITS_DESKTOP.fires);
+  });
+});
+
+describe('planSplat', () => {
+  const resolve = (ref: { kind: string; id?: string }) =>
+    ref.kind === 'monster' && ref.id === 'm1' ? { x: 50, y: 80 } : null;
+  const lift = EFFECTS.hitSplat?.lift ?? 0;
+  const hit = {
+    type: 'hitLanded',
+    attacker: { kind: 'player' },
+    defender: { kind: 'monster', id: 'm1' },
+    damage: 7,
+  };
+  it('hitLanded with damage -> red splat with the number at the defender', () => {
+    expect(planSplat(hit, resolve, 'on')).toMatchObject({
+      effect: 'hitSplat',
+      text: '7',
+      x: 50,
+      y: 80 - lift,
+    });
+    expect(EFFECTS.hitSplat).toMatchObject({ color: 0xd42a2a });
+  });
+  it('0 damage and missed -> blue 0 splat', () => {
+    expect(planSplat({ ...hit, damage: 0 }, resolve, 'on')).toMatchObject({
+      effect: 'missSplat',
+      text: '0',
+    });
+    expect(planSplat({ ...hit, type: 'missed' }, resolve, 'on')).toMatchObject({
+      effect: 'missSplat',
+      text: '0',
+    });
+  });
+  it('plays nothing when off, unresolved, or without a resolver', () => {
+    expect(planSplat(hit, resolve, 'off')).toBeUndefined();
+    expect(planSplat({ ...hit, defender: { kind: 'monster', id: 'gone' } }, resolve, 'on')).toBe(
+      undefined,
+    );
+    expect(planSplat(hit, undefined, 'on')).toBeUndefined();
+    expect(planSplat({ type: 'xpGained' }, resolve, 'on')).toBeUndefined();
+  });
+  it('reduced mode keeps the number but removes the rise', () => {
+    expect(planSplat(hit, resolve, 'reduced')).toBeDefined();
+    const def = resolveEffect('hitSplat', 'reduced');
+    expect(def?.kind === 'splat' && def.riseY).toBe(0);
+  });
+  it('stacked splats fan out sideways; digits are phone-readable', () => {
+    expect([0, 1, 2, 3].map((s) => splatOffset(s, 10))).toEqual([0, 10, -10, 20]);
+    expect(planSplat(hit, resolve, 'on', 1)?.x).toBe(50 + splatOffset(1));
+    const def = EFFECTS.hitSplat;
+    expect(def?.kind === 'splat' && def.fontPx).toBeGreaterThanOrEqual(12);
+  });
+  it('splat pool does not grow past the cap over many hits', () => {
+    let created = 0;
+    const pool = createPool<{ id: number }>({
+      cap: LIMITS_MOBILE.splats,
+      create: () => ({ id: created++ }),
+      reset: () => undefined,
+      dispose: () => undefined,
+    });
+    for (let i = 0; i < 500; i++) if (planSplat(hit, resolve, 'on')) pool.acquire();
+    expect(created).toBe(LIMITS_MOBILE.splats);
+    expect(pool.active().length).toBe(LIMITS_MOBILE.splats);
+  });
+  it('has an attack click marker colour', () => {
+    const def = EFFECTS.clickMarker;
+    expect(def?.kind === 'marker' && def.colors.attack).toBe(0xff2020);
   });
 });

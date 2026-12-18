@@ -47,6 +47,9 @@ export {
   LIGHT_KEYS,
   COOK_KEYS,
   ACT_PLAN,
+  ATTACK_ANIM_MS,
+  HIT_ANIM_MS,
+  bladeTint,
 } from './data';
 export { actPose, actPhase } from './act';
 export { createFlameFlicker, flameSample, glowSample } from './flame';

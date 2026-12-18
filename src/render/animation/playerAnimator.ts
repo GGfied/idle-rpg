@@ -16,11 +16,11 @@ import {
   FACING_REACH,
   CHOP_SWING_PERIOD_MS,
   DEFAULT_TOOL_TINT,
+  bladeTint,
   POSE_BLEND_MS,
   SWING_IMPACT_PHASE,
   SWING_TIMELINES,
   SWING_TOOLS,
-  TOOL_TINTS,
   TWIST_NARROW,
 } from './data';
 import type { ActState, SwingState } from './data';
@@ -133,12 +133,11 @@ export function createPlayerAnimator(
   }
   // One named prop per act (tinderbox, food): in the front forearm, drawn once, shown only in its act's state.
   const ACT_STATES = Object.keys(ACT_PLAN) as ActState[];
-  const props = {} as Record<ActState, Phaser.GameObjects.Graphics>;
+  const props: Partial<Record<ActState, Phaser.GameObjects.Graphics>> = {};
   for (const st of ACT_STATES) {
+    if (!ACT_PLAN[st].prop) continue; // flinch: body only
     const g = scene.add.graphics();
     g.name = ACT_PLAN[st].prop;
-    for (const r of ACT_PLAN[st].rects())
-      g.fillStyle(r.color, r.alpha).fillRect(r.x, r.y, r.w, r.h);
     g.setPosition(0, AXE_GRIP_Y);
     g.setVisible(false);
     armFront.fore.add(g);
@@ -183,6 +182,7 @@ export function createPlayerAnimator(
   let left = false;
   let isBack = false;
   let running = false;
+  let unarmed = false;
   let armsHidden = false;
   let armsOver = false;
   /** Body offset last applied (px) and the carried-over difference from the previous state, easing out (see POSE_BLEND_MS). */
@@ -213,6 +213,13 @@ export function createPlayerAnimator(
         gb.fillStyle(r.color, r.alpha).fillRect(r.x, r.y, r.w, r.h);
       }
       g.setPosition(0, AXE_GRIP_Y); // fist (forearm-local)
+    }
+    for (const st of ACT_STATES) {
+      const g = props[st];
+      if (!g) continue;
+      g.clear();
+      for (const r of ACT_PLAN[st].rects(color))
+        g.fillStyle(r.color, r.alpha).fillRect(r.x, r.y, r.w, r.h);
     }
   }
   drawAxe(DEFAULT_TOOL_TINT);
@@ -282,7 +289,8 @@ export function createPlayerAnimator(
         body.setScale(sx, unit); // the animator owns facing: the view's flip only knows left/right
       }
       if (o?.running !== undefined) running = o.running;
-      if (o?.toolItemId !== undefined) drawAxe(TOOL_TINTS[o.toolItemId] ?? DEFAULT_TOOL_TINT);
+      if (o?.unarmed !== undefined) unarmed = o.unarmed;
+      if (o?.toolItemId !== undefined) drawAxe(bladeTint(o.toolItemId));
       if (next !== state) {
         state = next;
         startedAt = -1; // restart the cycle on the next update
@@ -375,8 +383,10 @@ export function createPlayerAnimator(
         armBack.upper.setVisible(!hide);
       }
       for (const st of ACT_STATES) {
-        props[st].setVisible(st === state);
-        if (st === state) props[st].setRotation(pose.axeAngle + pose.armAngle);
+        const g = props[st];
+        if (!g) continue;
+        g.setVisible(st === state && !(unarmed && st === 'attack'));
+        if (st === state) g.setRotation(pose.axeAngle + pose.armAngle);
       }
       for (const st of SWING_STATES) {
         tools[st].back.setVisible(hide && st === active);

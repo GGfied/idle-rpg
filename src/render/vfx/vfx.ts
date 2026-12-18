@@ -1,6 +1,13 @@
 import Phaser from 'phaser';
 import { LAYERS } from '@render/index';
-import { EVENT_VFX, LIMITS_DESKTOP, SKILL_TAG, XP_STACK_LINE_PX, XP_STACK_WINDOW_MS } from './data';
+import {
+  EVENT_VFX,
+  LIMITS_DESKTOP,
+  SKILL_TAG,
+  SPLAT_STACK_WINDOW_MS,
+  XP_STACK_LINE_PX,
+  XP_STACK_WINDOW_MS,
+} from './data';
 import {
   ballistic,
   blockedLabel,
@@ -13,6 +20,7 @@ import {
   effectDepth,
   lighten,
   planEvent,
+  planSplat,
   resolveEffect,
   resolveXpColor,
   stackOffset,
@@ -25,6 +33,8 @@ import type {
   FireEffect,
   MarkerKind,
   RingEffect,
+  SplatEffect,
+  TargetResolver,
   VfxContext,
   VfxEvent,
   VfxLimits,
@@ -40,6 +50,11 @@ export interface Vfx {
   setMode(mode: VfxMode): void;
   /** false suppresses XP drops only (the notifications setting). */
   setXpDrops(enabled: boolean): void;
+  /**
+   * Tell vfx where a combatant stands (feet, world px; null/undefined = not visible). Needed for
+   * hit splats on `hitLanded` / `missed` events; without it those events draw nothing.
+   */
+  setTargetResolver(resolve: TargetResolver | undefined): void;
   destroy(): void;
 }
 
@@ -107,6 +122,32 @@ export function createVfx(
     reset: kill,
     dispose,
   });
+  type Splat = Phaser.GameObjects.Container & {
+    spawnedAt: number;
+    disc: Shape;
+    label: Phaser.GameObjects.Text;
+  };
+  const splats = createPool<Splat>({
+    cap: limits.splats,
+    create: () => {
+      const disc = scene.add.circle(0, 0, 12, 0xffffff);
+      const label = scene.add
+        .text(0, 0, '', {
+          fontFamily: 'sans-serif',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          stroke: '#000000',
+          strokeThickness: 2,
+          resolution: 2,
+        })
+        .setOrigin(0.5);
+      const c = scene.add.container(0, 0, [disc, label]).setDepth(LAYERS.VFX).setVisible(false);
+      return Object.assign(c, { spawnedAt: -Infinity, disc, label });
+    },
+    reset: kill,
+    dispose,
+  });
+  let resolver: TargetResolver | undefined;
   const markers = createPool<Phaser.GameObjects.Graphics>({
     cap: limits.markers,
     create: () => scene.add.graphics().setDepth(LAYERS.VFX).setVisible(false),
@@ -338,14 +379,43 @@ export function createVfx(
     fade(markers, g, { scale: to, alpha: 0, duration: ms, ease: 'Quad.easeOut' });
   }
 
+  function splat(event: VfxEvent): void {
+    const now = scene.time.now;
+    const slot = stackSlot(
+      splats.active().map((s) => s.spawnedAt),
+      now,
+      SPLAT_STACK_WINDOW_MS,
+    );
+    const plan = planSplat(event, resolver, opts.mode, slot);
+    if (!plan) return;
+    const def = resolveEffect(plan.effect, opts.mode) as SplatEffect;
+    const s = splats.acquire();
+    s.spawnedAt = now;
+    s.disc.setRadius(def.radius).setFillStyle(def.color, 1);
+    s.label.setText(plan.text).setFontSize(def.fontPx);
+    s.setPosition(plan.x, plan.y).setDepth(plan.depth).setAlpha(1).setActive(true).setVisible(true);
+    fade(splats, s, {
+      y: plan.y - def.riseY,
+      alpha: { value: 0, delay: def.lifeMs * 0.6 },
+      duration: def.lifeMs,
+      ease: 'Sine.easeOut',
+    });
+  }
+
   function clickMarker(x: number, y: number, kind: MarkerKind): void {
     const def = resolveEffect('clickMarker', opts.mode);
     if (def?.kind !== 'marker') return;
     const g = markers.acquire();
-    g.clear()
-      .lineStyle(2, def.colors[kind], 1)
-      .strokePoints(diamondPoints(def.halfW, def.halfH), true, true)
-      .setPosition(x, y - (def.lift ?? 0))
+    g.clear().lineStyle(2, def.colors[kind], 1);
+    if (kind === 'attack') {
+      const r = def.halfH; // crosshair: ring + 4 ticks
+      g.strokeCircle(0, 0, r)
+        .lineBetween(-r - 4, 0, -r + 5, 0)
+        .lineBetween(r - 5, 0, r + 4, 0)
+        .lineBetween(0, -r - 4, 0, -r + 5)
+        .lineBetween(0, r - 5, 0, r + 4);
+    } else g.strokePoints(diamondPoints(def.halfW, def.halfH), true, true);
+    g.setPosition(x, y - (def.lift ?? 0))
       .setDepth(effectDepth(def.layer, x, y))
       .setScale(1.3)
       .setAlpha(1)
@@ -401,11 +471,13 @@ export function createVfx(
     particles.releaseAll();
     rings.releaseAll();
     texts.releaseAll();
+    splats.releaseAll();
     markers.releaseAll();
   };
 
   return {
     handleEvent(event, ctx) {
+      splat(event);
       for (const { effect, x, y, feetY, depth, tint, persist, throttle: th } of planEvent(
         event,
         ctx,
@@ -431,6 +503,9 @@ export function createVfx(
       if (next === 'off') clearAll();
       else if (next === 'reduced') fires.stopAll();
     },
+    setTargetResolver(resolve) {
+      resolver = resolve;
+    },
     setXpDrops(enabled) {
       opts.xpDrops = enabled;
       if (!enabled) {
@@ -442,6 +517,7 @@ export function createVfx(
       particles.destroy();
       rings.destroy();
       texts.destroy();
+      splats.destroy();
       markers.destroy();
     },
   };

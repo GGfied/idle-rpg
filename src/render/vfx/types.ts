@@ -121,7 +121,26 @@ export interface MarkerEffect extends EffectBase {
   lifeMs: number;
 }
 
-export type MarkerKind = 'walk' | 'interact';
+/** 'attack' = red crosshair ring for tapping a monster; the others are the iso ground diamond. */
+export type MarkerKind = 'walk' | 'interact' | 'attack';
+
+/** Who a combat event is about (matches the game's `{kind:'player'} | {kind:'monster', id}`). */
+export type CombatantRef = { kind: 'player' } | { kind: 'monster'; id: string };
+
+/** Scene-supplied lookup of a combatant's feet position in world px (null = not on screen). */
+export type TargetResolver = (ref: CombatantRef) => { x: number; y: number } | null | undefined;
+
+/** OSRS-style hit splat: a coloured disc with a number that rises and fades. */
+export interface SplatEffect extends EffectBase {
+  kind: 'splat';
+  /** Disc colour. */
+  color: number;
+  fontPx: number;
+  /** Disc radius in px (phone-readable: digits stay >= 12px). */
+  radius: number;
+  riseY: number;
+  lifeMs: number;
+}
 
 /** Short pop-and-fade cross (reuses the marker pool). */
 export interface CrossEffect extends EffectBase {
@@ -191,6 +210,7 @@ export type EffectDef =
   | MarkerEffect
   | CrossEffect
   | BlockedTextEffect
+  | SplatEffect
   | FireEffect;
 
 /** Minimal event shape the runner reads. */
@@ -208,6 +228,8 @@ export interface VfxContext {
 
 export interface VfxLimits {
   texts: number;
+  /** Hit splats alive at once (the oldest is recycled). */
+  splats: number;
   particles: number;
   /** Fires that smoke at once (the oldest stops when exceeded). */
   fires: number;

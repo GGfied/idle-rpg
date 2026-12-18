@@ -73,6 +73,8 @@ export const GATHER_STATE_BY_TOOL: Readonly<Record<string, AnimState>> = {
   rod: 'fishRod',
   lighting: 'lighting',
   cooking: 'cooking',
+  attack: 'attack',
+  hit: 'hit',
 };
 
 /** Walking beats gathering (moving cancels a session); gathering beats idle. */
@@ -102,6 +104,14 @@ export const ANIM_STATES: Readonly<Record<AnimState, AnimStateDef>> = {
     priority: 1,
     applies: (i: AnimInput) => i.gathering && GATHER_STATE_BY_TOOL[i.toolKind ?? ''] === 'cooking',
   },
+  attack: {
+    priority: 1,
+    applies: (i: AnimInput) => i.gathering && GATHER_STATE_BY_TOOL[i.toolKind ?? ''] === 'attack',
+  },
+  hit: {
+    priority: 1,
+    applies: (i: AnimInput) => i.gathering && GATHER_STATE_BY_TOOL[i.toolKind ?? ''] === 'hit',
+  },
   walk: { priority: 2, applies: (i: AnimInput) => i.moving },
 };
 
@@ -115,6 +125,19 @@ export const TOOL_TINTS: Readonly<Record<string, number>> = {
   steel_pickaxe: 0xb9c2cc,
 };
 export const DEFAULT_TOOL_TINT = 0xb07a3c;
+/** Metal tier colours: a weapon item id 'iron_sword' tints its blade by the part before the first underscore. */
+export const TIER_TINTS: Readonly<Record<string, number>> = {
+  bronze: 0xb07a3c,
+  iron: 0x8a8f96,
+  steel: 0xb9c2cc,
+  mithril: 0x5b7fb8,
+  adamant: 0x4f8a5c,
+  rune: 0x4ac0d8,
+};
+/** Blade colour for an item id: exact tool tint, else its metal tier, else the default. */
+export function bladeTint(itemId: string): number {
+  return TOOL_TINTS[itemId] ?? TIER_TINTS[itemId.split('_')[0] ?? ''] ?? DEFAULT_TOOL_TINT;
+}
 export const AXE_HANDLE_COLOR = 0x6b4a2b;
 /** Forearm-local y of the fist: the axe is gripped here (the LEAD hand, just below the head). */
 export const AXE_GRIP_Y = 9;
@@ -709,15 +732,96 @@ export const COOK_KEYS: Readonly<Record<MotionParams['chopStyle'], readonly ActK
 export const ACT_ARMS: Readonly<Record<ActState, { frontSide: 1 | -1; backUpperWorld: number }>> = {
   lighting: { frontSide: -1, backUpperWorld: 20 },
   cooking: { frontSide: 1, backUpperWorld: 90 },
+  attack: { frontSide: 1, backUpperWorld: 90 },
+  hit: { frontSide: 1, backUpperWorld: 90 },
+};
+
+/** How long the player's melee swing (attack) and flinch (hit) one-shots last. The integrator holds toolKind 'attack' / 'hit' for this long. */
+export const ATTACK_ANIM_MS = 600;
+export const HIT_ANIM_MS = 280;
+
+const ATK_IDLE = { gx: 6, gy: 14, bx: -9, by: 15, theta: -25, twist: 0, kneel: 0 } as const;
+/** Wind-up: blade raised up and back over the shoulder, weight shifted back. */
+const ATK_WIND = {
+  gx: 3,
+  gy: -8,
+  bx: -9,
+  by: 11,
+  theta: 150,
+  twist: 0.3,
+  kneel: 0,
+  lean: -9,
+  dip: 0.6,
+} as const;
+/** Strike: arm thrust forward, blade level, body lunging in. */
+const ATK_HIT = {
+  gx: 17,
+  gy: 5,
+  bx: -8,
+  by: 9,
+  theta: -85,
+  twist: 0.5,
+  kneel: 0,
+  lean: 15,
+  dip: 1.8,
+} as const;
+
+/**
+ * Melee attack, one-shot over ATTACK_ANIM_MS: ready (0), wind-up raise (0..0.32, slow), strike (0.32..0.44, fast, ease in),
+ * follow-through hold (0.5), recover to the idle pose (0.5..1). Impact lands at phase 0.44.
+ */
+export const ATTACK_KEYS: Readonly<Record<MotionParams['chopStyle'], readonly ActKey[]>> = {
+  swing: [
+    { phase: 0, ease: 'inOut', ...ATK_IDLE, lean: 0, dip: 0 },
+    { phase: 0.16, ease: 'inOut', ...ATK_WIND, gx: 12, gy: -2, theta: 60, lean: -4, dip: 0.3 },
+    { phase: 0.32, ease: 'in', ...ATK_WIND },
+    { phase: 0.44, ease: 'inOut', ...ATK_HIT },
+    { phase: 0.56, ease: 'inOut', ...ATK_HIT, theta: -70, lean: 12 },
+    { phase: 0.98, ease: 'inOut', ...ATK_IDLE, lean: 0, dip: 0 },
+    { phase: 1, ease: 'inOut', ...ATK_IDLE, lean: 0, dip: 0 },
+  ],
+  tap: [{ phase: 0, ease: 'step', ...ATK_HIT }],
+  static: [{ phase: 0, ease: 'step', ...ATK_IDLE, lean: 4, dip: 0 }],
+};
+
+const HIT_IDLE = { gx: 6, gy: 16, bx: -6, by: 16, theta: 0, twist: 0, kneel: 0 } as const;
+const HIT_FLINCH = {
+  gx: 3,
+  gy: 12,
+  bx: -3,
+  by: 12,
+  theta: 0,
+  twist: 0.2,
+  kneel: 0,
+  lean: -12,
+  dip: 0.8,
+} as const;
+/** Flinch, one-shot over HIT_ANIM_MS: snap back with the arms drawn in, then recover. */
+export const HIT_KEYS: Readonly<Record<MotionParams['chopStyle'], readonly ActKey[]>> = {
+  swing: [
+    { phase: 0, ease: 'in', ...HIT_IDLE, lean: 0, dip: 0 },
+    { phase: 0.3, ease: 'inOut', ...HIT_FLINCH },
+    { phase: 1, ease: 'inOut', ...HIT_IDLE, lean: 0, dip: 0 },
+  ],
+  tap: [{ phase: 0, ease: 'step', ...HIT_FLINCH }],
+  static: [{ phase: 0, ease: 'step', ...HIT_IDLE, lean: 0, dip: 0 }],
 };
 
 /** Keys per act state. */
-export const ACT_KEYS = { lighting: LIGHT_KEYS, cooking: COOK_KEYS } as const;
+export const ACT_KEYS = {
+  lighting: LIGHT_KEYS,
+  cooking: COOK_KEYS,
+  attack: ATTACK_KEYS,
+  hit: HIT_KEYS,
+} as const;
 export type ActState = keyof typeof ACT_KEYS;
 
 /** Per act state: cycle length, whether it loops (false = plays once and holds its last pose), and the named prop in the hand. */
 export const ACT_PLAN: Readonly<
-  Record<ActState, { periodMs: number; loop: boolean; prop: string; rects: () => AxeRect[] }>
+  Record<
+    ActState,
+    { periodMs: number; loop: boolean; prop: string; rects: (tint: number) => AxeRect[] }
+  >
 > = {
   lighting: {
     periodMs: LIGHT_TICKS * TICK_MS,
@@ -726,7 +830,21 @@ export const ACT_PLAN: Readonly<
     rects: tinderboxRects,
   },
   cooking: { periodMs: TICKS_PER_COOK * TICK_MS, loop: true, prop: 'food', rects: foodRects },
+  attack: { periodMs: ATTACK_ANIM_MS, loop: false, prop: 'blade', rects: bladeRects },
+  // No prop (empty name): the flinch only moves the body.
+  hit: { periodMs: HIT_ANIM_MS, loop: false, prop: '', rects: () => [] },
 };
+
+/** A short sword in the fist (origin at the hand, +y along the blade): dark hilt and guard, a metal blade with a darker rim. */
+export function bladeRects(tint: number): AxeRect[] {
+  const rim = (tint >> 1) & 0x7f7f7f;
+  return [
+    { x: -1, y: -2, w: 2, h: 4, color: 0x4a3018, alpha: 1 },
+    { x: -3, y: 2, w: 6, h: 1, color: 0x2a2a30, alpha: 1 },
+    { x: -2, y: 3, w: 4, h: 11, color: rim, alpha: 1 },
+    { x: -1, y: 3, w: 2, h: 10, color: tint, alpha: 1 },
+  ];
+}
 
 /** The tinderbox in the fist (origin at the hand): a dark box, a lighter lid and a steel striker on top. */
 export function tinderboxRects(): AxeRect[] {
