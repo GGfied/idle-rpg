@@ -205,7 +205,13 @@ describe('quests through the real tick', { timeout: 60_000 }, () => {
 
   it('the store exposes the journal and queues the completion popup', () => {
     const store = createAppStore(newGame(CONTENT));
-    expect(store.getState().questJournal.entries).toHaveLength(3);
+    expect(store.getState().questJournal.entries.map((e) => e.id)).toEqual(
+      expect.arrayContaining([
+        'quills_for_the_clerk',
+        'rats_in_the_strongroom',
+        'a_blade_for_brannoc',
+      ]),
+    );
     const before = store.getState().questJournal;
     store.getState().say('hello');
     expect(store.getState().questJournal).toBe(before);

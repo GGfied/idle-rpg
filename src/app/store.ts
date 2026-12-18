@@ -35,6 +35,7 @@ import {
 import type { UseTarget } from '@app/game/actions';
 import { interactSpot } from '@app/game/fishing';
 import { attackMonster, buryItem, examineMonster } from '@app/game/combatActions';
+import { feedProgress } from '@app/game/progress';
 import { buyItem, closeShop, openShop, sellItem } from '@app/game/shop';
 import { closeSmithingPicker, openSmithingPicker, smith } from '@app/game/smithing';
 import type { SmithingGroup } from '@app/game/smithing';
@@ -44,6 +45,12 @@ import { getNpcDef } from '@features/npc';
 import { advanceTalk, closeTalk } from '@app/game/dialogue';
 import type { GameState } from '@app/game/types';
 import { QUESTS, questJournal } from '@features/story';
+import { ACHIEVEMENT_DEFS, selectTitle } from '@features/achievements';
+import { dismissGoal, pinGoal } from '@features/tutorial';
+import type { Goal } from '@features/tutorial';
+import { achievementsViewOf, goalsOf } from '@app/game/goals';
+import type { AchievementsView } from '@app/game/goals';
+import type { AchievementNotice } from '@app/ui/achievementView';
 import type { DialogueState, QuestJournalEntry, QuestReward } from '@features/story';
 import { questContext } from '@app/game/quests';
 import { setPrayersIntent, togglePrayerIntent } from '@app/game/prayer';
@@ -138,6 +145,21 @@ export interface AppState {
   /** Finished quests waiting for their popup. */
   questCompleteQueue: QuestCompleteNotice[];
   dismissQuestComplete(): void;
+  /** Achievement list + titles; recomputed only when achievements, quests, levels, flags or gear change. */
+  achievementsView: AchievementsView;
+  /** Unlocked achievements waiting for their popup (FIFO). */
+  achievementQueue: AchievementNotice[];
+  dismissAchievement(): void;
+  /** Wear an earned title (null = none); saved with the achievements slice. */
+  selectTitle(title: string | null): void;
+  /** Up to 3 next goals, best first. */
+  goals: Goal[];
+  pinGoal(id: string): void;
+  dismissGoal(id: string): void;
+  /** Point at a goal target: npc id (world ping), 'quests' or a skill id (opens that tab). */
+  focusHint(target: string): void;
+  /** Last hint ping (world tile); the scene shows a marker once per id. */
+  hintPing: { id: number; x: number; y: number } | null;
   // Intents (they call pure game actions; nothing here runs game logic itself).
   setGame(game: GameState): void;
   walkTo(tile: Tile): void;
@@ -241,6 +263,9 @@ export function createAppStore(
     ...joined(s, fn(s.game)),
     menu: null,
   });
+  // Actions that emit progress events (bury, prayer toggles) feed quests and achievements like a tick does.
+  const settle = (before: GameState, after: GameState, out: AppEvent[]): GameState =>
+    feedProgress(before, after, out, content, after.tick);
   const lookOf = (g: GameState): string | null => {
     const inst = g.talk ? content.npcs.get(g.talk.spawnId) : undefined;
     return (inst && getNpcDef(inst.npcId)?.spriteKey) ?? null;
@@ -249,17 +274,31 @@ export function createAppStore(
     entries: questJournal(QUESTS, g.quests, questContext(g, content)),
     questPoints: g.quests.questPoints,
   });
+  const derived = (g: GameState, prev: GameState | null, cur: AppState | null) => {
+    const changed = (k: keyof GameState) => prev === null || g[k] !== prev[k];
+    const journalStale =
+      changed('quests') || changed('inventory') || changed('progression') || changed('flags');
+    const achStale =
+      changed('achievements') ||
+      changed('quests') ||
+      changed('progression') ||
+      changed('flags') ||
+      changed('equipment');
+    const questJournal = journalStale || !cur ? journalOf(g) : cur.questJournal;
+    const achievementsView = achStale || !cur ? achievementsViewOf(g) : cur.achievementsView;
+    const goalsStale = journalStale || achStale || changed('goals') || !cur;
+    return {
+      ...(journalStale ? { questJournal } : {}),
+      ...(achStale ? { achievementsView } : {}),
+      ...(goalsStale ? { goals: goalsOf(g, questJournal.entries, achievementsView) } : {}),
+    };
+  };
   const joined = (s: AppState, next: GameState) => {
     const game = filterNewChat(s.game, next, s.prefs.notifications.gameMessages);
     const sel = s.useSelection;
     const keep = sel !== null && game.inventory.slots[sel.slot]?.itemId === sel.itemId;
-    const journalStale =
-      game.quests !== s.game.quests ||
-      game.inventory !== s.game.inventory ||
-      game.progression !== s.game.progression ||
-      game.flags !== s.game.flags;
     return {
-      ...(journalStale ? { questJournal: journalOf(game) } : {}),
+      ...derived(game, s.game, s),
       game,
       dialogue: game.talk?.dialogue ?? null,
       speakerLook: lookOf(game),
@@ -291,8 +330,29 @@ export function createAppStore(
     useSelection: null,
     recentre: 0,
     questJournal: journalOf(initial),
+    achievementsView: achievementsViewOf(initial),
+    achievementQueue: [],
+    goals: goalsOf(initial, journalOf(initial).entries, achievementsViewOf(initial)),
+    hintPing: null,
     questCompleteQueue: [],
     dismissQuestComplete: () => set((s) => ({ questCompleteQueue: s.questCompleteQueue.slice(1) })),
+    dismissAchievement: () => set((s) => ({ achievementQueue: s.achievementQueue.slice(1) })),
+    selectTitle: (title) =>
+      set((s) => joined(s, { ...s.game, achievements: selectTitle(s.game.achievements, title) })),
+    pinGoal: (id) => set((s) => joined(s, { ...s.game, goals: pinGoal(s.game.goals, id) })),
+    dismissGoal: (id) => set((s) => joined(s, { ...s.game, goals: dismissGoal(s.game.goals, id) })),
+    focusHint: (target) => {
+      const s = get();
+      if (target === 'quests') return set({ tab: 'quests', panelOpen: true, menu: null });
+      if (isSkillId(target)) return set({ tab: 'skills', panelOpen: true, menu: null });
+      const npc = [...content.npcs.values()].find((n) => n.npcId === target);
+      if (!npc) return;
+      const name = getNpcDef(target)?.name ?? 'them';
+      set((c) => ({
+        ...joined(c, addChat(s.game, `Look for ${name} here.`)),
+        hintPing: { id: (c.hintPing?.id ?? 0) + 1, x: npc.x, y: npc.y },
+      }));
+    },
     setGame: (game) => set((s) => joined(s, game)),
     toggleRun: () => set((s) => ({ game: { ...s.game, movement: toggleRun(s.game.movement) } })),
     walkTo: (tile) => set(follow(act((g) => walkTo(g, content, tile)))),
@@ -301,7 +361,7 @@ export function createAppStore(
     examineMonster: (id) => set(act((g) => examineMonster(g, id))),
     buryItem: (itemId) => {
       const out: AppEvent[] = [];
-      set(act((g) => buryItem(g, content, itemId, out)));
+      set(act((g) => settle(g, buryItem(g, content, itemId, out), out)));
       get().noteEvents(out);
     },
     togglePrayer: (id) => {
@@ -311,7 +371,7 @@ export function createAppStore(
         act((g) => {
           const r = togglePrayerIntent(g, id, out);
           res = r.text === undefined ? { ok: r.ok } : { ok: r.ok, text: r.text };
-          return r.state;
+          return settle(g, r.state, out);
         }),
       );
       if (out.length > 0) get().noteEvents(out);
@@ -319,7 +379,7 @@ export function createAppStore(
     },
     setPrayers: (ids) => {
       const out: AppEvent[] = [];
-      set(act((g) => setPrayersIntent(g, ids, out)));
+      set(act((g) => settle(g, setPrayersIntent(g, ids, out), out)));
       if (out.length > 0) get().noteEvents(out);
     },
     equipItem: (itemId) => set(act((g) => equipItem(g, content, itemId))),
@@ -437,6 +497,19 @@ export function createAppStore(
           };
         });
         set((s) => ({ questCompleteQueue: [...s.questCompleteQueue, ...added] }));
+      }
+      const unlocked = events.filter((e) => e.type === 'achievementUnlocked');
+      if (unlocked.length > 0) {
+        const added = unlocked.map((e): AchievementNotice => {
+          const a = e as unknown as { id: string; reward?: AchievementNotice['reward'] };
+          return {
+            id: ++noticeId,
+            achievementId: a.id,
+            name: ACHIEVEMENT_DEFS.find((d) => d.id === a.id)?.name ?? a.id,
+            ...(a.reward ? { reward: a.reward } : {}),
+          };
+        });
+        set((s) => ({ achievementQueue: [...s.achievementQueue, ...added] }));
       }
       if (tracker !== get().tracker || levelUp !== get().levelUp) set({ tracker, levelUp });
     },

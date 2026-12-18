@@ -1,3 +1,4 @@
+- 2026-12-18: New NPC = NpcSpriteKey union + test SPRITE_KEYS + KNOWN_DIALOGUE_IDS + shop id list; `talk(id)` helper in data.ts. Wander behaviour kind not implemented (idle only).
 - 2026-12-18: graphics added `arms_trader` look; NpcSpriteKey + data test SPRITE_KEYS must list every new key.
 # npc agent memory (newest first)
 

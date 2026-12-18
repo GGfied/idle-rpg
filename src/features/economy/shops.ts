@@ -1,9 +1,11 @@
 import { addItem, countItem, removeItem } from '@core/inventory';
 import type { InventoryState } from '@core/inventory';
+import type { RequirementContext } from '@core/contracts';
 import type { ItemRegistry } from '@core/items';
 import { clamp, err, isValidId, ok } from '@core/utils';
 import type { Result } from '@core/utils';
 import { add, spend } from './wallet';
+import { canTrade, stockLocked } from './shopGates';
 import type { CoinsChanged, WalletState } from './types';
 import type {
   BuyError,
@@ -15,6 +17,13 @@ import type {
   ShopsState,
   ShopTable,
 } from './shopTypes';
+
+const NO_REQ: RequirementContext = {
+  skillLevel: () => 0,
+  itemCount: () => 0,
+  questDone: () => false,
+  flag: () => false,
+};
 
 export const SHOPS_SAVE_KEY = 'shops';
 export const DEFAULT_RESTOCK_TICKS = 50;
@@ -70,6 +79,8 @@ export function priceOf(
 export interface ShopCtx {
   readonly shops: ShopTable;
   readonly items: ItemRegistry;
+  /** Requirement view (the app supplies questPoints etc.); missing = nothing met. */
+  readonly req?: RequirementContext;
 }
 
 /** Whether the shop would buy this item from the player. */
@@ -99,6 +110,7 @@ export interface ShopTrade {
   readonly events: (ItemBought | ItemSold | CoinsChanged)[];
 }
 
+const reqOf = (ctx: ShopCtx): RequirementContext => ctx.req ?? NO_REQ;
 const validQty = (n: number): boolean => Number.isSafeInteger(n) && n >= 1;
 
 export function buy(
@@ -115,6 +127,9 @@ export function buy(
   const have = stockOf(shopState, shopId, itemId);
   if (!def.stock.some((s) => s.itemId === itemId) && have === 0) return err('notSold');
   if (!validQty(qty)) return err('invalidQuantity');
+  if (!canTrade(def, reqOf(ctx)).met) return err('locked');
+  const line = def.stock.find((s) => s.itemId === itemId);
+  if (line && stockLocked(line, reqOf(ctx))?.met === false) return err('locked');
   if (have < qty) return err('outOfStock');
   const unit = priceOf(shopState, shopId, itemId, 'buy', ctx) as number;
   const cost = unit * qty;
@@ -143,6 +158,7 @@ export function sell(
   const def = ctx.shops.get(shopId);
   if (!def || !ctx.items.has(itemId) || !buysItem(def, itemId)) return err('notBought');
   if (!validQty(qty)) return err('invalidQuantity');
+  if (!canTrade(def, reqOf(ctx)).met) return err('locked');
   if (countItem(inventory, itemId) < qty) return err('notInInventory');
   const gain = (priceOf(shopState, shopId, itemId, 'sell', ctx) as number) * qty;
   const removed = removeItem(inventory, itemId, qty);

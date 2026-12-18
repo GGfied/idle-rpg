@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import type { TabId } from '@app/store';
 import { useApp, useRuntime } from '@app/ui/context';
 import { AreaBanner } from '@app/ui/components/AreaBanner';
 import { TargetBox } from '@app/ui/components/TargetBox';
@@ -18,18 +17,13 @@ import { SkillsPanel } from '@app/ui/panels/SkillsPanel';
 import { useHud, useSetPref } from '@app/ui/prefs';
 import { useFold } from '@app/ui/hudFold';
 import { QuestCompletePopup, QuestPanel } from '@app/ui/panels/QuestPanel';
+import { AchievementToast } from '@app/ui/panels/AchievementsPanel';
+import { GoalsCard } from '@app/ui/panels/GoalsCard';
 import { PrayerPanel } from '@app/ui/panels/PrayerPanel';
+import { TabButtons, tabTitle } from '@app/ui/components/TabStrip';
 import { selectTab } from '@app/ui/tabSelect';
 import { useHudInset } from '@app/ui/useHudInset';
 import { SettingsButton, SettingsPanel, useSettingsOpen } from '@app/ui/panels/SettingsPanel';
-
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'inventory', label: 'Inventory' },
-  { id: 'equipment', label: 'Equipment' },
-  { id: 'skills', label: 'Skills' },
-  { id: 'quests', label: 'Quests' },
-  { id: 'prayer', label: 'Prayer' },
-];
 
 function Banner() {
   const banner = useApp((s) => s.banner);
@@ -83,6 +77,7 @@ export function Hud() {
       ) : (
         <>
           {hud.chatbox ? <ChatBox /> : null}
+          <GoalsCard />
           {hud.skillTracker ? <SkillTracker /> : null}
           <div className="topright">
             {hud.orbs ? <Orbs /> : null}
@@ -96,6 +91,7 @@ export function Hud() {
       <DialoguePanel />
       <LevelUpPopup />
       <QuestCompletePopup />
+      <AchievementToast />
       <aside
         className="hud"
         data-open={open}
@@ -105,22 +101,15 @@ export function Hud() {
         data-folded={folded}
       >
         <nav className="tabs" role="tablist">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={!settings && tab === t.id}
-              onClick={() => {
-                audio.play('uiClick');
-                const wasFolded = folded;
-                selectTab(() => store.getState(), t.id, wasFolded);
-                if (wasFolded) setFolded(false);
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
+          <TabButtons
+            active={settings ? null : tab}
+            onSelect={(id) => {
+              audio.play('uiClick');
+              const wasFolded = folded;
+              selectTab(() => store.getState(), id, wasFolded);
+              if (wasFolded) setFolded(false);
+            }}
+          />
           <SettingsButton />
           <button
             type="button"
@@ -133,6 +122,7 @@ export function Hud() {
           </button>
         </nav>
         <div className="hud-body">
+          <h2 className="sheet-title">{tabTitle(tab, settings)}</h2>
           {settings ? <SettingsPanel /> : null}
           {!settings && tab === 'inventory' ? <InventoryPanel /> : null}
           {!settings && tab === 'equipment' ? <EquipmentPanel /> : null}

@@ -174,3 +174,29 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 14:38 integrator W1b: quests wired (SAVE_SCHEMA quests slice, store journal/queue, rewards, intents), npc.test fixed, 7 tests + mutant red; lint/test/build green — next: W1a prayer wiring
 - 17:29 persistence v5-fixture: combat/equipment/shops now current shapes + structural test, mutant red — next: integrator re-run
 - 17:35 integrator W1a+W1c: prayer wired (state, systems, combat mods, altar, toggles/events, 2D+3D fx, runtime audio forward) + v5 fixture test; lint/tsc/vitest(250 files)/build green — next: qa
+- 18:07 balance F5 prayer sim: done — next: prayer agent to take drain/level proposals
+- 18:06 prayer F4: rechargeAtAltar emits only when increased, +recharged flag, mutant red — next: integrator uses r.recharged
+- 18:07 story F3a: hideWhenLocked + view index/hidden done, mutants red — next: hud filters hidden, advance(index)
+- 18:08 prayer F4b: OSRS drain 1/60,1/30 set, acc uses EPS floor, tests+mutant red — next: integrator
+- 18:09 hud F3b dialogue: hidden choices filtered, original index advance + keys, tests green, mutant red — next: report
+- 18:11 hud F1 phone icon tabs: done (TabStrip.tsx, CSS), mutant red, 360/390/1280 viewed — next: qa
+- 18:12 balance prayer.test.ts types + vitest.config root fix: tsc clean, 3 files/7 tests pass — next: none
+- 18:13 core B3: questPoints+totalLevel requirements, tests green, mutants red — next: done
+- 18:13 core B3: questPoints+totalLevel requirements, tests green, mutants red — next: done
+- 18:13 tutorial B2 goals tracker: nextGoals + goals save slice, tests green, mutant red — next: integrator wires ctx
+- 18:14 integrator F2 phone 3D black top: canvas OK (buffer/css/GL state/rAF readback fine); cause = .chat-toggle backdrop-filter (ui/styles.css ~1418) compositing artifact in headless phone; no src/app change — next: hud/mobile fix
+- 18:20 achievements B1: module + 5 tests green, mutant red (unlock-once), lint clean — next: integrator wiring
+- 18:15 sound S3: achievementUnlocked chime + mapping + tests, mutant red — next: report
+- 18:15 economy C3: QP-gated shops (arms iron tier 4QP, guild_supplies 8QP, QP_UNLOCKS) — tests green, mutant red — next: integrator passes ctx.req
+- 18:20 story C1: 7 tutorials + 3 story quests + guide/foreman dialogues, 84 tests green, mutant red — next: npc+map (C2), app events
+- 18:16 achievements C4: 51 real defs (4 secret, 7 titles) replace samples, tests+ref test green, mutant red — next: integrator normalizes events
+- 18:17 npc C2a: village_guide/quarry_foreman/guild_clerk defs + tests green, mutant red — next: graphics looks + story dialogues
+- 18:18 map C2b: tutorial NPC spawns (guide 19,16; clerk 15,16; foreman 68,43) + tests green — next: report
+- 18:18 story C1b: camp_leader reward now real (kiteshield, 450 coins), guild_clerk_greeting added, tests green, mutant red — next: integrator wires guild_clerk npc
+- 18:20 economy C3b: veteran stock flag gate + FLAG_UNLOCKS, tests green, mutant red — next: integrator wires flag ctx
+- 18:20 persistence P10: save v7 (achievements, goals, flags) + save-v6 fixture + tests, mutant red — next: integrator adds slices to SAVE_SCHEMA
+- 18:21 graphics C2c NPC looks: village_guide/quarry_foreman/guild_clerk 2D+3D+props done, tests + mutants red — next: integrator/npc wiring
+- 18:22 hud U1: Achievements sub-tab + toast + Goals card done (tests green, mutant red) — next: integrator wires store contract
+- 18:24 hud U2 shop gates: banner + locked rows + disabled buys, tests+mutants red — next: report
+- 18:32 integrator W2a: v7 slices (achievements/goals/flags), quest inputs + altarPrayed, achievements feed+rewards, shop req ctx — code done, tests green (4 foreign reds), mutant red — next: W2b goals ctx + HUD contracts
+- 18:40 integrator W2b: store achievementsView/queue/selectTitle, goals/pin/dismiss/focusHint (+hintPing marker), saveTrigger, 4 test fixes; lint/test/build green, phone shots viewed — next: qa

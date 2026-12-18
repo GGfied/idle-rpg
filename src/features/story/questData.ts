@@ -1,4 +1,6 @@
 import type { QuestDef } from './questTypes';
+import { STORY_QUESTS } from './storyQuests';
+import { TUTORIAL_QUESTS } from './tutorialQuests';
 
 /** Flags set by hand-in dialogues; quest steps wait on them. */
 export const QUILL_HANDED = 'quills_handed_in';
@@ -89,8 +91,22 @@ export const QUESTS: QuestDef[] = [
       questPoints: 2,
     },
   },
+  ...TUTORIAL_QUESTS,
+  ...STORY_QUESTS,
 ];
 
 /** Ids other modules own; checked against their data by an app-level test. */
-export const QUEST_REFERENCED_NPC_IDS: string[] = ['banker', 'banker_f', 'arms_trader'];
-export const QUEST_REFERENCED_MONSTER_IDS: string[] = ['rat'];
+export const QUEST_REFERENCED_NPC_IDS: string[] = [
+  'banker',
+  'banker_f',
+  'arms_trader',
+  'village_guide',
+  'quarry_foreman',
+];
+export const QUEST_REFERENCED_MONSTER_IDS: string[] = [
+  'rat',
+  'chicken',
+  'wolf',
+  'goblin',
+  'giant_spider',
+];

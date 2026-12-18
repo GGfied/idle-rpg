@@ -37,6 +37,8 @@ export interface QuestDef {
   name: string;
   description: string;
   difficulty: QuestDifficulty;
+  /** True for the skill tutorial quests; the goals tracker ranks them first. */
+  tutorial?: boolean;
   questPoints: number;
   /** Locked quests stay visible with the requirement text. */
   requirements: Requirement[];

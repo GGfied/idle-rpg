@@ -29,7 +29,8 @@ export type SoundId =
   | 'prayersDepleted'
   | 'prayerRecharged'
   | 'questStarted'
-  | 'questCompleted';
+  | 'questCompleted'
+  | 'achievementUnlocked';
 
 /** One synthesized layer: an oscillator sweep or a (filtered) noise burst. */
 export interface SoundLayer {

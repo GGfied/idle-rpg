@@ -22,6 +22,7 @@ export const QUEST_DIALOGUES: DialogueDef[] = [
           {
             text: 'Any odd jobs going?',
             next: 'job',
+            hideWhenLocked: true,
             requirement: {
               type: 'questStatus',
               questId: 'quills_for_the_clerk',

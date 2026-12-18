@@ -9,7 +9,23 @@ import type { InputEvent, QuestContext, QuestDef, StepCondition } from './questT
 import type { DialogueContext, DialogueIntent } from './types';
 
 /** Ids owned by other modules that quests and dialogues may mention (checked app-side against real data). */
-const KNOWN_ITEMS = ['feather', 'bronze_sword', 'cooked_chicken', 'bronze_dagger', 'iron_bar'];
+const KNOWN_ITEMS = [
+  'feather',
+  'bronze_sword',
+  'cooked_chicken',
+  'bronze_dagger',
+  'iron_bar',
+  'iron_axe',
+  'iron_pickaxe',
+  'small_fishing_net',
+  'raw_shrimp',
+  'bronze_bar',
+  'bones',
+  'steel_bar',
+  'steel_kiteshield',
+  'wolf_pelt',
+  'goblin_charm',
+];
 
 const openCtx: DialogueContext = { evaluate: () => ({ met: true, text: '' }) };
 
@@ -77,9 +93,9 @@ function satisfy(c: StepCondition): {
 }
 
 describe('quest content', () => {
-  it('has three unique quests with sane shape', () => {
-    expect(QUESTS).toHaveLength(3);
-    expect(new Set(QUESTS.map((q) => q.id)).size).toBe(3);
+  it('has unique quests with sane shape', () => {
+    expect(QUESTS).toHaveLength(13);
+    expect(new Set(QUESTS.map((q) => q.id)).size).toBe(13);
     for (const q of QUESTS) {
       expect(q.steps.length).toBeGreaterThanOrEqual(2);
       expect(q.steps.length).toBeLessThanOrEqual(4);
@@ -195,6 +211,17 @@ describe('quest content', () => {
       const v = currentView(st);
       return v?.choices.find((c) => c.text === text)?.locked;
     };
+    const hidden = (dlg: string, text: string, status: Status): boolean | undefined => {
+      let st = startDialogue(dlg, ctxWith(status));
+      while (!st.done && currentView(st)?.choices.length === 0) st = advance(st).state;
+      return currentView(st)?.choices.find((c) => c.text === text)?.hidden;
+    };
+    /** Original option index of the choice, to advance with. */
+    const indexOf = (dlg: string, text: string, status: Status): number | undefined => {
+      let st = startDialogue(dlg, ctxWith(status));
+      while (!st.done && currentView(st)?.choices.length === 0) st = advance(st).state;
+      return currentView(st)?.choices.find((c) => c.text === text)?.index;
+    };
     const cases: [string, string, string, 'offer' | 'handIn'][] = [
       ['banker_f_greeting', 'Any odd jobs going?', 'offer', 'offer'],
       ['banker_f_greeting', 'Here are your feathers.', 'handIn', 'handIn'],
@@ -208,6 +235,22 @@ describe('quest content', () => {
         kind === 'offer' ? ['inProgress', 'complete'] : ['notStarted', 'complete'];
       expect(locked(dlg, text, open)).toBe(false);
       for (const st of shut) expect(locked(dlg, text, st)).toBe(true);
+      // Offers vanish once started or done; hand-ins stay visible but locked.
+      expect(hidden(dlg, text, open)).toBe(false);
+      for (const st of shut) expect(hidden(dlg, text, st)).toBe(kind === 'offer');
+    });
+
+    it.each(cases)('%s / %s keeps its original index and advances', (dlg, text, _n, kind) => {
+      const open: Status = kind === 'offer' ? 'notStarted' : 'inProgress';
+      const idx = indexOf(dlg, text, open);
+      expect(idx).toBeGreaterThanOrEqual(0);
+      let st = startDialogue(dlg, ctxWith(open));
+      while (!st.done && currentView(st)?.choices.length === 0) st = advance(st).state;
+      const before = st;
+      expect(advance(st, idx).state).not.toBe(before);
+      // Index is the same even when the offer is hidden.
+      const shutStatus: Status = kind === 'offer' ? 'complete' : 'notStarted';
+      expect(indexOf(dlg, text, shutStatus)).toBe(idx);
     });
   });
 });

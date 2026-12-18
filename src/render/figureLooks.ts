@@ -1,7 +1,15 @@
 import type { FigureLook } from './figureArt';
 
 /** NPC figure art keys (the `spriteKey` on NpcDefs). */
-export type NpcSpriteKey = 'banker' | 'banker_f' | 'villager' | 'villager_f' | 'arms_trader';
+export type NpcSpriteKey =
+  | 'banker'
+  | 'banker_f'
+  | 'villager'
+  | 'villager_f'
+  | 'arms_trader'
+  | 'village_guide'
+  | 'quarry_foreman'
+  | 'guild_clerk';
 
 /** Selectable player looks (Settings). Same rigged outfit, different hair and skin: data only. */
 export type PlayerLookId = 'player' | 'player_f';
@@ -101,5 +109,45 @@ export const NPC_LOOKS: Record<NpcSpriteKey, FigureLook> = {
     boots: 0x3a2418,
     belt: 0x5a3a24,
     metal: 0xc9a24a,
+  },
+  // Friendly guide: green tunic, brown satchel strap (belt), grey-flecked hair, warm tan skin.
+  village_guide: {
+    skin: 0xd8a47a,
+    hair: 0x8a7a68,
+    hairStyle: 'short',
+    outfit: 'tunic',
+    top: 0x4a7a3a,
+    trim: 0x7aa860,
+    pants: 0x5a4630,
+    boots: 0x3a2a1c,
+    belt: 0x6a4424,
+    metal: 0xc9a24a,
+  },
+  // Quarry foreman: dusty ochre work shirt, yellow hard cap (a helm piece), heavy boots, stubble.
+  quarry_foreman: {
+    skin: 0xc8946c,
+    hair: 0x4a3a2c,
+    hairStyle: 'short',
+    outfit: 'tunic',
+    top: 0x9a8a6a,
+    trim: 0xb8a888,
+    pants: 0x5a5448,
+    boots: 0x2e2822,
+    belt: 0x3a2818,
+    beard: 0x4a3a2c,
+    gear: { head: { piece: 'helm', color: 0xf2c21a } },
+  },
+  // Guild clerk: neat navy long coat with brass buttons and a cravat.
+  guild_clerk: {
+    skin: 0xe6bc96,
+    hair: 0x3a2a22,
+    hairStyle: 'short',
+    outfit: 'coat',
+    top: 0x1f2f5a,
+    trim: 0x34487a,
+    pants: 0x161a28,
+    boots: 0x14141a,
+    metal: 0xd8aa3a,
+    shirt: 0xf2eee4,
   },
 };

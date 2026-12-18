@@ -86,17 +86,34 @@ describe('tickActivePrayers', () => {
   };
 
   it.each([
-    [['stone_ward'], 20, 29],
-    [['stone_ward'], 19, 30],
+    [['stone_ward'], 60, 29],
+    [['stone_ward'], 59, 30],
+    [['quick_mend'], 30, 29],
+    [['keepsake'], 29, 30],
     [['iron_ward'], 10, 29],
-    [['stone_ward', 'oak_arm'], 10, 29],
+    [['stone_ward', 'oak_arm'], 30, 29],
     [[], 100, 30],
   ])('%j over %s ticks -> %s points', (ids, ticks, expected) => {
     expect(run(ids, ticks, 30).points.current).toBe(expected);
   });
 
   it('emits prayerChanged only on whole-point changes', () => {
-    expect(run(['stone_ward'], 40, 30).events).toEqual(['prayerChanged', 'prayerChanged']);
+    expect(run(['stone_ward'], 120, 30).events).toEqual(['prayerChanged', 'prayerChanged']);
+  });
+
+  it('a level-10 player keeps stone_ward on for 600 ticks (360 s)', () => {
+    let points = pts(10);
+    let prayers = on(['stone_ward'], 10);
+    for (let i = 1; i <= 599; i++) {
+      const r = tickActivePrayers(points, prayers, makeCtx(i), 10);
+      points = r.state.points;
+      prayers = r.state.prayers;
+    }
+    expect(prayers.active).toEqual(['stone_ward']);
+    expect(points.current).toBe(1);
+    const last = tickActivePrayers(points, prayers, makeCtx(600), 10);
+    expect(last.state.points.current).toBe(0);
+    expect(last.events.map((e) => e.type)).toContain('prayersDepleted');
   });
 
   it('switches everything off at 0 with prayersDepleted', () => {
@@ -112,6 +129,14 @@ describe('rechargeAtAltar', () => {
     const r = rechargeAtAltar(pts(2), 12);
     expect(r.state.current).toBe(12);
     expect(r.events.map((e) => e.type)).toContain('prayerRecharged');
+    expect(r.recharged).toBe(true);
+  });
+
+  it('does nothing when already full', () => {
+    const r = rechargeAtAltar(pts(12), 12);
+    expect(r.state.current).toBe(12);
+    expect(r.events).toEqual([]);
+    expect(r.recharged).toBe(false);
   });
 });
 

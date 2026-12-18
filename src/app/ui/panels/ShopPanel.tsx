@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { SHOPS, canTrade, stockLocked } from '@features/economy';
 import { CONTENT } from '@app/registry';
 import { shopView } from '@app/game/shop';
 import { requirementContext } from '@app/game/requirements';
@@ -31,9 +32,17 @@ function OpenShop({ shopId }: { shopId: string }) {
     const shop = shopView(g, CONTENT, shopId);
     if (!shop) return null;
     const ctx = requirementContext(g, CONTENT.items);
+    const def = SHOPS.get(shopId);
+    const gate = def ? canTrade(def, ctx) : undefined;
+    const lineLock = (id: string): string | null => {
+      const line = def?.stock.find((l) => l.itemId === id);
+      const r = line ? stockLocked(line, ctx) : undefined;
+      return r && !r.met ? r.text : null;
+    };
     return {
       name: shop.name,
-      stock: stockRows(shop, nameOf, (id) => gearLockText(id, ctx)),
+      gate: gate && !gate.met ? gate.text : null,
+      stock: stockRows(shop, nameOf, (id) => gearLockText(id, ctx), lineLock),
       sellable: sellRows(shop, slots, nameOf),
     };
     // shops/progression/slots/coins drive recomputation; the store read is the same snapshot.
@@ -45,6 +54,7 @@ function OpenShop({ shopId }: { shopId: string }) {
       name={view.name}
       coins={coins}
       stock={view.stock}
+      gate={view.gate}
       sellable={view.sellable}
       onBuy={(e, id) => {
         if (e.type === 'click') return buy(shopId, id, 1);

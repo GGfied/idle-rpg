@@ -158,8 +158,14 @@ describe('choice requirements', () => {
     DIALOGUES.push(gated);
     const s = startDialogue('test_gated', deny);
     expect(currentView(s)?.choices).toEqual([
-      { text: 'Open', locked: true, requirementText: 'Requires Mining 5 (you: 0)' },
-      { text: 'Leave', locked: false },
+      {
+        index: 0,
+        text: 'Open',
+        locked: true,
+        hidden: false,
+        requirementText: 'Requires Mining 5 (you: 0)',
+      },
+      { index: 1, text: 'Leave', locked: false, hidden: false },
     ]);
     const r = advance(s, 0);
     expect(r.state).toBe(s);
@@ -174,7 +180,12 @@ describe('choice requirements', () => {
       evaluate: (r) => (seen.push(r), { met: true, text: '' }),
     };
     const s = startDialogue('test_gated', ctx);
-    expect(currentView(s)?.choices[0]).toEqual({ text: 'Open', locked: false });
+    expect(currentView(s)?.choices[0]).toEqual({
+      index: 0,
+      text: 'Open',
+      locked: false,
+      hidden: false,
+    });
     expect(advance(s, 0).intents).toEqual([{ type: 'giveItem', itemId: 'x' }]);
     expect(seen[0]).toEqual({ type: 'skillLevel', skill: 'mining', level: 5 });
   });
@@ -213,6 +224,8 @@ describe('choice requirements via evaluate()', () => {
     tmp = DIALOGUES[DIALOGUES.length - 1];
     const s = startDialogue('test_gated', evalCtx(5));
     expect(currentView(s)?.choices[0]).toEqual({
+      index: 0,
+      hidden: false,
       text: 'Chop',
       locked: true,
       requirementText: 'Requires Woodcutting 15 (you: 5)',
@@ -224,7 +237,12 @@ describe('choice requirements via evaluate()', () => {
     DIALOGUES.push(woodGate());
     tmp = DIALOGUES[DIALOGUES.length - 1];
     const s = startDialogue('test_gated', evalCtx(15));
-    expect(currentView(s)?.choices[0]).toEqual({ text: 'Chop', locked: false });
+    expect(currentView(s)?.choices[0]).toEqual({
+      index: 0,
+      text: 'Chop',
+      locked: false,
+      hidden: false,
+    });
   });
 
   it('hidden unmet shows ???', () => {

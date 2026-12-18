@@ -172,6 +172,7 @@ describe('EVENT_SOUNDS mapping', () => {
     [{ type: 'prayerRecharged', current: 10 }, ['prayerRecharged']],
     [{ type: 'questStarted', questId: 'q' }, ['questStarted']],
     [{ type: 'questCompleted', questId: 'q', reward: {} }, ['questCompleted']],
+    [{ type: 'achievementUnlocked', id: 'a' }, ['achievementUnlocked']],
     [{ type: 'prayerChanged' }, []],
   ];
   it.each(prayerQuest)('prayer/quest %j -> %j', (event, expected) => {
@@ -191,6 +192,20 @@ describe('EVENT_SOUNDS mapping', () => {
     expect(end).toBeGreaterThan(
       SOUND_DEFS.levelUp.layers.reduce((m, l) => Math.max(m, (l.delay ?? 0) + l.duration), 0),
     );
+  });
+
+  it('achievement chime is ~0.8 s, rate limited, and within the peak budget', () => {
+    const def = SOUND_DEFS.achievementUnlocked;
+    const end = Math.max(...def.layers.map((l) => (l.delay ?? 0) + l.duration));
+    expect(end).toBeGreaterThanOrEqual(0.75);
+    expect(end).toBeLessThanOrEqual(0.9);
+    expect(def.channel).toBe('sfx');
+    expect(def.minGapMs).toBe(800);
+    expect(def.layers.reduce((a, l) => a + l.gain, 0)).toBeLessThanOrEqual(1.2);
+    const { audio, f } = setup();
+    audio.unlock();
+    for (let i = 0; i < 3; i++) audio.handleEvent({ type: 'achievementUnlocked', id: 'a' });
+    expect(f.starts).toHaveLength(def.layers.length);
   });
 
   it('a crowd fight is rate limited per sound', () => {

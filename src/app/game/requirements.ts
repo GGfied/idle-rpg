@@ -2,7 +2,7 @@ import { evaluateRequirement } from '@core/contracts';
 import type { Requirement, RequirementContext, RequirementResult } from '@core/contracts';
 import { countItem } from '@core/inventory';
 import type { ItemRegistry } from '@core/items';
-import { SKILLS, getLevel, isSkillId } from '@core/progression';
+import { SKILLS, getLevel, isSkillId, totalLevel } from '@core/progression';
 import { questDone, questStatus } from '@features/story';
 import type { GameState } from '@app/game/types';
 
@@ -16,6 +16,8 @@ export function requirementContext(game: GameState, items?: ItemRegistry): Requi
     questDone: (id) => questDone(game.quests, id),
     questStatus: (id) => questStatus(game.quests, id),
     flag: (id) => game.flags.includes(id),
+    questPoints: () => game.quests.questPoints,
+    totalLevel: () => totalLevel(game.progression),
     name: (kind, id) => {
       if (kind === 'skill') return SKILLS.find((s) => s.id === id)?.name ?? fallback(id);
       if (kind === 'item') return items?.get(id)?.name ?? fallback(id);

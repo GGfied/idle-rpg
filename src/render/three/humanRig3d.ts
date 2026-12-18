@@ -3,6 +3,7 @@ import { addTools, apronOf, pivot, resolveLook, type FigureLookLike, type Rig } 
 import { buildBodyGeometry, paintBody, type Palette, type Region } from './humanBody3d';
 import { HEAD_BONE_Y, buildHeadGeometry } from './humanHead3d';
 import { createHumanSkeleton, FIGURE_HEIGHT } from './humanSkeleton3d';
+import { addProps, type PropId } from './humanProps3d';
 import { onSharedReset } from './sharedResources3d';
 
 /** World style of figures: 'classic' = the boxy low-poly rig, 'realistic' = skinned smooth body. */
@@ -46,9 +47,14 @@ export interface RigExtras {
   vest?: number;
   scarf?: number;
   bandana?: number;
+  /** Carried / worn props (staff, satchel, hardcap, pickaxe, ledger, spectacles). */
+  props?: PropId[];
 }
 export const RIG_EXTRAS: Record<string, RigExtras> = {
   bandit: { vest: 0x4a3220, scarf: 0x8a2a24, bandana: 0x8a2a24 },
+  village_guide: { props: ['staff', 'satchel'] },
+  quarry_foreman: { props: ['hardcap', 'pickaxe'] },
+  guild_clerk: { props: ['ledger', 'spectacles'] },
 };
 
 const scale = (hex: number, k: number): number => {
@@ -120,6 +126,7 @@ export function buildRealisticRig(
     back: at(bones.chest!, 'attachBack', [0, 0.06, -0.125]),
     chest: at(bones.chest!, 'attachChest', [0, 0.08, 0.12]),
   };
+  if (extras.props) addProps(extras.props, bones, attach);
   const tool = addTools(attach.handR);
   const real: RealRig = { skeleton, bones, attach, body: mesh, palette, worn: {} };
   return {

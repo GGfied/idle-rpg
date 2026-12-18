@@ -5,3 +5,5 @@
 - 2026-10-08: Deserialize pattern: reject non-object/array, own-property check, integer >= 0, then clamp to max (`Object.create` inherited-field test case).
 - 2026-12-17: Features may not import other features, even in tests (eslint). Cross-module id checks go in app/integration.test.ts via `contentRefs(CONTENT.items, {...})`; locally test against a registry built from the ids.
 - 2026-12-17: Skill XP path = emit `{type:'xpGranted', skill, amount, source}`; app `grantXp` applies it. No tick-timer helper in core/utils; I used `BuryState.readyTick` (tick >= readyTick). `noUncheckedIndexedAccess` is on: `Record[id]` needs `?? 0`.
+- 2026-12-18: Altar recharge: no-op result when full (events [], recharged:false); mutant via tar copy to /tmp worked.
+- 2026-12-18: Never round the drain accumulator per tick (1/30 at 1e-6 drifts to 0.99999); keep raw sum and floor(acc+1e-9).

@@ -3,6 +3,8 @@ import type { EquipmentState } from '@core/equipment';
 import type { BankState, InventoryState } from '@core/inventory';
 import type { ProgressionState } from '@core/progression';
 import type { GatheringState } from '@core/skills';
+import type { AchievementsState } from '@features/achievements';
+import type { GoalsState } from '@features/tutorial';
 import type { DialogueState, QuestsState } from '@features/story';
 import type { CombatSession, PlayerHpState } from '@features/combat';
 import type { MonstersState } from '@features/monsters';
@@ -76,7 +78,11 @@ export interface GameState {
   wallet: WalletState;
   /** Quest progress and quest points (saved). */
   quests: QuestsState;
-  /** Story flags set by dialogue (e.g. a hand-in); not saved, quests act on them the moment they are set. */
+  /** Achievement progress, unlocked ids and titles (saved). */
+  achievements: AchievementsState;
+  /** Goals tracker pin and dismissed ids (saved). */
+  goals: GoalsState;
+  /** Story flags set by dialogue, quest rewards and unlocks (saved). */
   flags: readonly string[];
   /** Prayers switched on (not saved: a reload starts with none). */
   activePrayers: ActivePrayersState;
@@ -138,4 +144,7 @@ export type SavedGame = Pick<
   | 'shops'
   | 'wallet'
   | 'quests'
+  | 'achievements'
+  | 'goals'
+  | 'flags'
 >;

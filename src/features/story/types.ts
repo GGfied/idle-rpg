@@ -16,6 +16,8 @@ export interface ChoiceOption {
   next: string;
   /** Locked options stay listed, with the requirement shown. */
   requirement?: Requirement;
+  /** Drop the option from view (not just grey it) while the requirement is unmet. */
+  hideWhenLocked?: true;
 }
 
 export type DialogueNode =
@@ -54,7 +56,11 @@ export interface DialogueState {
 }
 
 export interface DialogueChoiceView {
+  /** Original option index: pass this to advance(), even when other options are hidden. */
+  index: number;
   text: string;
+  /** True when the UI should omit this choice entirely. */
+  hidden: boolean;
   locked: boolean;
   requirementText?: string;
 }

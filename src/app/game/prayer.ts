@@ -71,11 +71,17 @@ export function setPrayersIntent(g: GameState, ids: readonly string[], out: AppE
   return s;
 }
 
+/** Emitted on every Pray-at (even when already full) so quests can count it. */
+export interface AltarPrayedEvent extends GameEvent {
+  type: 'altarPrayed';
+}
+
 /** Pray-at on the altar: refill prayer points to the Prayer level. */
 export function prayAtAltar(g: GameState, out: AppEvent[]): GameState {
-  const max = level(g);
-  if (g.prayer.current >= max) return addChat(g, ALTAR_MESSAGES.alreadyFull);
-  const r = rechargeAtAltar(g.prayer, max);
-  out.push(...r.events);
-  return addChat({ ...g, prayer: r.state }, ALTAR_MESSAGES.recharged);
+  const r = rechargeAtAltar(g.prayer, level(g));
+  out.push(...r.events, { type: 'altarPrayed' } as AltarPrayedEvent as AppEvent);
+  return addChat(
+    r.recharged ? { ...g, prayer: r.state } : g,
+    r.recharged ? ALTAR_MESSAGES.recharged : ALTAR_MESSAGES.alreadyFull,
+  );
 }

@@ -5,6 +5,8 @@ import { useApp } from '@app/ui/context';
 import { QuestJournalView } from '@app/ui/components/QuestJournalView';
 import { QuestCompleteView } from '@app/ui/components/QuestCompleteView';
 import type { QuestCompleteNotice } from '@app/ui/questView';
+import { AchievementsPanel } from '@app/ui/panels/AchievementsPanel';
+import { SubTabs, type QuestSubTab } from '@app/ui/components/SubTabs';
 
 /**
  * TODO(integrator): the store must expose these. Until then the guarded selectors return
@@ -28,14 +30,22 @@ export function QuestPanel() {
   const entries = useApp((s) => slice(s).questJournal?.entries ?? EMPTY);
   const points = useApp((s) => slice(s).questJournal?.questPoints ?? 0);
   const [selected, setSelected] = useState<string | null>(null);
+  const [sub, setSub] = useState<QuestSubTab>('quests');
   return (
-    <QuestJournalView
-      entries={entries}
-      questPoints={points}
-      selectedId={selected}
-      onSelect={setSelected}
-      onBack={() => setSelected(null)}
-    />
+    <>
+      <SubTabs active={sub} onSelect={setSub} />
+      {sub === 'achievements' ? (
+        <AchievementsPanel />
+      ) : (
+        <QuestJournalView
+          entries={entries}
+          questPoints={points}
+          selectedId={selected}
+          onSelect={setSelected}
+          onBack={() => setSelected(null)}
+        />
+      )}
+    </>
   );
 }
 

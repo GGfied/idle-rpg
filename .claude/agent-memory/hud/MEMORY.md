@@ -18,32 +18,29 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 - e2e: open overlays via `window.__idleRpg.store.setState` + tests/e2e/lib.mjs withGame/forEachViewport. store.setTab on the active tab TOGGLES panelOpen (guard s.tab!==x). Phone sheet is folded by default: click [aria-label="Expand panel"]. Harness rect() returns centre x,y.
 - Run build separately from `a && b`; failures outside app/ui: report, don't fix.
 
+- 2026-12-19 Tab strip: always render icon+label spans, CSS swaps by <768px (components/TabStrip.tsx); desktop sidebar (~282px) also clipped, so .tabs wraps >=768px. Check desktop too, not just phone; measure via scrollWidth>clientWidth in CDP.
+
+- 2026-12-19 U1: 8 tab buttons won't fit a phone (5 tabs+gear+fold already 7): put new panels as sub-tabs inside an existing tab (components/SubTabs.tsx). NEVER backdrop-filter on anything over the WebGL canvas (blacks the 3D area on phone); use opaque rgba. Phone overlays anchored to `.chatbox`-style `bottom:100%+var(--chat-strip-h)` must be rendered as siblings of ChatBox. CSS guard test: no Node types, so read styles.css via `await import(/* @vite-ignore */ 'node:'+'fs')`. A CSS comment containing a banned word trips string-based CSS tests.
+
 ## CSS / layout
 - Desktop sizes are :root vars (--hud-w, --mm, --orb, --chat-w/h, --fs) in styles.css; new fixed px -> new var. <768px = phone.
 - Multi-rule CSS change = ONE scripted save (no half state in HMR).
 - Controls over the canvas: pointer-events:auto, z-index, >=44px, onPointerDown stopPropagation. Scrollable overlays add touch-action:pan-y + overscroll-behavior:contain.
-- Phone Settings: `.hud[data-settings=true] .hud-body{max-height:75dvh}`, reset in landscape block too. Phone-only hide via data attr (`.hud[data-bank]` in <=767px).
 - Transient banners: top band LEFT of the minimap cluster, never mid-screen (player is near centre).
-- Delayed exit animation: use `forwards`, not `both` (both applies `from` during delay and overrides the fade-in).
 - Unlock tree is a SIBLING of .skill-detail; columns repeat(var(--n),minmax(0,1fr)). .slot outside a grid needs explicit width/height.
 
 ## Components / patterns
 - Prayer (2026-12-18): PrayerView (pure) + guarded PrayerPanel slice; orb quick-toggle = pure quickPrayerTap + useRef of last set; orb tests via ?raw of Minimap.tsx (no jsdom); new tab = TabId edit in store.ts (reported). Use useRuntime().store.getState() in handlers (useApp has no getState). Test array indexing needs `!` (noUncheckedIndexedAccess).
 - Quests (2026-12-18): build UI against guarded `slice(s) as QuestSlice` selectors with a TODO naming the expected store fields; pure view helpers in ui/questView.ts, colours as --quest-* CSS vars (tests assert var names). Run prettier --write on new files before lint. Mutants: tar copy to /tmp, not rsync.
-- 3D minimap (2026-12-18): keep throttle/yaw logic in a pure timer-free feed (ui/minimap3dFeed.ts) called from the existing rAF, so unmount = cancelAnimationFrame and it is unit-testable without jsdom; style overlay canvas via a class swap, not inline.
 - Gear/shop (2026-12-18): keep menu entries in pure helpers (equipMenuOptions) so the menu order/locked state is unit-testable; read game state at tap time via runtime.store.getState() instead of subscribing; a new tab needs TabId in store.ts (integrator-owned, I made the 1-line edit and reported it); shop/bank overlays reuse .bank-overlay; test click handlers by expanding function components and calling props.onClick on aria-label (no jsdom).
 - One-tap actions: pure `slotTap(selected,slot,itemId)` in slotDrag.ts (use-mode first, then data-driven itemOptions), panel only dispatches; menu stays for long-press (2026-12-18).
-- Every setting row's description comes from ui/settingDescriptions.ts (exhaustiveness test).
-- Inventory drag: window pointer listeners after 8px + swallowClick; slots touch-action:none.
-- ChatLine has only `important`; new kinds need a `kind` field from integrator.
 
 ## Cross-agent
 - Missing contract field: grep first (often landed). Else optional `as unknown` cast guard, state the contract, remove once it lands. Strict setPref rejects unknown keys.
-- Optional render exports: `import * as ns from "@render/index"` (no bare @render). Missing barrel export -> add one line, report.
 - Re-read files before every edit (parallel writers); on resume check tsc + git diff first. No edit is valid.
-- eslint react-hooks plugin isn't installed: no eslint-disable for it.
 
 ## Tooling
 - Headless CDP: launchChrome from tests/e2e/cdp.mjs, `node --experimental-websocket`; own vite port via tests/e2e/vite.frozen.config.mjs. dist preview: npm run build + python http.server.
 - Theme (2026-12-18): bevel/stone theme is an appended override block at the END of styles.css with :root vars (--stone-*, --bevel-*, --gold); restyle shared classes there, never per panel. Style-contract test = renderToStaticMarkup of Panel/ItemSlot asserts class names. Cloud: E2E_CPU_SHARE=8 E2E_NO_SPLIT=1 SHOTS_DIR=... works; shop needs player proximity (store openShop alone didn't show it).
 - 2026-12-18 New equipment slot: add to SLOT_LAYOUT+SLOT_LABELS; per-slot extras (ammoCount) go as an optional View prop passed from the Panel, not by widening the slots Record.
+- 2026-12-19 U2 shop gates: pure View props (gate, row.locked) + panel computes via canTrade/stockLocked with requirementContext(g, CONTENT.items) (already in ShopPanel; no new store field). Locked taps are no-ops in the View; integrator's shop.ts already posts the locked chat text.

@@ -258,6 +258,12 @@ export const WORLD_NPC_SPAWNS: readonly NpcSpawn[] = [
   },
   // Willowbrook Arms trader: on the grass just north of the village road (y15), east of the bank path.
   { spawnId: 'arms_trader_1', npcId: 'arms_trader', x: 23, y: 14, wanderRadius: 0 },
+  // Tutorial NPCs. Guide: grass beside the south road just below the player spawn (18,15).
+  { spawnId: 'village_guide_1', npcId: 'village_guide', x: 19, y: 16, wanderRadius: 0 },
+  // Guild clerk: grass south of the village road, east of the bank path.
+  { spawnId: 'guild_clerk_1', npcId: 'guild_clerk', x: 15, y: 16, wanderRadius: 0 },
+  // Quarry foreman: open grass at the west edge of Stonefold Quarry, 2 tiles from the Greatmere road.
+  { spawnId: 'quarry_foreman_1', npcId: 'quarry_foreman', x: 68, y: 43, wanderRadius: 0 },
 ];
 
 export const namedLocations: Readonly<Record<string, NamedLocation>> = {

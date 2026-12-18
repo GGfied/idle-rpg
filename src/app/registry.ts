@@ -66,6 +66,20 @@ import {
 } from '@features/monsters';
 import type { MonsterEvent } from '@features/monsters';
 import { QUESTS, createQuests, deserializeQuests, serializeQuests } from '@features/story';
+import {
+  ACHIEVEMENTS_SAVE_KEY,
+  defaultAchievements,
+  deserializeAchievements,
+  serializeAchievements,
+} from '@features/achievements';
+import type { AchievementEvent } from '@features/achievements';
+import {
+  GOALS_SAVE_KEY,
+  defaultGoalsState,
+  deserializeGoals,
+  serializeGoals,
+} from '@features/tutorial';
+import { deserializeFlags, serializeFlags } from '@app/game/flags';
 import type { QuestEvent } from '@features/story';
 import { deserializeMovement, serializeMovement } from '@features/movement';
 import type { PrayerEvent } from '@features/skills/prayer';
@@ -145,6 +159,7 @@ export type AppEvent =
   | ItemCookedEvent
   | SmithingEvent
   | QuestEvent
+  | AchievementEvent
   | PrayerToggleEvent
   | SwingImpactEvent;
 
@@ -256,7 +271,7 @@ export const metaSlice: SaveSlice<MetaState> = {
   },
 };
 
-/** Save schema v6: inventory + progression + movement + meta + bank + hp + prayer + combat + monsters + equipment + shops + wallet + quests
+/** Save schema v7: inventory + progression + movement + meta + bank + hp + prayer + combat + monsters + equipment + shops + wallet + quests + achievements + goals + flags
  * (hp/prayer read progression, so they come after it in key order; bank/hp/prayer/combat/monsters/wallet default when absent). */
 export const SAVE_SCHEMA = createSaveSchema({
   inventory: {
@@ -340,5 +355,36 @@ export const SAVE_SCHEMA = createSaveSchema({
       }
     },
     defaultValue: () => createQuests(),
+  },
+  // Progression slices: tolerant, never fail the load (a bad slice falls back to its default).
+  achievements: {
+    key: ACHIEVEMENTS_SAVE_KEY,
+    serialize: serializeAchievements,
+    deserialize: (d: unknown) => {
+      try {
+        return ok(deserializeAchievements(d));
+      } catch {
+        return ok(defaultAchievements());
+      }
+    },
+    defaultValue: defaultAchievements,
+  },
+  goals: {
+    key: GOALS_SAVE_KEY,
+    serialize: serializeGoals,
+    deserialize: (d: unknown) => {
+      try {
+        return ok(deserializeGoals(d));
+      } catch {
+        return ok(defaultGoalsState());
+      }
+    },
+    defaultValue: defaultGoalsState,
+  },
+  flags: {
+    key: 'flags',
+    serialize: serializeFlags,
+    deserialize: (d: unknown) => ok(deserializeFlags(d)),
+    defaultValue: () => [] as string[],
   },
 });

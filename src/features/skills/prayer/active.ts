@@ -48,7 +48,8 @@ export function togglePrayer(
   return ok({ ...state, active: [...kept, id] });
 }
 
-const round = (n: number): number => Math.round(n * 1e6) / 1e6;
+/** Float slack so sums of exact fractions (1/60 x 60) land on whole points. */
+const EPS = 1e-9;
 
 /**
  * Drain points by the active prayers' rates, carrying the fraction. At 0 points every prayer
@@ -67,8 +68,8 @@ export function tickActivePrayers(
     };
   }
   const rate = state.active.reduce((sum, id) => sum + (getPrayer(id)?.drainPerTick ?? 0), 0);
-  const acc = round(state.drainAcc + rate);
-  const whole = Math.floor(acc);
+  const acc = state.drainAcc + rate;
+  const whole = Math.floor(acc + EPS);
   const next = whole > 0 ? drain(points, whole, max) : points;
   const events: PrayerEvent[] = [];
   if (next.current !== points.current) {
@@ -79,25 +80,25 @@ export function tickActivePrayers(
     return { state: { points: next, prayers: createActivePrayers() }, events };
   }
   return {
-    state: { points: next, prayers: { active: state.active, drainAcc: round(acc - whole) } },
+    state: { points: next, prayers: { active: state.active, drainAcc: Math.max(0, acc - whole) } },
     events,
   };
 }
 
-/** Altar: refill to max (the Prayer level). */
+/** Altar: refill to max (the Prayer level). `recharged` is false when already full (no events). */
 export function rechargeAtAltar(
   points: PrayerPointsState,
   max: number,
-): TickResult<PrayerPointsState, PrayerEvent> {
+): TickResult<PrayerPointsState, PrayerEvent> & { recharged: boolean } {
   const full = createPrayerPoints(max);
+  if (full.current <= points.current) return { state: points, events: [], recharged: false };
   return {
     state: full,
     events: [
       { type: 'prayerRecharged', current: full.current },
-      ...(full.current !== points.current
-        ? [{ type: 'prayerChanged' as const, current: full.current, max: full.current }]
-        : []),
+      { type: 'prayerChanged', current: full.current, max: full.current },
     ],
+    recharged: true,
   };
 }
 

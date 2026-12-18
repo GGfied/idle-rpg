@@ -26,6 +26,9 @@ const LOOKS: { name: string; look: FigureLookLike; gear?: GearSet; extras?: stri
     extras: 'bandit',
   },
   { name: 'banker_f', look: 'banker_f' },
+  { name: 'village_guide', look: 'village_guide', extras: 'village_guide' },
+  { name: 'quarry_foreman', look: 'quarry_foreman', extras: 'quarry_foreman' },
+  { name: 'guild_clerk', look: 'guild_clerk', extras: 'guild_clerk' },
   { name: 'naked', look: 'player', gear: {} },
   {
     name: 'bronze',

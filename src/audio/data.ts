@@ -394,6 +394,18 @@ export const SOUND_DEFS: Record<SoundId, SoundDef> = {
       { kind: 'tone', wave: 'triangle', from: 1047, duration: 0.8, gain: 0.3, delay: 0.52 },
     ],
   },
+  // Achievement: ~0.8 s bright sparkly 3-note ascending chime (C6 E6 G6) with a soft high shimmer tail.
+  achievementUnlocked: {
+    channel: 'sfx',
+    minGapMs: 800,
+    layers: [
+      { kind: 'tone', wave: 'sine', from: 1047, duration: 0.25, gain: 0.3 },
+      { kind: 'tone', wave: 'sine', from: 1319, duration: 0.25, gain: 0.3, delay: 0.12 },
+      { kind: 'tone', wave: 'sine', from: 1568, duration: 0.5, gain: 0.3, delay: 0.24 },
+      { kind: 'tone', wave: 'triangle', from: 2093, duration: 0.3, gain: 0.12, delay: 0.24 },
+      { kind: 'tone', wave: 'sine', from: 3136, to: 3322, duration: 0.3, gain: 0.08, delay: 0.5 },
+    ],
+  },
 };
 
 /**
@@ -451,6 +463,7 @@ export const EVENT_SOUNDS: readonly EventSoundEntry[] = [
   { type: 'prayerRecharged', sounds: ['prayerRecharged'] },
   { type: 'questStarted', sounds: ['questStarted'] },
   { type: 'questCompleted', sounds: ['questCompleted'] },
+  { type: 'achievementUnlocked', sounds: ['achievementUnlocked'] },
   { type: 'gatherStopped', reason: 'inventoryFull', sounds: ['inventoryFull'] },
   { type: 'gatherStopped', reason: 'levelTooLow', sounds: ['error'] },
   { type: 'gatherStopped', reason: 'noTool', sounds: ['error'] },

@@ -25,7 +25,8 @@ export {
   tickShops,
 } from './shops';
 export type { ShopCtx, ShopTrade } from './shops';
-export { SHOPS, SHOP_DEFS } from './shopData';
+export { canTrade, stockLocked } from './shopGates';
+export { FLAG_UNLOCKS, QP_UNLOCKS, SHOPS, SHOP_DEFS } from './shopData';
 export type {
   BuyError,
   ItemBought,

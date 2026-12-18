@@ -9,9 +9,23 @@ import {
 import type { NpcSpriteKey } from './types';
 
 // Ids other modules provide (mirror of story's dialogue ids and the HUD's panel ids).
-const KNOWN_DIALOGUE_IDS = ['banker_greeting', 'banker_f_greeting', 'arms_trader_greeting'];
+const KNOWN_DIALOGUE_IDS = [
+  'banker_greeting',
+  'banker_f_greeting',
+  'arms_trader_greeting',
+  'village_guide_greeting',
+  'quarry_foreman_greeting',
+  'guild_clerk_greeting',
+];
 const KNOWN_PANEL_IDS = ['bankPanel'];
-const SPRITE_KEYS: NpcSpriteKey[] = ['banker', 'banker_f', 'arms_trader'];
+const SPRITE_KEYS: NpcSpriteKey[] = [
+  'banker',
+  'banker_f',
+  'arms_trader',
+  'village_guide',
+  'quarry_foreman',
+  'guild_clerk',
+];
 
 describe('npc definitions', () => {
   it('has unique snake_case ids', () => {
@@ -86,5 +100,27 @@ describe('npc definitions', () => {
       shopId: 'village_arms',
     });
     expect(REFERENCED_DIALOGUE_IDS).toContain('arms_trader_greeting');
+  });
+
+  it.each([
+    ['village_guide', 'village_guide_greeting'],
+    ['quarry_foreman', 'quarry_foreman_greeting'],
+    ['guild_clerk', 'guild_clerk_greeting'],
+  ])('%s has a Talk-to option for %s and look key = id', (id, dialogueId) => {
+    const def = NPC_DEFS.find((d) => d.id === id);
+    expect(def?.spriteKey).toBe(id);
+    expect(def?.options.find((o) => o.id === 'talk_to')?.intent).toEqual({
+      type: 'talk',
+      dialogueId,
+    });
+    expect(REFERENCED_DIALOGUE_IDS).toContain(dialogueId);
+  });
+
+  it('guild_clerk trades with the guild_supplies shop', () => {
+    const def = NPC_DEFS.find((d) => d.id === 'guild_clerk');
+    expect(def?.options.find((o) => o.id === 'trade')?.intent).toEqual({
+      type: 'openShop',
+      shopId: 'guild_supplies',
+    });
   });
 });

@@ -10,6 +10,9 @@ const ENERGY_STEP = 1000;
  */
 export function progressChanged(prev: GameState, next: GameState): boolean {
   if (next.inventory !== prev.inventory || next.progression !== prev.progression) return true;
+  // Quest, achievement, goal and flag changes (a quest or achievement just finished) are saved soon too.
+  if (next.quests !== prev.quests || next.achievements !== prev.achievements) return true;
+  if (next.goals !== prev.goals || next.flags !== prev.flags) return true;
   if (next.hp.current !== prev.hp.current) return true;
   const a = prev.movement;
   const b = next.movement;

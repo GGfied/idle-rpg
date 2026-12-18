@@ -1,14 +1,12 @@
 /** Starts, advances and closes the conversation held in `GameState.talk`. */
 import type { Requirement } from '@core/contracts';
-import { addItem } from '@core/inventory';
 import type { ItemRegistry } from '@core/items';
 import type { AppEvent } from '@app/registry';
 import { advance, getDialogue, startDialogue } from '@features/story';
 import type { DialogueIntent, DialogueState } from '@features/story';
 import type { Content } from '@app/registry';
-import { addChat } from '@app/game/chat';
 import { applyIntent } from '@app/game/intents';
-import { startQuestIntent, syncQuests, takeItemIntent } from '@app/game/quests';
+import { giveItems, startQuestIntent, syncQuests, takeItemIntent } from '@app/game/quests';
 import { evaluate } from '@app/game/requirements';
 import type { GameState } from '@app/game/types';
 
@@ -42,8 +40,8 @@ function applyDialogueIntent(
 ): GameState {
   if (i.type === 'openPanel') return applyIntent(game, i);
   if (i.type === 'giveItem') {
-    const r = addItem(game.inventory, content.items, i.itemId, i.count ?? 1);
-    return r.ok ? { ...game, inventory: r.value } : addChat(game, 'Your inventory is full.');
+    // A full bag drops the item at the player's feet (with a chat line) instead of losing it.
+    return giveItems(game, content, [{ itemId: i.itemId, count: i.count ?? 1 }]);
   }
   if (i.type === 'startQuest') return startQuestIntent(game, content, i.questId, out);
   if (i.type === 'takeItem') {

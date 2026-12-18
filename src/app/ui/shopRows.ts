@@ -10,11 +10,13 @@ export function stockRows(
   shop: ShopData,
   nameOf: (id: string) => string,
   lockOf: (id: string) => string | null,
+  stockLockOf: (id: string) => string | null = () => null,
 ): ShopStockRow[] {
   return shop.items.map((i) => ({
     ...i,
     name: nameOf(i.itemId),
     requirement: lockOf(i.itemId),
+    locked: stockLockOf(i.itemId),
   }));
 }
 

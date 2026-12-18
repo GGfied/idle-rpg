@@ -22,6 +22,15 @@ const items = createItemRegistry([
     { id: 'bronze_bar', name: 'Bronze bar', examine: 'x', value: 10, stackable: true },
     { id: 'steel_bar', name: 'Steel bar', examine: 'x', value: 50, stackable: true },
   ]),
+  ...defineItems(
+    ['iron_axe', 'iron_pickaxe', 'trout', 'cooked_beef'].map((id) => ({
+      id,
+      name: id,
+      examine: 'x',
+      value: 30,
+      stackable: false,
+    })),
+  ),
   ...defineItems([{ id: 'logs', name: 'Logs', examine: 'x', value: 4, stackable: false }]),
 ]);
 const ctx: ShopCtx = { shops: SHOPS, items };

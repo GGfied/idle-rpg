@@ -14,3 +14,4 @@
 - 2026-12-18: Smithing sounds (furnaceWhoosh/smeltFizzle/anvilClang/smithTap) added; peak test caught furnace at 1.4 - size layers sum <= 1.2 up front. Mapping lives in audio/data.ts EVENT_SOUNDS (no app change needed for events).
 - 2026-12-18: Combat sounds: events carry nested attacker.kind/damage, so EventSoundEntry gained additive `when` (dotted path -> value or {min,max}, +4 specificity each). Damage 0 on hitLanded = miss entries. Mutant via tar copy to /tmp (no rsync) works; prettier reflows data.ts so sed by line number, not text. Lint/tsc failures in src/render are another agent's.
 - 2026-12-18: Prayer/quest sounds: toggling emits no engine event, so mapped app-emitted prayerActivated/prayerDeactivated {id}; size questCompleted layers <=1.2 sum up front (passed first time). Mutant remap in /tmp tar copy went red.
+- 2026-12-18: achievementUnlocked chime added (sum 1.0 gain, 0.74 s); mapping+peak test, mutant red in /tmp tar copy.

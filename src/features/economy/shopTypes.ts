@@ -1,9 +1,15 @@
+import type { Requirement } from '@core/contracts';
+
 export interface ShopStockDef {
   readonly itemId: string;
   /** Stock the shop restocks toward. */
   readonly baseQty: number;
   /** Ticks between +1/-1 restock steps for this item (default DEFAULT_RESTOCK_TICKS). */
   readonly restockTicks?: number;
+  /** Listed but not buyable until met (shown with the requirement text). */
+  readonly requires?: Requirement;
+  /** Readable text shown while locked instead of the raw requirement text (e.g. a quest name for a flag). */
+  readonly requiresLabel?: string;
 }
 
 export interface ShopDef {
@@ -18,6 +24,8 @@ export interface ShopDef {
   readonly sellMultiplier: number;
   /** Fraction of item value the player receives when selling (e.g. 0.4). */
   readonly buyBackMultiplier: number;
+  /** Shop-level gate: no buying or selling until met (still listed). */
+  readonly requires?: Requirement;
 }
 
 export type ShopTable = ReadonlyMap<string, ShopDef>;
@@ -31,8 +39,8 @@ export interface ShopsState {
 
 export type PriceSide = 'buy' | 'sell';
 export type BuyError =
-  'outOfStock' | 'insufficientFunds' | 'inventoryFull' | 'notSold' | 'invalidQuantity';
-export type SellError = 'notBought' | 'notInInventory' | 'invalidQuantity';
+  'outOfStock' | 'insufficientFunds' | 'inventoryFull' | 'notSold' | 'invalidQuantity' | 'locked';
+export type SellError = 'notBought' | 'notInInventory' | 'invalidQuantity' | 'locked';
 
 export type ItemBought = {
   readonly type: 'itemBought';

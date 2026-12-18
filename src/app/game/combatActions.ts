@@ -44,8 +44,8 @@ export function buryItem(
   }
   let s: GameState = { ...state, inventory: r.value.inventory, bury: r.value.bury };
   for (const e of r.value.events) {
+    out.push(e as AppEvent);
     if (e.type !== 'xpGranted') continue;
-    out.push(e);
     s = grantXp(s, e.skill, e.amount, out);
   }
   const name = (content.items.get(itemId)?.name ?? itemId).toLowerCase();

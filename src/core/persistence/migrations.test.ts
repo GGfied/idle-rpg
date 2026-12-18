@@ -20,6 +20,7 @@ import fixtureV2 from './fixtures/save-v2.json?raw';
 import fixtureV3 from './fixtures/save-v3.json?raw';
 import fixtureV4 from './fixtures/save-v4.json?raw';
 import fixtureV5 from './fixtures/save-v5.json?raw';
+import fixtureV6 from './fixtures/save-v6.json?raw';
 
 /** Pass-through slice: the shape is each feature's concern; here we check what the codec hands over. */
 const raw = (key: string): SaveSlice<unknown> => ({
@@ -59,9 +60,9 @@ interface V1Data {
 const v1Data = (JSON.parse(fixtureV1) as { data: V1Data }).data;
 
 describe('save v1 -> v2 migration', () => {
-  it('is at version 6 with migrations for 1 to 5', () => {
-    expect(CURRENT_VERSION).toBe(6);
-    expect(Object.keys(migrations)).toEqual(['1', '2', '3', '4', '5']);
+  it('is at version 7 with migrations for 1 to 6', () => {
+    expect(CURRENT_VERSION).toBe(7);
+    expect(Object.keys(migrations)).toEqual(['1', '2', '3', '4', '5', '6']);
   });
 
   it('migrates the v1 fixture: empty bank, everything else intact', () => {
@@ -633,5 +634,88 @@ describe('save v5 -> v6 migration', () => {
   it('v2 fixture chains through to v6 quests default', () => {
     const r = decodeSave(v6Schema, fixtureV2);
     expect(r.ok && (r.value as { quests: unknown }).quests).toEqual(emptyQuests);
+  });
+});
+
+describe('save v6 -> v7 migration', () => {
+  const emptyAch = { byId: {}, titles: [], selectedTitle: null };
+  const emptyGoals = { dismissed: [] };
+  /** Tolerant slices like the app's: garbage -> default, never an error. */
+  const tolerant = (key: string, def: () => unknown, valid: (d: unknown) => boolean) => ({
+    key,
+    serialize: (s: unknown) => s,
+    deserialize: (d: unknown) => ok(valid(d) ? d : def()),
+    defaultValue: def,
+  });
+  const isObj = (d: unknown) => typeof d === 'object' && d !== null && !Array.isArray(d);
+  const v7Schema = createSaveSchema({
+    inventory: raw('inventory'),
+    progression: raw('progression'),
+    movement: raw('movement'),
+    meta: raw('meta'),
+    bank: raw('bank'),
+    hp: raw('hp'),
+    prayer: raw('prayer'),
+    combat: { ...raw('combat'), defaultValue: () => ({ target: null }) },
+    monsters: raw('monsters'),
+    wallet: raw('wallet'),
+    equipment: raw('equipment'),
+    shops: { ...raw('shops'), defaultValue: () => ({ stock: 'default' }) },
+    quests: raw('quests'),
+    achievements: tolerant('achievements', () => ({ ...emptyAch }), isObj),
+    goals: tolerant('goals', () => ({ dismissed: [] }), isObj),
+    flags: tolerant('flags', () => [], Array.isArray),
+  });
+  const v6Data = (JSON.parse(fixtureV6) as { data: Record<string, unknown> }).data;
+  const defaults = { achievements: emptyAch, goals: emptyGoals, flags: [] };
+
+  it('loads the v6 fixture: three defaults, everything else (incl. quests) intact', () => {
+    expect(decodeSave(v7Schema, fixtureV6)).toEqual(ok({ ...v6Data, ...defaults }));
+    expect((v6Data.quests as { questPoints: number }).questPoints).toBe(1);
+  });
+
+  it('keeps existing values (never overwrites)', () => {
+    const extra = {
+      achievements: { byId: { a1: { at: 5 } }, titles: ['Woodsman'], selectedTitle: 'Woodsman' },
+      goals: { dismissed: ['g1'] },
+      flags: ['story_goblins_routed'],
+    };
+    const json = JSON.stringify({ version: 6, savedAt: 1, data: { ...v6Data, ...extra } });
+    expect(decodeSave(v7Schema, json)).toEqual(ok({ ...v6Data, ...extra }));
+  });
+
+  it.each([
+    ['achievements', 'junk'],
+    ['achievements', null],
+    ['goals', 7],
+    ['goals', []],
+    ['flags', 'x'],
+    ['flags', { a: 1 }],
+  ])('garbage %s (%j) falls back to default, other slices intact', (key, bad) => {
+    const good = { achievements: emptyAch, goals: emptyGoals, flags: ['story_a'] };
+    const json = JSON.stringify({
+      version: 7,
+      savedAt: 1,
+      data: { ...v6Data, ...good, [key]: bad },
+    });
+    const r = decodeSave(v7Schema, json);
+    expect(r).toEqual(
+      ok({ ...v6Data, ...good, [key]: key === 'flags' ? [] : defaults[key as 'goals'] }),
+    );
+  });
+
+  it('migration returns a fresh object, known keys only, does not mutate', () => {
+    const input = Object.freeze({ ...v6Data, junk: 1 });
+    const out = migrations[6]!(input);
+    expect(out).not.toBe(input);
+    expect('flags' in input).toBe(false);
+    expect(out.junk).toBeUndefined();
+    expect(out).toMatchObject({ ...v6Data, ...defaults });
+    expect(migrations[6]!(input).flags).not.toBe(out.flags);
+  });
+
+  it('v2 fixture chains through to v7 defaults', () => {
+    const r = decodeSave(v7Schema, fixtureV2);
+    expect(r.ok && r.value).toMatchObject({ ...defaults, quests: { quests: {}, questPoints: 0 } });
   });
 });

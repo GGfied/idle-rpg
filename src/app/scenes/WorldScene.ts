@@ -172,6 +172,7 @@ export class WorldScene extends Phaser.Scene {
   private animState: AnimState = 'idle';
   private offEvents?: () => void;
   private lastRecentre = 0;
+  private lastHintPing = 0;
   private wasGathering = false;
   private facing: Facing8 = 's';
   private prefs!: Preferences;
@@ -496,6 +497,11 @@ export class WorldScene extends Phaser.Scene {
     const sy = this.trail.to.y - this.trail.from.y;
     if (this.trail !== before && (sx !== 0 || sy !== 0)) this.facing = facingFromStep(sx, sy);
     const session = game.gathering.session;
+    if (s.hintPing && s.hintPing.id !== this.lastHintPing) {
+      this.lastHintPing = s.hintPing.id;
+      const at = isoProjection.tileToWorld(s.hintPing.x, s.hintPing.y);
+      this.vfx?.clickMarker(at.x, at.y, 'interact');
+    }
     if (s.recentre !== this.lastRecentre || (session !== null && !this.wasGathering)) {
       this.lastRecentre = s.recentre;
       this.followPlayer();

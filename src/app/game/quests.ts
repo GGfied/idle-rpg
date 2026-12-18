@@ -26,7 +26,7 @@ const questName = (id: string): string => QUESTS.find((q) => q.id === id)?.name 
 const itemName = (content: Content, id: string): string =>
   (content.items.get(id)?.name ?? id).toLowerCase();
 
-function giveItems(
+export function giveItems(
   game: GameState,
   content: Content,
   items: NonNullable<QuestReward['items']>,
@@ -71,7 +71,8 @@ export function applyReward(
     s = { ...s, wallet: r.state };
   }
   if (reward.items) s = giveItems(s, content, reward.items);
-  if (reward.flags?.length) s = { ...s, flags: [...new Set([...s.flags, ...reward.flags])] };
+  const flags = [...(reward.flags ?? []), ...(reward.unlocks ?? [])];
+  if (flags.length) s = { ...s, flags: [...new Set([...s.flags, ...flags])] };
   return s;
 }
 
@@ -147,6 +148,17 @@ export function takeItemIntent(
   return { state: { ...game, inventory: r.value }, ok: true };
 }
 
+/** Raw skill and prayer events quests count as they are (payload fields are matched by `where`). */
+const PASS_THROUGH: ReadonlySet<string> = new Set([
+  'itemGathered',
+  'itemCooked',
+  'barSmelted',
+  'itemSmithed',
+  'bonesBuried',
+  'prayerActivated',
+  'altarPrayed',
+]);
+
 /** Normalise a tick's events into the quest inputs: kills by monster def id, dialogue opening by npc id. */
 export function questInputs(
   before: GameState,
@@ -156,6 +168,10 @@ export function questInputs(
 ): InputEvent[] {
   const inputs: InputEvent[] = [];
   for (const e of events) {
+    if (PASS_THROUGH.has(e.type)) {
+      inputs.push({ ...e });
+      continue;
+    }
     if (e.type !== 'targetDied') continue;
     const id = (e as { target: string }).target;
     const def = (after.monsters.instances[id] ?? before.monsters.instances[id])?.defId;

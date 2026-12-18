@@ -23,10 +23,13 @@ import type { Migrations } from './types';
  * leaves `shops` ABSENT (economy-shaped): app's slice must carry `defaultValue`.
  * v6 adds `quests` ({ quests: {}, questPoints: 0 }). Plain data, so the migration fills it; the
  * app slice must still carry `defaultValue` and a tolerant deserialize (garbage -> default).
+ * v7 adds `achievements` ({ byId: {}, titles: [], selectedTitle: null }), `goals` ({ dismissed: [] })
+ * and `flags` ([] story flags). Plain data, filled by the migration; app slices carry `defaultValue`
+ * and a tolerant deserialize (garbage -> default).
  * Deliberately NOT persisted: gathering node state (trees are all standing on load), an
  * in-progress action, and rng state (the rng reseeds on load).
  */
-export const CURRENT_VERSION = 6;
+export const CURRENT_VERSION = 7;
 
 const V1_KEYS = ['inventory', 'progression', 'movement', 'meta', 'bank'] as const;
 const V2_KEYS = V1_KEYS;
@@ -125,6 +128,25 @@ function migrateV5toV6(data: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
+const V7_KEYS = [...V6_KEYS, 'achievements', 'goals', 'flags'] as const;
+
+/**
+ * v6 -> v7: adds achievements, goals and flags defaults. Fresh object, known keys only, never
+ * spreads the untrusted input, never overwrites an existing value. Defaults are fresh each call.
+ */
+function migrateV6toV7(data: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of V7_KEYS) {
+    if (Object.hasOwn(data, key)) out[key] = data[key];
+  }
+  if (!Object.hasOwn(out, 'achievements')) {
+    out.achievements = { byId: {}, titles: [], selectedTitle: null };
+  }
+  if (!Object.hasOwn(out, 'goals')) out.goals = { dismissed: [] };
+  if (!Object.hasOwn(out, 'flags')) out.flags = [];
+  return out;
+}
+
 /** `migrations[n]` upgrades version n to n + 1. */
 export const migrations: Migrations = {
   1: migrateV1toV2,
@@ -132,6 +154,7 @@ export const migrations: Migrations = {
   3: migrateV3toV4,
   4: migrateV4toV5,
   5: migrateV5toV6,
+  6: migrateV6toV7,
 };
 
 export const MAX_SAVE_BYTES = 1_000_000;

@@ -38,7 +38,7 @@ describe('requirement context from game state', () => {
   it('locked choice shows the real level', () => {
     DIALOGUES.push(gate(skill));
     const g = startTalk(newGame(CONTENT), 's', 'req_gate', undefined, CONTENT.items);
-    expect(choice(g)).toEqual({
+    expect(choice(g)).toMatchObject({
       text: 'Go',
       locked: true,
       requirementText: 'Requires Woodcutting 15 (you: 1)',
@@ -48,7 +48,7 @@ describe('requirement context from game state', () => {
   it('unlocks at level 15', () => {
     DIALOGUES.push(gate(skill));
     const g = startTalk(atLevel(newGame(CONTENT), 15), 's', 'req_gate', undefined, CONTENT.items);
-    expect(choice(g)).toEqual({ text: 'Go', locked: false });
+    expect(choice(g)).toMatchObject({ text: 'Go', locked: false });
   });
 
   it('item requirements use the item display name and the bag count', () => {

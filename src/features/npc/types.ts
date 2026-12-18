@@ -1,7 +1,8 @@
 import type { GameEvent } from '@core/contracts';
 
 /** Sprite keys NPC defs may use (graphics provides the art; keep in step with render's NpcSpriteKey). */
-export type NpcSpriteKey = 'banker' | 'banker_f' | 'arms_trader';
+export type NpcSpriteKey =
+  'banker' | 'banker_f' | 'arms_trader' | 'village_guide' | 'quarry_foreman' | 'guild_clerk';
 
 export type Facing = 'north' | 'south' | 'east' | 'west';
 

@@ -58,6 +58,8 @@ export type Requirement = (
   | { type: 'item'; itemId: string; count?: number }
   | { type: 'quest'; questId: string }
   | { type: 'flag'; flag: string }
+  | { type: 'questPoints'; points: number }
+  | { type: 'totalLevel'; level: number }
   | { type: 'questStatus'; questId: string; status: QuestStatus; label?: string }
 ) & {
   /** Secret: while unmet, the text is "???" (or `hint`) and the current value is withheld. */

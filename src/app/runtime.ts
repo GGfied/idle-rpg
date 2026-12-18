@@ -60,6 +60,7 @@ const ACTION_AUDIO_EVENTS: ReadonlySet<string> = new Set([
   'prayerDeactivated',
   'questStarted',
   'questCompleted',
+  'achievementUnlocked',
 ]);
 
 /** globalThis key holding the disposer of the page's live audio system. */

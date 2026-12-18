@@ -1,3 +1,5 @@
 - 2026-12-17 Wallet module: Result lives in @core/utils (ok/err); slice key 'wallet', default {coins:0}; validate with isSafeInteger.
 - 2026-12-18 Shops: ShopCtx {shops,items} passed last to buy/sell/priceOf; save slice 'shops' = {stock,tick}; mutants via cp -r to /tmp scratch; leather ids are leather_hood/body/chaps/gloves/boots.
 - 2026-12-18 Unstocked buy-back items got +25% (stock 0 vs base 1) on first sale; priceOf now uses factor 1 when not in own stock and held 0. Cross-feature ids (bars) can't be registry-checked here; use synthetic items in tests.
+- 2026-12-18 Gates: ShopDef/ShopStockDef.requires (core Requirement), ShopCtx.req optional (missing = 0 QP, locked); canTrade/stockLocked in shopGates.ts; buy/sell return 'locked'.
+- 2026-12-18 Flag reqs show raw titleCased id; use ShopStockDef.requiresLabel for readable locked text. Arms tests forbid steel/bars in village_arms; add new stock ids to shops.test registry.

@@ -3,7 +3,7 @@ import { currentView, type DialogueState, type DialogueView } from '@features/st
 import { useApp } from '@app/ui/context';
 import { SpeakerAvatar } from '@app/ui/components/SpeakerAvatar';
 import { speakerPortrait } from '@app/ui/dialoguePortrait';
-import { dialogueKeyAction, tapAdvances } from '@app/ui/dialogueKeys';
+import { dialogueKeyAction, tapAdvances, visibleChoices } from '@app/ui/dialogueKeys';
 
 function safeView(state: DialogueState | null): DialogueView | null {
   if (!state) return null;
@@ -34,6 +34,47 @@ function useTyped(text: string, animate: boolean): [number, () => void] {
     return () => window.clearInterval(id);
   }, [text, animate]);
   return [n, () => setN(text.length)];
+}
+
+interface ChoiceItem {
+  text: string;
+  locked: boolean;
+  hidden?: boolean;
+  index?: number;
+  requirementText?: string;
+}
+
+/** Choice list: hidden options are skipped, buttons advance with the original index. */
+export function DialogueChoices({
+  choices,
+  onPick,
+}: {
+  choices: readonly ChoiceItem[];
+  onPick: (index: number) => void;
+}) {
+  return (
+    <ol className="dialogue-choices">
+      {visibleChoices(choices).map(({ choice: c, index }, n) => (
+        <li key={index}>
+          <button
+            type="button"
+            className="dialogue-choice"
+            disabled={c.locked}
+            aria-disabled={c.locked}
+            onClick={() => onPick(index)}
+          >
+            <span className="dialogue-choice-key">{n + 1}</span>
+            <span>
+              {c.text}
+              {c.locked && c.requirementText ? (
+                <small className="dialogue-req">{c.requirementText}</small>
+              ) : null}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 /** Modern NPC dialogue box: say nodes tap/Space/Enter to continue, choice nodes use 1-9. */
@@ -104,27 +145,7 @@ export function DialoguePanel() {
             </div>
           </>
         ) : (
-          <ol className="dialogue-choices">
-            {view.choices.map((c, i) => (
-              <li key={i}>
-                <button
-                  type="button"
-                  className="dialogue-choice"
-                  disabled={c.locked}
-                  aria-disabled={c.locked}
-                  onClick={() => advance(i)}
-                >
-                  <span className="dialogue-choice-key">{i + 1}</span>
-                  <span>
-                    {c.text}
-                    {c.locked && c.requirementText ? (
-                      <small className="dialogue-req">{c.requirementText}</small>
-                    ) : null}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
+          <DialogueChoices choices={view.choices} onPick={advance} />
         )}
       </div>
     </section>

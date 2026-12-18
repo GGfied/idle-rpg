@@ -1,7 +1,17 @@
 /** Shop glue: open/close the panel and trade through the economy feature (all rules live there). */
-import { buy, buysItem, listedItems, priceOf, sell, SHOPS } from '@features/economy';
+import {
+  buy,
+  buysItem,
+  canTrade,
+  listedItems,
+  priceOf,
+  sell,
+  stockLocked,
+  SHOPS,
+} from '@features/economy';
 import type { ShopCtx } from '@features/economy';
 import { addChat, addImportantChat } from '@app/game/chat';
+import { requirementContext } from '@app/game/requirements';
 import type { AppEvent, Content } from '@app/registry';
 import type { GameState } from '@app/game/types';
 
@@ -15,7 +25,23 @@ const SHOP_ERRORS: Record<string, string> = {
   invalidQuantity: 'You cannot trade that amount.',
 };
 
-const ctxOf = (content: Content): ShopCtx => ({ shops: SHOPS, items: content.items });
+const ctxOf = (content: Content, game: GameState): ShopCtx => ({
+  shops: SHOPS,
+  items: content.items,
+  req: requirementContext(game, content.items),
+});
+
+/** Why a locked trade is refused: the shop's or the item's exact requirement text. */
+function lockedText(state: GameState, content: Content, shopId: string, itemId: string): string {
+  const def = SHOPS.get(shopId);
+  if (!def) return 'You cannot do that.';
+  const req = ctxOf(content, state).req!;
+  const shop = canTrade(def, req);
+  if (!shop.met) return shop.text;
+  const line = def.stock.find((l) => l.itemId === itemId);
+  const item = line ? stockLocked(line, req) : undefined;
+  return item && !item.met ? item.text : 'You cannot do that.';
+}
 const nameOf = (content: Content, id: string): string =>
   (content.items.get(id)?.name ?? id).toLowerCase();
 
@@ -41,10 +67,16 @@ function trade(
     shopId,
     itemId,
     qty,
-    ctxOf(content),
+    ctxOf(content, state),
   ] as const;
   const r = side === 'buy' ? buy(...args) : sell(...args);
-  if (!r.ok) return addImportantChat(state, SHOP_ERRORS[r.error] ?? 'You cannot do that.');
+  if (!r.ok)
+    return addImportantChat(
+      state,
+      r.error === 'locked'
+        ? lockedText(state, content, shopId, itemId)
+        : (SHOP_ERRORS[r.error] ?? 'You cannot do that.'),
+    );
   out.push(...r.value.events);
   const verb = side === 'buy' ? 'buy' : 'sell';
   return addChat(
@@ -86,7 +118,7 @@ export interface ShopView {
 export function shopView(game: GameState, content: Content, shopId: string): ShopView | null {
   const def = SHOPS.get(shopId);
   if (!def) return null;
-  const ctx = ctxOf(content);
+  const ctx = ctxOf(content, game);
   return {
     name: def.name,
     items: listedItems(game.shops, def).map((itemId) => ({

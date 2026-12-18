@@ -109,11 +109,17 @@ export function currentView(state: DialogueState): DialogueView | null {
     speaker: 'player',
     speakerName: 'You',
     text: '',
-    choices: n.options.map((o) => {
+    choices: n.options.map((o, index) => {
       const r = o.requirement ? state.ctx.evaluate(o.requirement) : undefined;
       return r && !r.met
-        ? { text: o.text, locked: true, requirementText: r.text }
-        : { text: o.text, locked: false };
+        ? {
+            index,
+            text: o.text,
+            locked: true,
+            hidden: o.hideWhenLocked === true,
+            requirementText: r.text,
+          }
+        : { index, text: o.text, locked: false, hidden: false };
     }),
   };
 }

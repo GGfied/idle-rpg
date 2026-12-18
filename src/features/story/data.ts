@@ -1,4 +1,5 @@
 import type { DialogueDef } from './types';
+import { ARMS_TRAIN_NODES, TUTORIAL_DIALOGUES } from './tutorialDialogues';
 import { ARMS_QUEST_NODES, BANKER_QUEST_NODES, QUEST_DIALOGUES } from './questDialogues';
 
 export const DIALOGUES: DialogueDef[] = [
@@ -23,6 +24,7 @@ export const DIALOGUES: DialogueDef[] = [
           {
             text: 'Any odd jobs going?',
             next: 'rats_job',
+            hideWhenLocked: true,
             requirement: {
               type: 'questStatus',
               questId: 'rats_in_the_strongroom',
@@ -69,6 +71,7 @@ export const DIALOGUES: DialogueDef[] = [
           {
             text: 'Need a hand with any work?',
             next: 'blade_job',
+            hideWhenLocked: true,
             requirement: {
               type: 'questStatus',
               questId: 'a_blade_for_brannoc',
@@ -86,6 +89,7 @@ export const DIALOGUES: DialogueDef[] = [
               label: 'A Blade for Brannoc',
             },
           },
+          { text: 'Can you train me?', next: 'train_menu' },
           { text: 'Goodbye.', next: 'bye' },
         ],
       },
@@ -95,8 +99,38 @@ export const DIALOGUES: DialogueDef[] = [
         next: 'bye',
       },
       ...ARMS_QUEST_NODES,
+      ...ARMS_TRAIN_NODES,
+      bye: { type: 'end' },
+    },
+  },
+  {
+    id: 'guild_clerk_greeting',
+    npcId: 'guild_clerk',
+    npcName: 'Guild Clerk',
+    start: 'hello',
+    nodes: {
+      hello: {
+        type: 'say',
+        speaker: 'npc',
+        text: 'Welcome. The guild serves proven adventurers. Quest points count here.',
+        next: 'menu',
+      },
+      menu: {
+        type: 'choice',
+        options: [
+          { text: 'What do you sell?', next: 'info' },
+          { text: 'Goodbye.', next: 'bye' },
+        ],
+      },
+      info: {
+        type: 'say',
+        speaker: 'npc',
+        text: 'Guild Supplies open at 8 Quest Points. Finish quests, then come back.',
+        next: 'menu',
+      },
       bye: { type: 'end' },
     },
   },
   ...QUEST_DIALOGUES,
+  ...TUTORIAL_DIALOGUES,
 ];

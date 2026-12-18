@@ -45,12 +45,14 @@ describe('prayer wiring through the real step()', { timeout: 30_000 }, () => {
   it('toggle on drains points over ticks; running dry switches everything off', () => {
     const { store, res, events } = toggle(withPrayerXp(newGame(CONTENT), PRAYER_XP, 1), 'oak_arm');
     expect(res.ok).toBe(true);
-    expect(events).toEqual([{ type: 'prayerActivated', id: 'oak_arm' }]);
+    expect(events.filter((e) => e.type === 'prayerActivated')).toEqual([
+      { type: 'prayerActivated', id: 'oak_arm' },
+    ]);
     const g = store.getState().game;
     expect(g.activePrayers.active).toEqual(['oak_arm']);
     const mid = run(g, 5);
     expect(mid.s.activePrayers.active).toEqual(['oak_arm']);
-    const end = run(mid.s, 40, 6);
+    const end = run(mid.s, 80, 6);
     expect(end.s.prayer.current).toBe(0);
     expect(end.s.activePrayers.active).toEqual([]);
     expect(types(end.events)).toContain('prayersDepleted');
@@ -151,7 +153,7 @@ describe('prayer wiring through the real step()', { timeout: 30_000 }, () => {
     const r = step(at, { tick: 1, rng: seededRng(2) });
     expect(r.state.prayer.current).toBe(getLevel(r.state.progression, 'prayer'));
     expect(types(r.events)).toContain('prayerRecharged');
-    expect(r.state.chat.at(-1)?.text).toBe(ALTAR_MESSAGES.recharged);
+    expect(r.state.chat.some((l) => l.text === ALTAR_MESSAGES.recharged)).toBe(true);
     const again = step(
       { ...r.state, pendingFacility: at.pendingFacility },
       { tick: 2, rng: seededRng(2) },

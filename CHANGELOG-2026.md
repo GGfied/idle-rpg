@@ -2,6 +2,35 @@
 
 ## 2026-12-18
 
+### v0.4.0 · 2026-12-19 SGT
+
+**Tutorials, storyline, achievements and goals**
+
+#### Added
+
+- **Tutorial quests** - the Village Guide (next to where you start), the Quarry Foreman and Brannoc teach every skill in
+  seven short quests: Chop Chop, A Fine Catch, Hot Off the Fire, Rock Solid, Hammer and Flame, First Blood and A Quiet
+  Word. Each gives a starter item, XP, coins and a quest point.
+- **Storyline** - Tracks in the Woods, Raiders at the Farm and The Camp Leader unlock one after another.
+- **Achievements** - 51 milestones (a Quests -> Achievements tab) with progress bars, rewards, secret entries, 7 titles
+  to pick from and an unlock popup and sound.
+- **Goals card** - always shows your next goals (quest steps, new quests, near-finished achievements, skill unlocks,
+  quest-point unlocks); pin or dismiss them, tap to be pointed the right way.
+- **Quest-point unlocks** - Willowbrook Arms iron gear at 4 quest points, the Guild Clerk's Guild Supplies at 8, and
+  veteran stock after Raiders at the Farm. Locked stock stays visible with its requirement.
+
+#### Changed
+
+- **Phone tabs** - icons on narrow screens so nothing is cut off.
+- **Quest offers** you have already taken no longer show in conversations.
+- **Prayer drain** - now matches RuneScape (early prayers last 3x longer).
+- **Saves** - version 7 adds achievements, goals and story progress.
+
+#### Fixed
+
+- **Black 3D view** on phones when the bottom panel was open.
+- **Altar sound** no longer plays when your prayer is already full.
+
 ### v0.3.0 · 2026-12-19 SGT
 
 **Prayer and quests**

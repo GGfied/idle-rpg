@@ -12,9 +12,12 @@ import { COMBAT_SESSION_DEFAULT, createPlayerHp } from '@features/combat';
 import { SHOPS, defaultShops, defaultWallet } from '@features/economy';
 import { emptyMonstersState } from '@features/monsters';
 import { createQuests } from '@features/story';
+import { defaultAchievements } from '@features/achievements';
+import { defaultGoalsState } from '@features/tutorial';
 import { createMovementState } from '@features/movement';
 import { createActivePrayers, createBuryState, createPrayerPoints } from '@features/skills/prayer';
 import { STARTING_ITEMS } from '@features/skills/woodcutting';
+import { syncAchievements } from '@app/game/progress';
 import type { Content } from '@app/registry';
 import type { GameState, SavedGame } from '@app/game/types';
 
@@ -46,6 +49,8 @@ function baseGame(content: Content, progression: GameState['progression']): Game
     shops: defaultShops(SHOPS),
     wallet: defaultWallet(),
     quests: createQuests(),
+    achievements: defaultAchievements(),
+    goals: defaultGoalsState(),
     flags: [],
     activePrayers: createActivePrayers(),
     bury: createBuryState(),
@@ -75,5 +80,7 @@ function baseGame(content: Content, progression: GameState['progression']): Game
 
 /** Resume from a save. Everything not saved (path, gather session, node state) starts empty. */
 export function fromSave(saved: SavedGame, content: Content): GameState {
-  return applyStarterKits({ ...newGame(content), ...saved }, content);
+  // Achievements re-check once so state goals met before this build (levels, quests) unlock on load.
+  const game = applyStarterKits({ ...newGame(content), ...saved }, content);
+  return syncAchievements(game, content, [], [], 0);
 }

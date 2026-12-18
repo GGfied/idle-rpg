@@ -145,3 +145,55 @@ describe('ShopView', () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe('ShopView gates', () => {
+  const row = (locked: string | null) => ({
+    itemId: 'iron_sword',
+    name: 'Iron sword',
+    stock: 3,
+    buyPrice: 91,
+    requirement: null,
+    locked,
+  });
+  it('gated shop shows the banner and ignores buy and sell taps', () => {
+    const onBuy = vi.fn();
+    const onSell = vi.fn();
+    const el = (
+      <ShopView
+        {...shop({ onBuy, onSell, stock: [row(null)], gate: 'Requires 8 Quest Points (you: 2)' })}
+      />
+    );
+    const h = strip(el);
+    expect(h).toContain('Requires 8 Quest Points (you: 2)');
+    expect(h).toContain('Iron sword');
+    expect(h).toContain('data-locked');
+    for (const c of clickables(el))
+      if (c.props['aria-label']) (c.props.onClick as (e: unknown) => void)({ type: 'click' });
+    expect(onBuy).not.toHaveBeenCalled();
+    expect(onSell).not.toHaveBeenCalled();
+  });
+  it('locked row shows its text and cannot be bought; unlocked row buys', () => {
+    const onBuy = vi.fn();
+    const locked = (
+      <ShopView {...shop({ onBuy, stock: [row('Requires 4 Quest Points (you: 2)')] })} />
+    );
+    const h = strip(locked);
+    expect(h).toContain('Requires 4 Quest Points (you: 2)');
+    expect(h).toContain('data-locked');
+    (
+      clickables(locked).find((c) => c.props['aria-label'] === 'Iron sword x3')?.props.onClick as (
+        e: unknown,
+      ) => void
+    )({ type: 'click' });
+    expect(onBuy).not.toHaveBeenCalled();
+    const open = <ShopView {...shop({ onBuy, stock: [row(null)] })} />;
+    expect(strip(open)).not.toContain('data-locked');
+    expect(strip(open)).not.toContain('shop-gate');
+    (
+      clickables(open).find((c) => c.props['aria-label'] === 'Iron sword x3')?.props.onClick as (
+        e: unknown,
+      ) => void
+    )({ type: 'click' });
+    expect(onBuy).toHaveBeenCalledTimes(1);
+  });
+});
