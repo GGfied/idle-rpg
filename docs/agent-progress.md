@@ -147,3 +147,5 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 13:17 integrator C5: player death now disengages all monsters + clears target/engaged on respawn (combatSystems disengageAll), test playerDeathReset.test.ts mutant-red — next: qa
 - 13:20 graphics E2 worn gear on 2D figure: done (gearParse/gearLook/figureGear, tests green, lint 0, build ok) — next: integrator wires lookWithGear in WorldScene
 - 13:21 graphics P2b: shared THREE resources disposed on world.dispose via sharedResources3d.ts + test, mutant red — next: none
+- 13:45 graphics E1: shared parseGear in 3D, cape/neck/ring/ammo on realistic rig, helm dome fix — next: integrator sends neck/cape/ring/ammo
+- 13:40 integrator E3: worn gear -> 2D look (syncPlayerLook, identity-gated rebuild) + 3D neck/cape/ring; tests+mutant red, lint/test/build green — next: qa

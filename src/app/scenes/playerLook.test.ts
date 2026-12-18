@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PLAYER_LOOKS } from '@render/index';
-import { applyPlayerLook, lookIdFromPrefs } from '@app/scenes/playerLook';
+import {
+  applyPlayerLook,
+  lookIdFromPrefs,
+  shownLookFor,
+  syncPlayerLook,
+} from '@app/scenes/playerLook';
 
 function targets() {
   return { view: { setLook: vi.fn() }, rebuildAnimator: vi.fn() };
@@ -35,5 +40,43 @@ describe('player look pref -> live view', () => {
     const t = targets();
     expect(applyPlayerLook({ playerLook: 'player' }, 'player_f', t)).toBe('player');
     expect(t.view.setLook).toHaveBeenCalledWith(PLAYER_LOOKS.player);
+  });
+});
+
+describe('worn gear -> live look', () => {
+  const none = {
+    weapon: null,
+    shield: null,
+    head: null,
+    body: null,
+    legs: null,
+    hands: null,
+    feet: null,
+    neck: null,
+    ring: null,
+    cape: null,
+  };
+
+  it('equipping a bronze platebody changes the look once; re-equipping the same does not rebuild', () => {
+    const t = targets();
+    const bare = shownLookFor('player', none);
+    expect(bare.look).toBe(PLAYER_LOOKS.player);
+    const worn = { ...none, body: 'bronze_platebody' };
+    const on = syncPlayerLook({ playerLook: 'player' }, worn, bare, t);
+    expect(on.look).not.toBe(bare.look);
+    expect(t.view.setLook).toHaveBeenCalledExactlyOnceWith(on.look);
+    expect(t.rebuildAnimator).toHaveBeenCalledExactlyOnceWith(on.look);
+    const again = syncPlayerLook({ playerLook: 'player' }, { ...worn }, on, t);
+    expect(again.look).toBe(on.look);
+    expect(t.rebuildAnimator).toHaveBeenCalledTimes(1);
+  });
+
+  it('a look id switch keeps the gear', () => {
+    const t = targets();
+    const worn = { ...none, body: 'bronze_platebody' };
+    const on = shownLookFor('player', worn);
+    const f = syncPlayerLook({ playerLook: 'player_f' }, worn, on, t);
+    expect(f.id).toBe('player_f');
+    expect(t.rebuildAnimator).toHaveBeenCalledTimes(1);
   });
 });

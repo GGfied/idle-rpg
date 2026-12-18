@@ -2,6 +2,17 @@
 
 ## 2026-12-18
 
+### v0.2.16 · 2026-12-18 SGT
+
+**Gear on your character**
+
+#### Added
+
+- **Worn gear in 2D** - your character now shows helmets, body armour, leg armour, gloves, boots, shield, cape and
+  amulet in the item's metal or leather colour, not just the weapon.
+- **More gear in 3D** - capes, amulets and rings now show on the realistic character; helmets no longer let the face
+  poke through, shields face forward on the off hand, and amulets hang as a pendant.
+
 ### v0.2.15 · 2026-12-18 SGT
 
 **Polish batch: living 3D world, fixes, combat sounds**

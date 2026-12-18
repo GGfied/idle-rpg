@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Tile } from '@core/contracts';
 import type { Preferences } from '@core/persistence';
-import { bestTool } from '@core/equipment';
+import { bestTool, type EquipmentState } from '@core/equipment';
 import { itemIds } from '@core/inventory';
 import { getLevel, isSkillId, skillColor } from '@core/progression';
 import { isDepleted } from '@core/skills';
@@ -30,7 +30,6 @@ import type {
   WaterOverlay,
   Facing8,
   PlayerView,
-  PlayerLookId,
   FigureLook,
 } from '@render/index';
 import {
@@ -82,7 +81,12 @@ import type { HitTarget, IsOpaqueAt } from '@app/scenes/objectAtPoint';
 import { advanceTrail, renderPosition, snapTrail, startTrail } from '@app/scenes/renderTrail';
 import type { Trail } from '@app/scenes/renderTrail';
 import { applyVisualPrefs } from '@app/scenes/applyPrefs';
-import { applyPlayerLook, lookIdFromPrefs } from '@app/scenes/playerLook';
+import {
+  lookIdFromPrefs,
+  shownLookFor,
+  syncPlayerLook,
+  type ShownLook,
+} from '@app/scenes/playerLook';
 import { clampCentreToDiamond, panScroll } from '@app/scenes/panCamera';
 import { followOffset, hudInsets, withStackedAbove } from '@app/scenes/visibleArea';
 import type { NpcInstance } from '@features/npc';
@@ -169,7 +173,7 @@ export class WorldScene extends Phaser.Scene {
   private wasGathering = false;
   private facing: Facing8 = 's';
   private prefs!: Preferences;
-  private playerLook: PlayerLookId = 'player';
+  private playerLook: ShownLook = { id: 'player', look: PLAYER_LOOKS.player };
 
   constructor(deps: SceneDeps) {
     super('world');
@@ -227,9 +231,11 @@ export class WorldScene extends Phaser.Scene {
     for (const id of CONTENT.rocks.keys()) this.paintRock(id);
     this.ensureWindow(state.game.movement.position);
 
-    this.playerLook = lookIdFromPrefs(state.prefs);
-    this.player = createPlayerView(this, 'You', this.playerLook);
-    this.buildAnimator(PLAYER_LOOKS[this.playerLook]);
+    this.playerLook = shownLookFor(lookIdFromPrefs(state.prefs), state.game.equipment);
+    this.player = createPlayerView(this, 'You', this.playerLook.id);
+    if (this.playerLook.look !== PLAYER_LOOKS[this.playerLook.id])
+      this.player.setLook?.(this.playerLook.look);
+    this.buildAnimator(this.playerLook.look);
     this.vfx = createVfx(
       this,
       window.innerWidth < 768 ? LIMITS_MOBILE : LIMITS_DESKTOP,
@@ -272,8 +278,8 @@ export class WorldScene extends Phaser.Scene {
       if (s.prefs !== this.prefs) {
         this.prefs = s.prefs;
         applyVisualPrefs(s.prefs, { vfx: this.vfx, animator: this.animator });
-        this.applyLook(s.prefs);
       }
+      this.applyLook(this.prefs, s.game.equipment);
       this.syncFromState(s);
     });
     this.bindInput(cam);
@@ -352,8 +358,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Live look switch from the Settings pref: body redrawn, rig rebuilt (it caches the look). */
-  private applyLook(prefs: Preferences): void {
-    this.playerLook = applyPlayerLook(prefs, this.playerLook, {
+  private applyLook(prefs: Preferences, worn: EquipmentState): void {
+    this.playerLook = syncPlayerLook(prefs, worn, this.playerLook, {
       view: this.player,
       rebuildAnimator: (look) => {
         this.animator?.destroy();

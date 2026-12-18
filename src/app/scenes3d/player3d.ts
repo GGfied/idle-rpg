@@ -57,6 +57,9 @@ export function createPlayer3d(
       legs: e.legs,
       hands: e.hands,
       feet: e.feet,
+      neck: e.neck,
+      cape: e.cape,
+      ring: e.ring,
     });
   };
   const add = (): void => {

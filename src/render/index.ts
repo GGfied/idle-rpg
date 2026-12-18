@@ -189,3 +189,7 @@ export {
   monsterExtent,
 } from './monsterArt';
 export type { MonsterAnim, MonsterModelKey, MonsterSide } from './monsterArt';
+export { lookWithGear } from './gearLook';
+export type { WornGear } from './gearLook';
+export { parseGear, TIER_COLORS } from './gearParse';
+export type { GearSlot, GearPiece, ParsedGear } from './gearParse';

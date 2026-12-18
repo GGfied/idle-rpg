@@ -214,7 +214,7 @@ describe('gear on the realistic rig', () => {
     expect(h.parent).toBe(a.rig.real!.attach.head);
     const hb = new THREE.Box3().setFromObject(h).getSize(new THREE.Vector3());
     expect(hb.y).toBeLessThan(0.4);
-    expect(hb.y).toBeGreaterThan(0.15);
+    expect(hb.y).toBeGreaterThan(0.08);
   });
   it('plate armour recolours body regions and adds pauldrons; clearing restores', () => {
     const a = actor();

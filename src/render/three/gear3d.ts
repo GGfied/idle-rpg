@@ -2,78 +2,14 @@ import type * as THREE from 'three';
 import { BALL, BOX, mat, part, pivot, type Rig, type V3 } from './figure3d';
 import type { Actor } from './anim3d';
 import { applyRealGear } from './gear3dReal';
+import { parseGear, TIER_COLORS } from '@render/gearParse';
+import type { GearSlot as ParsedGearSlot } from '@render/gearParse';
 
-export type GearSlot = 'weapon' | 'shield' | 'head' | 'body' | 'legs' | 'hands' | 'feet';
+export type GearSlot = ParsedGearSlot | 'neck' | 'cape' | 'ring' | 'ammo';
 export type GearSet = Partial<Record<GearSlot, string | null>>;
+export { parseGear, TIER_COLORS };
 
-/** Tier colours (match the item icons). */
-export const TIER_COLORS: Record<string, number> = {
-  bronze: 0xb8743a,
-  iron: 0x8a9098,
-  steel: 0xa9bccc,
-  leather: 0x7a4e2a,
-};
 const WOOD = 0x6b4a2a;
-
-type Piece =
-  | 'dagger'
-  | 'sword'
-  | 'mace'
-  | 'battleaxe'
-  | 'helm'
-  | 'platebody'
-  | 'platelegs'
-  | 'kiteshield'
-  | 'hood'
-  | 'body'
-  | 'chaps'
-  | 'gloves'
-  | 'boots';
-const PIECE_SLOT: Record<Piece, GearSlot> = {
-  dagger: 'weapon',
-  sword: 'weapon',
-  mace: 'weapon',
-  battleaxe: 'weapon',
-  helm: 'head',
-  hood: 'head',
-  platebody: 'body',
-  body: 'body',
-  platelegs: 'legs',
-  chaps: 'legs',
-  kiteshield: 'shield',
-  gloves: 'hands',
-  boots: 'feet',
-};
-const METAL_PIECES = new Set([
-  'dagger',
-  'sword',
-  'mace',
-  'battleaxe',
-  'helm',
-  'platebody',
-  'platelegs',
-  'kiteshield',
-]);
-const LEATHER_PIECES = new Set(['hood', 'body', 'chaps', 'gloves', 'boots']);
-
-/** Parse `{tier}_{piece}`; null for unknown ids. */
-export function parseGear(
-  id: string,
-): { tier: string; piece: Piece; slot: GearSlot; color: number } | null {
-  const i = id.indexOf('_');
-  if (i < 0) return null;
-  const tier = id.slice(0, i);
-  const piece = id.slice(i + 1);
-  if (!Object.hasOwn(TIER_COLORS, tier) || !Object.hasOwn(PIECE_SLOT, piece)) return null;
-  const ok = tier === 'leather' ? LEATHER_PIECES.has(piece) : METAL_PIECES.has(piece);
-  if (!ok) return null;
-  return {
-    tier,
-    piece: piece as Piece,
-    slot: PIECE_SLOT[piece as Piece],
-    color: TIER_COLORS[tier]!,
-  };
-}
 
 type Shape = [geo: THREE.BufferGeometry, metal: boolean, size: V3, pos: V3];
 /** Weapons along +Z in the hand pivot (same frame as the tools). */
@@ -143,7 +79,7 @@ export function applyEquipment(a: Actor, gear: GearSet): void {
   if (rig.plan !== 'figure' || !rig.hand) return;
   rig.gear ??= new Map();
   if (rig.real) {
-    applyRealGear(rig, gear, { parseGear, buildWeaponShapes });
+    applyRealGear(rig, gear, { parseGear, buildWeaponShapes, tierColors: TIER_COLORS });
     refreshMeshes(a);
     return;
   }

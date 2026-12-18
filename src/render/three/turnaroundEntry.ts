@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildRealisticRig, RIG_EXTRAS } from './humanRig3d';
 import { buildFigureRig, type FigureLookLike } from './figure3d';
 import { applyEquipment, type GearSet } from './gear3d';
-import { createActor } from './anim3d';
+import { createActor, setActorAnim, updateActor } from './anim3d';
 
 // Dev-only page: bake/turnaround.mjs opens it and calls window.renderTurnaround(). Columns = people, rows = views.
 const LOOKS: { name: string; look: FigureLookLike; gear?: GearSet; extras?: string }[] = [
@@ -26,20 +26,51 @@ const LOOKS: { name: string; look: FigureLookLike; gear?: GearSet; extras?: stri
     extras: 'bandit',
   },
   { name: 'banker_f', look: 'banker_f' },
+  { name: 'naked', look: 'player', gear: {} },
   {
-    name: 'knight',
+    name: 'bronze',
     look: 'player',
     gear: {
-      head: 'steel_helm',
-      body: 'steel_platebody',
-      legs: 'steel_platelegs',
-      weapon: 'steel_sword',
-      shield: 'steel_kiteshield',
+      head: 'bronze_helm',
+      body: 'bronze_platebody',
+      legs: 'bronze_platelegs',
+      hands: 'leather_gloves',
+      feet: 'leather_boots',
+      weapon: 'bronze_sword',
+      shield: 'bronze_kiteshield',
+    },
+  },
+  {
+    name: 'rune',
+    look: 'player',
+    gear: {
+      head: 'rune_fullhelm',
+      body: 'rune_platebody',
+      legs: 'rune_platelegs',
+      weapon: 'rune_battleaxe',
+      shield: 'rune_kiteshield',
+      cape: 'red_cape',
+      neck: 'gold_amulet',
+      ring: 'gold_ring',
+      ammo: 'bronze_arrow',
+    },
+  },
+  {
+    name: 'leather',
+    look: 'player',
+    gear: {
+      head: 'leather_hood',
+      body: 'leather_body',
+      legs: 'leather_chaps',
+      hands: 'leather_gloves',
+      feet: 'leather_boots',
+      weapon: 'iron_dagger',
+      cape: 'iron_cape',
     },
   },
 ];
 // Rows: yaw + camera centre/half-height. Full body (front, 3/4, side, back), head close-ups, hands, in-game scale.
-type View = { yaw: number; cy: number; half: number };
+type View = { yaw: number; cy: number; half: number; anim?: string; t?: number };
 const VIEWS: View[] = [
   { yaw: 0, cy: 0.9, half: 1.0 },
   { yaw: Math.PI / 4, cy: 0.9, half: 1.0 },
@@ -49,6 +80,9 @@ const VIEWS: View[] = [
   { yaw: Math.PI / 4, cy: 1.64, half: 0.2 },
   { yaw: Math.PI / 3, cy: 0.93, half: 0.3 },
   { yaw: Math.PI / 4, cy: 0.9, half: 4.5 }, // ~80 px tall: the game camera distance
+  { yaw: Math.PI / 2, cy: 0.9, half: 1.0, anim: 'walk', t: 0.45 },
+  { yaw: Math.PI, cy: 0.9, half: 1.0, anim: 'walk', t: 0.45 },
+  { yaw: Math.PI / 3, cy: 0.9, half: 1.0, anim: 'attack', t: 0.3 },
 ];
 
 function render(
@@ -76,13 +110,16 @@ function render(
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
+  const actors: ReturnType<typeof createActor>[] = [];
   const figs = LOOKS.map((l) => {
     const rig =
       style === 'realistic'
         ? buildRealisticRig(l.look, undefined, l.extras ? RIG_EXTRAS[l.extras] : undefined)
         : buildFigureRig(l.look);
     scene.add(rig.group);
-    if (l.gear) applyEquipment(createActor(rig, l.name), l.gear);
+    const actor = createActor(rig, l.name);
+    if (l.gear) applyEquipment(actor, l.gear);
+    actors.push(actor);
     return rig;
   });
   for (const g of figs) g.group.visible = false;
@@ -91,6 +128,9 @@ function render(
       const rig = figs[col]!;
       rig.group.visible = true;
       const v = VIEWS[row]!;
+      const act = actors[col]!;
+      setActorAnim(act, (v.anim ?? 'idle') as 'idle');
+      for (let i = 0; i < 6; i++) updateActor(act, (v.t ?? 0.1) / 6, 'on', new THREE.Quaternion());
       cam.left = -0.6 * v.half;
       cam.right = 0.6 * v.half;
       cam.top = v.half;

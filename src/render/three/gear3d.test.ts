@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildFigureRig } from './figure3d';
+import { buildRealisticRig } from './humanRig3d';
+import { parseGear as shared, TIER_COLORS as SHARED_COLORS } from '@render/gearParse';
 import { createActor, setActorAnim, updateActor } from './anim3d';
 import { applyEquipment, parseGear, TIER_COLORS } from './gear3d';
 
@@ -89,5 +91,44 @@ describe('worn gear', () => {
   it('arms_trader has an apron look', () => {
     const rig = buildFigureRig('arms_trader');
     expect(rig.body.children.some((c) => c.name === 'apron')).toBe(true);
+  });
+});
+
+describe('shared parser + accessories on the realistic rig', () => {
+  const real = () => createActor(buildRealisticRig('player'), 'r');
+  it('3D gear uses the same parse result as 2D (incl. new tiers and fullhelm)', () => {
+    expect(TIER_COLORS).toBe(SHARED_COLORS);
+    for (const id of [
+      'rune_fullhelm',
+      'mithril_platebody',
+      'adamant_kiteshield',
+      'leather_hood',
+      'bogus',
+    ])
+      expect(parseGear(id)).toEqual(shared(id));
+    expect(parseGear('rune_fullhelm')!.slot).toBe('head');
+  });
+  it('cape/neck on the chest bone, ring on the hand bone, quiver on the back; removed on unequip', () => {
+    const a = real();
+    const r = a.rig.real!;
+    applyEquipment(a, {
+      cape: 'red_cape',
+      neck: 'gold_amulet',
+      ring: 'gold_ring',
+      ammo: 'bronze_arrow',
+    });
+    expect(a.rig.gear!.get('cape')!.parent).toBe(r.bones.chest);
+    expect(a.rig.gear!.get('neck')!.parent).toBe(r.bones.chest);
+    expect(a.rig.gear!.get('ring')!.parent).toBe(r.bones.handL);
+    expect(a.rig.gear!.get('ammo')!.parent).toBe(r.attach.back);
+    expect(a.meshes.some((m) => m.parent === a.rig.gear!.get('cape'))).toBe(true);
+    applyEquipment(a, { cape: null, neck: null, ring: null, ammo: null });
+    for (const k of ['cape', 'neck', 'ring', 'ammo']) expect(a.rig.gear!.has(k)).toBe(false);
+  });
+  it('ammo that is not arrows shows no quiver; a rune full helm recolours the head piece', () => {
+    const a = real();
+    applyEquipment(a, { ammo: 'bronze_bolt', head: 'rune_fullhelm' });
+    expect(a.rig.gear!.has('ammo')).toBe(false);
+    expect(a.rig.gear!.get('head')).toBeTruthy();
   });
 });
