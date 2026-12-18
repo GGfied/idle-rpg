@@ -62,7 +62,10 @@ export function createGame3d(
   deps: SceneDeps,
   opts: Game3dOptions = {},
 ): GameHandle {
-  const world = (opts.createWorld ?? ((p) => createWorld3d(p, { chunkSize: CHUNK_SIZE })))(parent);
+  const world = (
+    opts.createWorld ??
+    ((p) => createWorld3d(p, { chunkSize: CHUNK_SIZE, figureStyle: 'realistic' }))
+  )(parent);
   world.setGround(WORLD_TILE_SOURCE);
   const player = (opts.createPlayer ?? createPlayer3d)(world, deps);
   parent.style.touchAction = 'none';
@@ -134,7 +137,7 @@ export function createGame3d(
     const at = renderPosition(trail, deps.alpha());
     world.moveFigure(PLAYER_FIGURE, at.x, at.y, facing);
     world.setFollow(at.x, at.y);
-    player.frame(trail.from.x !== trail.to.x || trail.from.y !== trail.to.y);
+    player.frame(trail.from.x !== trail.to.x || trail.from.y !== trail.to.y, Math.hypot(sx, sy));
     monsters.frame();
     world.render();
   };

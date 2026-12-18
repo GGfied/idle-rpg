@@ -113,3 +113,6 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 08:06 integrator combat chat: start/dealt/received lines kind 'combat' + tests, mutant red — next: report
 - 08:09 graphics R5 lighting: sun shadows (1024/512/off auto), ACES+sRGB, natural palette, sky dome, tests green, mutant red — next: main wires opts.shadows from settings if wanted
 - 08:10 graphics R2: realistic rig AnimationClips (humanAnim3d/Gait/Acts/AnimPlayer3d) + mixer in anim3d; tests green, mutant red — next: integrator flips figureStyle + scales walk/run playback, holds 880/520 ms
+- 08:14 graphics three/index exports: walkPlayback, runPlayback, REAL_ONE_SHOT, WALK_GAIT, RUN_GAIT — next: none
+- 08:18 graphics R7 painted textures: starting (paint3d.ts, texture3d.ts atlases + shader patch) — next: painters
+- 08:18 integrator F1: realistic figureStyle + holds 880/530 + walk/run playback speed — done, tests green

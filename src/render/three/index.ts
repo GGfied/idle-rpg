@@ -28,4 +28,5 @@ export { MINIMAP_MAX_PX } from './minimap3d';
 export type { MinimapOptions, MinimapCanvas } from './minimap3d';
 export { buildRealisticRig } from './humanRig3d';
 export type { FigureStyle, RealRig, AttachPoints } from './humanRig3d';
+export { walkPlayback, runPlayback, REAL_ONE_SHOT, WALK_GAIT, RUN_GAIT } from './humanAnimPlayer3d';
 export { BONE_NAMES, FIGURE_HEIGHT } from './humanSkeleton3d';

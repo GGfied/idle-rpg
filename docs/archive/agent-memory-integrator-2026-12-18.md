@@ -3,12 +3,7 @@ Full history: docs/archive/agent-memory-integrator-2026-10-09.md
 
 ## Safety (live dev server)
 - Edit scripts: absolute paths, full heredocs (never bare `cat >`), types+callers in one script, `npx tsc --noEmit` after every script; grep that edits landed.
-- Prettier only on named files (never `src/app` or `game/*.ts` globs: hits hud/others' files); check with `git diff`.
 - Don't wire a module whose index doesn't export yet: report blocked. Name foreign red tests/tsc errors as the owner's mid-edit.
-- Kill only your own Chrome PID, never pkill a pattern. Max 2 e2e runs per foreground call (600 s cap).
-- Follow the latest explicit order from the coordinator; wait for the final word before wiring a sibling's feature.
-- Keep the per-swing `say(WOODCUTTING_MESSAGES.started)` in `animator.onImpact` (user's request); confirm before removing on a QA note.
-- Don't claim a root cause you could not reproduce.
 
 ## Wiring patterns
 - Systems take `Content` as a factory arg and import only types from registry (value import registry<->systems crashes).
@@ -40,7 +35,15 @@ Full history: docs/archive/agent-memory-integrator-2026-10-09.md
 - 3D feedback: scenes3d/feedback3d.ts wires labels/markers/floats; no labels pref (nameplatesOn = !hud.hidden); fake worlds with typed mocks need explicit param types.
 - 2026-12-18 C6 combat wiring: SaveSlice.serialize gets only the slice, so slices needing the tick carry it (`GameMonsters = MonstersState & {tick}`, set by the monsters system). `cancelActions` moved to game/cancel.ts (stops combat target) to avoid registry cycles. Adding a feature that spawns aggressive things breaks old step()-with-scriptedRng walking tests (chest is past the Spider Grove): give those tests a high combat level. New item ids need icons in render/itemIcons (graphics) or itemIconsEverywhere fails. combatActions (attack/bury) + combatSystems (monsters, combat, event apply).
 
-- 2026-12-18 C7 monsters3d: one-shots (attack/hit) come from combat EVENTS (deps.onEvents), looping anims from state; hold 400 ms via injected `now`; death keeps the instance listed (mode dead) until DEATH_MS then removeMonster, respawn re-adds; splats: player damage from feedback3d (hp drop), misses/0 here. Hooks in scenes3d/monsterHooks3d.ts (store-backed). Bury events go via the action's `out` array then store.noteEvents. game.combat IS the session (game.combat.target).
-- 2026-12-18 Q4 one event channel: store.noteEvents publishes to store.onEvents listeners; runtime tick calls only noteEvents (no second listener set), so tick and action events share feedback/anim paths. New actions that push AppEvents need no extra wiring.
-- 2026-12-18 G4 equipment: a persistence bump needs EVERY new slice in the same round, and a save slice needs a GameState field (save(game) reads game[key]) + SavedGame pick + newGame default. Equip glue in game/equipment.ts (equipItem/unequipSlot/equipOptions/equipmentView); equipping never touches the combat session (next swing uses new weapon speed, OSRS-like). SaveManager.save needs load() on the SAME manager instance first. Low-tier gear barely moves maxHit at lvl 1: assert bonuses/attackRoll.
-- 2026-12-18 G4b shops: panel state is game.openShopId (transient; cancelActions clears it = walk-away rule); glue in game/shop.ts (shopView(game, content, id)); ItemBought/ItemSold added to AppEvent (EconomyEvent lacks them). Concurrent hud edits to store.ts: re-read right before a read-modify-write, never prettier a file hud is editing (a duplicate TabId line appeared).
+- 2026-12-18 G4 equipment: persistence bump needs EVERY slice same round (+GameState field, SavedGame pick, newGame default). Glue game/equipment.ts. SaveManager.save needs load() on the same instance first.
+- 2026-12-18 G4b shops: game.openShopId transient (cancelActions clears); glue game/shop.ts. Concurrent hud edits to store.ts: re-read right before read-modify-write, never prettier a file hud is editing.
+- 2026-12-18 K6 smithing: glue game/smithing.ts; new transient GameState fields go in types+newGame+cancel only. Mutant via sed in /tmp copy, `diff -q` to confirm it landed.
+- 2026-12-18 events: store.noteEvents is the one channel (tick+action events); monsters3d one-shots come from combat events, hooks in scenes3d/monsterHooks3d.ts.
+- 2026-12-18 V2b: HUD-reachable per-mode handles go through `modeSwitch` onMinimap callback -> store field (`minimap3d`, null in 2D) so createGame3d tests need no store setter. System-emitted audio-only events (smithing `swingImpact`) need a type in the AppEvent union (SwingImpactEvent), not a cast.
+- 2026-12-18 C7 3D combat anims: wiring was fine (events, 'mon:'+instance id, splats, HP bars all verified in headless 3D). Real defect: scene one-shot hold (400 ms) < render one-shot (attack 0.5 s) so the swing was cut at 80%; holds now in scenes3d/oneShot3d.ts (keep >= anim3d ONE_SHOT). Probe technique: debug3d.pose(id) sums descendant rotations; sample every 50 ms in page.
+- 2026-12-18 M3 2D monsters: logic in scenes/monsterViews.ts (injected create/select, fakes), shared snaps/levelColor/menu in game/monsterSnaps.ts; WorldScene.ts is >800 lines, add new scene parts as separate modules. No 2D melee anim: player reuses pickaxe pose 500 ms. Render one-shot lengths change (graphics): keep scenes3d/oneShot3d holds = ONE_SHOT + ~80 ms. Respawn inside the death delay must destroy the dead view.
+- 2026-12-18 M6 2D combat feedback: pure helpers in scenes/combatPose.ts; vfx gets all events via onTickEvents. Mutant: shorten ATTACK_ANIM_MS in /tmp copy.
+- 2026-12-18 3D damage floats: wiring was fine; the real cause was legibility (plain 13px text vs 2D red disk splat, render-side). Probe: debug3d.spyFloats()/sprites(), tests/e2e/floatDmg3d.e2e.mjs, SHOTS_DIR.
+- 2026-12-18 combat chat: addCombatChat (ChatLine.kind 'combat') in game/chat.ts; lines from applyCombatEvent (swingLine) + monsterEngages().events non-empty (aggro in monsters system, retaliators, attackMonster). startAttack/monsterEngages events were discarded before. Mutant must remove the line (the guard is equivalent: upstream dedupes).
+
+- 2026-12-18 F1 realistic 3D: oneShot3d holdsFor(realistic) derives from REAL_ONE_SHOT+80ms (monsters keep 780/470); pass look ids as strings (RIG_EXTRAS keyed by id); gait speed = step tiles/0.6 s via walkPlayback/runPlayback (player.frame(moving, step)); sync gear before 'attack'. Changing a hold breaks tests that time(820)/time(500): update them. rsync absent: tar-copy to /tmp for mutants; throwaway e2e script reusing lib.mjs withGame + SHOTS_DIR for screenshots.

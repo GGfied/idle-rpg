@@ -1,3 +1,4 @@
+import { walkPlayback, runPlayback } from '@render/three';
 import { describe, expect, it, vi } from 'vitest';
 import { newGame } from '@app/game/newGame';
 import { CONTENT } from '@app/registry';
@@ -48,6 +49,28 @@ const anims = (w: { setAnim: ReturnType<typeof vi.fn> }): string[] =>
   w.setAnim.mock.calls.map((c) => c[1] as string);
 
 describe('player3d', () => {
+  it('walk and run pass a ground-speed playback arg (1 tile/tick vs 2)', () => {
+    const s = setup();
+    s.player.frame(true, 1);
+    const walk = s.world.setAnim.mock.calls[0]!;
+    expect(walk.slice(0, 2)).toEqual(['player', 'walk']);
+    expect(walk[2]).toBeCloseTo(walkPlayback(1 / 0.6));
+    s.game({ movement: { ...s.g.movement, running: true } });
+    s.player.frame(true, 2);
+    expect(s.world.setAnim.mock.calls[1]![2]).toBeCloseTo(runPlayback(2 / 0.6));
+  });
+
+  it('adds the figure by its string look id and holds a swing for the realistic length', () => {
+    const s = setup();
+    expect(s.world.addFigure).toHaveBeenCalledWith('player', 'player');
+    s.emit([
+      { type: 'missed', attacker: { kind: 'player' }, defender: { kind: 'monster', id: 'g' } },
+    ]);
+    s.time(860);
+    s.player.frame(false);
+    expect(anims(s.world)).toEqual(['attack']);
+  });
+
   it('adds the figure with the look from prefs', () => {
     const s = setup();
     expect(s.world.addFigure).toHaveBeenCalledWith('player', expect.anything());
@@ -103,7 +126,7 @@ describe('player3d', () => {
     s.time(100);
     s.player.frame(false);
     expect(anims(s.world)).toEqual(['hit']);
-    s.time(500);
+    s.time(600);
     s.player.frame(false);
     expect(anims(s.world)).toEqual(['hit', 'idle']);
   });
@@ -124,7 +147,7 @@ describe('player3d', () => {
     s.time(720);
     s.player.frame(false);
     expect(anims(s.world)).toEqual(['attack']);
-    s.time(820);
+    s.time(900);
     s.player.frame(false);
     expect(anims(s.world)).toEqual(['attack', 'idle']);
   });

@@ -2,6 +2,16 @@
 
 ## 2026-12-18
 
+### v0.2.8 · 2026-12-18 SGT
+
+**Realistic 3D characters**
+
+#### Changed
+
+- **3D characters** - you and the villagers now use the realistic human model with natural animations: walking with
+  planted feet at your real movement speed, running, idle breathing, overhead chop and mine swings, fishing, cooking,
+  sword or fist attacks that play out fully, hit flinch and death fall.
+
 ### v0.2.7 · 2026-12-18 SGT
 
 **Combat chat, 3D lighting**
