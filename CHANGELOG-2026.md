@@ -2,6 +2,18 @@
 
 ## 2026-12-18
 
+### v0.2.10 · 2026-12-18 SGT
+
+**Smooth 3D movement, combat facing**
+
+#### Changed
+
+- **3D movement** - you and monsters now ease into a walk, keep a steady pace across tiles, round corners and settle
+  smoothly on the last tile; turning is quick but smooth instead of snapping, and the walk animation slows with you.
+- **Combat facing** - you turn to face what you're fighting, even standing still or two tiles away, and monsters in
+  combat turn to face you.
+- **Combat chat** - a hit that deals 0 now reads as a miss ("The chicken misses you.").
+
 ### v0.2.9 · 2026-12-18 SGT
 
 **Painted 3D textures**

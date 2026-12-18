@@ -49,7 +49,13 @@ describe('createGame3d lifecycle', () => {
   function make() {
     const deps = {
       store: {
-        getState: () => ({ game: { movement: { position: { x: 1, y: 1 } } } }),
+        getState: () => ({
+          game: {
+            movement: { position: { x: 1, y: 1 } },
+            combat: { target: null },
+            monsters: { instances: {} },
+          },
+        }),
         subscribe: () => {
           led.bump('store', 1);
           return () => led.bump('store', -1);

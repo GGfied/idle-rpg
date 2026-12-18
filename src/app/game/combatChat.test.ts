@@ -76,4 +76,16 @@ describe('combat chat lines', () => {
       'The giant spider misses you.',
     );
   });
+
+  it('a landed hit that rolls 0 reads as a miss', () => {
+    const { game, id } = withMonster(base, 'giant_spider', pos);
+    const P = { kind: 'player' } as const;
+    const M = { kind: 'monster', id } as const;
+    expect(swingLine(game, { type: 'hitLanded', attacker: M, defender: P, damage: 0 })).toBe(
+      'The giant spider misses you.',
+    );
+    expect(swingLine(game, { type: 'hitLanded', attacker: P, defender: M, damage: 0 })).toBe(
+      'You miss the giant spider.',
+    );
+  });
 });

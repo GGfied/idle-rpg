@@ -11,7 +11,11 @@ function setup() {
   const pos = { x: 3, y: 4 };
   const store = {
     getState: () => ({
-      game: { movement: { position: pos } },
+      game: {
+        movement: { position: pos },
+        combat: { target: null },
+        monsters: { instances: {} },
+      },
       closeMenu: vi.fn(),
       cancelUse: vi.fn(),
       walkTo,

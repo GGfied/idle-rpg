@@ -7,6 +7,7 @@ import type { GestureInput } from '@platform/input';
 import type { Tile } from '@core/contracts';
 import type { GameHandle } from '@app/scenes/createGame';
 import type { SceneDeps } from '@app/scenes/WorldScene';
+import { createMover, frameClock, isMoving, yawToward } from './motion3d';
 import { advanceTrail, renderPosition, startTrail } from '@app/scenes/renderTrail';
 import { WORLD_TILE_SOURCE } from '@app/scenes/worldTileSource';
 import { createMinimap3d } from '@app/minimap3d';
@@ -83,6 +84,8 @@ export function createGame3d(
   const start = deps.store.getState().game.movement.position;
   let trail = startTrail(start, deps.tick());
   let facing = 0;
+  const mover = createMover(start);
+  const dtSeconds = frameClock(() => performance.now());
 
   const input = (opts.createInput ?? ((t) => createGestureInput(t)))(parent);
   input.on('tap', ({ x, y }) => {
@@ -134,10 +137,15 @@ export function createGame3d(
     const sx = trail.to.x - trail.from.x;
     const sy = trail.to.y - trail.from.y;
     if (trail !== before && (sx !== 0 || sy !== 0)) facing = Math.atan2(sx, sy);
-    const at = renderPosition(trail, deps.alpha());
-    world.moveFigure(PLAYER_FIGURE, at.x, at.y, facing);
+    const g = deps.store.getState().game;
+    const foe = g.combat.target ? g.monsters.instances[g.combat.target] : undefined;
+    const prev = mover.state();
+    // In combat the player faces the target (also standing still, or when it is 2 tiles away).
+    const toFoe = foe && foe.mode !== 'dead' && !isMoving(prev) ? yawToward(prev, foe.pos) : null;
+    const at = mover.update(renderPosition(trail, deps.alpha()), toFoe ?? facing, dtSeconds());
+    world.moveFigure(PLAYER_FIGURE, at.x, at.y, at.yaw);
     world.setFollow(at.x, at.y);
-    player.frame(trail.from.x !== trail.to.x || trail.from.y !== trail.to.y, Math.hypot(sx, sy));
+    player.frame(isMoving(at), at.speed * 0.6);
     monsters.frame();
     world.render();
   };

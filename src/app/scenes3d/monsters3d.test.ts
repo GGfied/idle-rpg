@@ -27,7 +27,7 @@ function setup() {
   const store = {
     closeMenu: vi.fn(),
     openMenu: vi.fn(),
-    game: {},
+    game: { movement: { position: { x: 0, y: 0 } } },
     prefs: { visuals: { vfx: 'on' }, hud: { hidden: false } },
   };
   const deps = {
@@ -164,5 +164,28 @@ describe('monsters3d', () => {
     expect(s.world.setAnim).toHaveBeenLastCalledWith('mon:g1', 'idle');
     s.m.frame();
     expect(s.world.moveMonster).toHaveBeenCalled();
+  });
+
+  it('a monster in combat turns (damped) to face the player, standing still', () => {
+    const s = setup();
+    s.update([{ ...s.first, inCombat: true }]); // goblin at (4,5), player at (0,0)
+    for (let i = 0; i < 40; i++) {
+      s.time(i * 20);
+      s.m.frame();
+    }
+    const want = Math.atan2(-4, -5);
+    const last = s.world.moveMonster.mock.calls.at(-1)!;
+    expect(last[3]).toBeCloseTo(want, 5);
+    // Damped: the first frame after the order has not snapped there yet.
+    expect(Math.abs(s.world.moveMonster.mock.calls[1]![3] - want)).toBeGreaterThan(0.5);
+  });
+
+  it('out of combat it keeps its facing', () => {
+    const s = setup();
+    for (let i = 0; i < 10; i++) {
+      s.time(i * 20);
+      s.m.frame();
+    }
+    expect(s.world.moveMonster.mock.calls.at(-1)![3]).toBe(0);
   });
 });

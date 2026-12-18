@@ -130,7 +130,8 @@ type Swing = Extract<CombatEvent, { type: 'hitLanded' | 'missed' }>;
 
 /** "You hit the goblin for 3." / "The goblin misses you." */
 export function swingLine(g: GameState, e: Swing): string {
-  const hit = e.type === 'hitLanded';
+  // A landed hit that rolls 0 reads as a miss (OSRS blue 0).
+  const hit = e.type === 'hitLanded' && e.damage > 0;
   if (e.attacker.kind === 'player') {
     const who = e.defender.kind === 'monster' ? monsterName(g, e.defender.id) : 'monster';
     return hit ? `You hit the ${who} for ${e.damage}.` : `You miss the ${who}.`;

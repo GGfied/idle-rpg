@@ -1,5 +1,7 @@
 /** Monster figures in 3D: spawn/move/die from a state selector, swings and splats from combat events. */
 import type { World3d } from '@render/three';
+import { createMover, frameClock, isMoving, yawToward } from './motion3d';
+import type { Mover } from './motion3d';
 import { ONE_SHOT_HOLD_MS } from './oneShot3d';
 import type { AnimState3d } from '@render/three';
 import { advanceTrail, renderPosition, startTrail } from '@app/scenes/renderTrail';
@@ -51,6 +53,7 @@ export interface Monsters3d {
 
 interface Live {
   trail: Trail;
+  mover: Mover;
   facing: number;
   /** Looping/state anim wanted now, and the one last sent to the renderer. */
   base: AnimState3d;
@@ -70,6 +73,7 @@ export function createMonsters3d(
   now: () => number = () => performance.now(),
 ): Monsters3d {
   const live = new Map<string, Live>();
+  const dtSeconds = frameClock(now);
   const apply = (pid: string, l: Live): void => {
     if (l.gone || l.applied === l.base || now() < l.holdUntil) return;
     l.applied = l.base;
@@ -100,6 +104,7 @@ export function createMonsters3d(
         world.addMonster(pid, m.kind, m.x, m.y, m.size ?? 1);
         l = {
           trail: startTrail(m, deps.tick()),
+          mover: createMover(m, l?.facing ?? 0),
           facing: l?.facing ?? 0,
           base: 'idle',
           applied: null,
@@ -127,7 +132,7 @@ export function createMonsters3d(
         }
       } else {
         l.diedAt = null;
-        l.base = sx !== 0 || sy !== 0 ? 'walk' : 'idle';
+        l.base = sx !== 0 || sy !== 0 || isMoving(l.mover.state()) ? 'walk' : 'idle';
       }
       apply(pid, l);
       world.setHealth(
@@ -172,6 +177,8 @@ export function createMonsters3d(
     frame() {
       const a = deps.alpha();
       const t = now();
+      const dt = dtSeconds();
+      const me = deps.store.getState().game.movement.position;
       for (const [pid, l] of live) {
         if (l.gone) continue;
         if (l.diedAt !== null && t - l.diedAt >= DEATH_MS) {
@@ -180,9 +187,13 @@ export function createMonsters3d(
           l.plate = null;
           continue;
         }
+        // A monster in combat faces the player (its target); otherwise its last step direction.
+        const toMe = l.snap.inCombat && !l.snap.dead ? yawToward(l.mover.state(), me) : null;
+        const p = l.mover.update(renderPosition(l.trail, a), toMe ?? l.facing, dt);
+        const stepping = l.trail.to.x !== l.trail.from.x || l.trail.to.y !== l.trail.from.y;
+        if (!l.snap.dead) l.base = stepping || isMoving(p) ? 'walk' : 'idle';
         apply(pid, l);
-        const p = renderPosition(l.trail, a);
-        world.moveMonster(pid, p.x, p.y, l.facing);
+        world.moveMonster(pid, p.x, p.y, p.yaw);
       }
     },
     tap(id) {
