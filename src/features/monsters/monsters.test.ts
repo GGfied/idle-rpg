@@ -5,7 +5,6 @@ import { createItemRegistry } from '@core/items';
 import { COMBAT_GEAR_ITEMS } from '@core/equipment';
 import {
   EXTERNAL_DROP_ITEM_IDS,
-  FLEE_TICKS,
   MONSTERS,
   MONSTER_BY_ID,
   MONSTER_ITEMS,
@@ -19,7 +18,7 @@ import {
   serializeMonsters,
   tickMonsters,
 } from './index';
-import type { MonsterEvent, MonstersContext, MonstersState, SpawnEntry } from './index';
+import type { MonsterDef, MonsterEvent, MonstersContext, MonstersState, SpawnEntry } from './index';
 
 const tiles = (x0: number, y0: number, w: number, h: number): Point[] =>
   Array.from({ length: w * h }, (_, i) => ({ x: x0 + (i % w), y: y0 + Math.floor(i / w) }));
@@ -224,27 +223,86 @@ describe('leash and return', () => {
   });
 });
 
-describe('flee', () => {
-  it('flees at low HP, then returns home after FLEE_TICKS', () => {
-    const { state, inst } = spawnOne('bandit');
-    const player = { pos: { x: inst.pos.x + 1, y: inst.pos.y }, level: 20 };
+describe('flee (opt-in only) and targeted monsters', () => {
+  const withFlee = <T>(fn: () => T): T => {
+    const bandit = MONSTER_BY_ID.get('bandit')!;
+    (MONSTER_BY_ID as Map<string, MonsterDef>).set('bandit', { ...bandit, fleeHpPercent: 20 });
+    try {
+      return fn();
+    } finally {
+      (MONSTER_BY_ID as Map<string, MonsterDef>).set('bandit', bandit);
+    }
+  };
+  const hurtCombat = (monsterId: string, hp: number, pos?: Point) => {
+    const { state, inst } = spawnOne(monsterId);
+    const at = pos ?? inst.pos;
     const hurt = {
       ...state,
-      instances: { [inst.id]: { ...inst, mode: 'combat' as const, hp: 8 } },
+      instances: { [inst.id]: { ...inst, pos: at, mode: 'combat' as const, hp } },
     };
-    const a = run(hurt, 1, 1, { player, engaged: new Set([inst.id]) });
-    expect(a.events).toContainEqual({ type: 'monsterDisengaged', id: inst.id, reason: 'flee' });
-    expect(Object.values(a.state.instances)[0]!.mode).toBe('flee');
-    const b = run(a.state, 2, FLEE_TICKS, { player });
-    expect(Object.values(b.state.instances)[0]!.mode).toBe('returning');
+    return { hurt, inst, at };
+  };
+
+  it('no shipped monster flees by default', () => {
+    for (const d of MONSTER_BY_ID.values()) expect(d.fleeHpPercent).toBe(0);
   });
 
-  it('does not flee above the threshold', () => {
-    const { state, inst } = spawnOne('bandit');
-    const player = { pos: { x: inst.pos.x + 1, y: inst.pos.y }, level: 20 };
-    const ok = { ...state, instances: { [inst.id]: { ...inst, mode: 'combat' as const, hp: 30 } } };
-    const r = run(ok, 1, 1, { player, engaged: new Set([inst.id]) });
-    expect(Object.values(r.state.instances)[0]!.mode).toBe('combat');
+  it('an opted-in, untargeted monster flees at low HP, moving at most every other tick', () => {
+    withFlee(() => {
+      const { hurt, inst } = hurtCombat('bandit', 8);
+      const player = { pos: { x: inst.pos.x + 1, y: inst.pos.y }, level: 20 };
+      const a = run(hurt, 1, 1, { player });
+      expect(a.events).toContainEqual({ type: 'monsterDisengaged', id: inst.id, reason: 'flee' });
+      const b = run(a.state, 2, 4, { player: { ...player, pos: inst.pos } });
+      const moves = b.events.filter((e) => e.type === 'monsterMoved').length;
+      expect(moves).toBeLessThanOrEqual(2);
+    });
+  });
+
+  it('a targeted monster at low HP never flees even if its def opts in', () => {
+    withFlee(() => {
+      const { hurt, inst } = hurtCombat('bandit', 2);
+      const player = { pos: { x: inst.pos.x + 1, y: inst.pos.y }, level: 20 };
+      const r = run(hurt, 1, 12, { player, engaged: new Set([inst.id]) });
+      const end = Object.values(r.state.instances)[0]!;
+      expect(end.mode).toBe('combat');
+      expect(end.pos).toEqual(inst.pos);
+      expect(end.hp).toBe(2);
+    });
+  });
+
+  it('a targeted chicken at low HP stays in combat and stays put', () => {
+    const { hurt, inst } = hurtCombat('chicken', 1);
+    const player = { pos: { x: inst.pos.x + 1, y: inst.pos.y }, level: 3 };
+    const r = run(hurt, 1, 12, { player, engaged: new Set([inst.id]) });
+    const end = Object.values(r.state.instances)[0]!;
+    expect(end.mode).toBe('combat');
+    expect(end.pos).toEqual(inst.pos);
+    expect(end.hp).toBe(1);
+  });
+
+  it('a targeted monster dragged past its leash keeps fighting; untargeted returns home', () => {
+    const def = MONSTER_BY_ID.get('chicken')!;
+    const { state, inst } = spawnOne('chicken');
+    const far: Point = { x: inst.home.x + def.leashRadius + 2, y: inst.home.y };
+    const mk = (mode: 'combat' | 'returning') => ({
+      ...state,
+      instances: { [inst.id]: { ...inst, pos: far, mode, hp: 1 } },
+    });
+    const player = { pos: { x: far.x + 1, y: far.y }, level: 3 };
+    const fought = run(mk('combat'), 1, 6, { player, engaged: new Set([inst.id]) });
+    const f = Object.values(fought.state.instances)[0]!;
+    expect(f.mode).toBe('combat');
+    expect(f.hp).toBe(1);
+    expect(fought.events.some((e) => e.type === 'monsterDisengaged')).toBe(false);
+    // a returning monster that gets targeted again turns and fights without healing
+    const turned = run(mk('returning'), 1, 3, { player, engaged: new Set([inst.id]) });
+    const t = Object.values(turned.state.instances)[0]!;
+    expect(t.mode).toBe('combat');
+    expect(t.hp).toBe(1);
+    expect(t.pos).toEqual(far);
+    const loose = run(mk('combat'), 1, 1, { player });
+    expect(Object.values(loose.state.instances)[0]!.mode).toBe('returning');
   });
 });
 

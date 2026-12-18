@@ -114,7 +114,6 @@ export const MONSTERS: readonly MonsterDef[] = [
     bodyPlan: 'quadruped',
     profile: profile(2, 2, 1, 5, 4),
     respawnTicks: 25,
-    fleeHpPercent: 25,
     alwaysDrops: bones,
     dropTable: table([40, item('rat_tail')], [60, NOTHING]),
   }),
@@ -215,7 +214,6 @@ export const MONSTERS: readonly MonsterDef[] = [
     aggroRadius: 4,
     wanderRadius: 3,
     leashRadius: 10,
-    fleeHpPercent: 20,
     alwaysDrops: [...bones, coins(10, 40)],
     dropTable: withGear(table([25, item('bandit_bandana')], [20, coins(40, 120)], [55, NOTHING]), [
       [50, 'iron_sword'],

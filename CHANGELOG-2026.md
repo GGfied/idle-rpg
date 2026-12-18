@@ -2,6 +2,16 @@
 
 ## 2026-12-18
 
+### v0.2.14 · 2026-12-18 SGT
+
+**Monsters stand and fight**
+
+#### Fixed
+
+- **Your hits going missing** - a monster you're attacking no longer runs off when hurt or walks back home when chased
+  away from its spawn (it moved as fast as you, so you never caught up and it healed to full); it now stays and fights,
+  and only goes home once you walk away. Rats and bandits no longer flee at low health.
+
 ### v0.2.13 · 2026-12-18 SGT
 
 **Living 3D world**

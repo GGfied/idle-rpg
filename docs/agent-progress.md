@@ -128,3 +128,5 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 09:07 integrator K4 collision wiring: done — game/occupancy.ts (occupancyFor + npcTiles) used by movement tick, setDestination, approach/gather/facility/NPC/fish/cook paths, monsters blocked; collision.test.ts mutant-red; lint/test/build green
 - 09:16 graphics R6b: shadow casters trimmed, adaptive auto, stats split, async atlas bake done; village shadows-on calls 492->51 — next: integrator wires prewarmTextures
 - 09:22 graphics R8: ambient water/grass/tree-sway shader motion (ambient3d.ts), 0 extra draw calls — next: qa
+- 09:34 integrator C3 combat swings: store-level real step() never drops player swings on re-tap/diagonal/crowded (src/app/combatRetap.test.ts, mutant-red); only gap = returning/flee monsters outrun a walking player ~9 ticks — needs monsters agent — next: report
+- 09:40 monsters C3b: engaged monsters never flee/leash/return; flee opt-in only, every other tick; tests+lint+build green — next: qa

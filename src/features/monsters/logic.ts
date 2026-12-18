@@ -175,8 +175,17 @@ function stepInstance(
     events.push({ type: 'monsterDisengaged', id: m.id, reason });
   };
 
-  // Leash: chasing or fighting too far from home -> give up.
-  if ((m.mode === 'aggro' || m.mode === 'combat') && chebyshev(m.pos, m.home) > def.leashRadius) {
+  // A monster the player is fighting stands its ground: no leash, flee or heal-by-returning.
+  if (engaged && (m.mode === 'returning' || m.mode === 'flee')) {
+    m = { ...m, mode: 'combat', dest: null, fleeUntil: null };
+  }
+
+  // Leash: chasing too far from home (not while the player is fighting it) -> give up.
+  if (
+    !engaged &&
+    (m.mode === 'aggro' || m.mode === 'combat') &&
+    chebyshev(m.pos, m.home) > def.leashRadius
+  ) {
     disengage('leash');
     return { ...m, mode: 'returning', dest: null };
   }
@@ -219,7 +228,11 @@ function stepInstance(
     }
     case 'combat': {
       if (!player) return { ...m, mode: 'returning' };
-      if (def.fleeHpPercent > 0 && m.hp * 100 <= def.fleeHpPercent * def.profile.maxHp) {
+      if (
+        !engaged &&
+        def.fleeHpPercent > 0 &&
+        m.hp * 100 <= def.fleeHpPercent * def.profile.maxHp
+      ) {
         disengage('flee');
         return { ...m, mode: 'flee', fleeUntil: ctx.tick + FLEE_TICKS };
       }
@@ -235,7 +248,7 @@ function stepInstance(
         x: m.pos.x + Math.sign(m.pos.x - player.pos.x),
         y: m.pos.y + Math.sign(m.pos.y - player.pos.y),
       };
-      moveTo(freeStep(m.pos, away, ctx, taken));
+      if (ctx.tick % 2 === 0) moveTo(freeStep(m.pos, away, ctx, taken)); // never outpaces the player
       return m;
     }
     case 'returning': {
