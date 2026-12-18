@@ -166,9 +166,16 @@ describe('big world content', () => {
   it('spawn refs are real owning-module ids', () => {
     for (const s of trees) expect(['tree', 'oak_tree']).toContain(s.ref);
     for (const s of WORLD_DEF.spawns.filter((x) => x.type === 'object')) {
-      expect(['bank_booth', 'bank_chest', 'deposit_chest', 'furnace', 'anvil', 'altar']).toContain(
-        s.ref,
-      );
+      expect([
+        'bank_booth',
+        'bank_chest',
+        'deposit_chest',
+        'furnace',
+        'anvil',
+        'altar',
+        'qp_gate',
+        'cart_stop',
+      ]).toContain(s.ref);
     }
     for (const s of WORLD_DEF.spawns.filter((x) => x.type === 'npc'))
       expect([
@@ -188,7 +195,7 @@ describe('big world content', () => {
       const k = WORLD_DEF.terrainAt(s.x, s.y);
       expect(k, s.id).toBeDefined();
       expect(['water', 'wall']).not.toContain(k);
-      expect(WORLD_DEF.collisionAt(s.x, s.y)).toBe(s.type !== 'npc');
+      expect(WORLD_DEF.collisionAt(s.x, s.y)).toBe(s.type !== 'npc' && s.ref !== 'qp_gate');
     }
   });
 

@@ -1,3 +1,4 @@
+- 2026-12-18 New spawn zone = one SPAWNS row in data.ts + a test feeding SPAWNS with a rect zoneTiles; mutant via tar copy to /tmp (count 4->3) goes red.
 - 2026-12-18 Targeted (ctx.engaged) monsters must never leash/flee/return: a returning monster walking at player speed makes the player miss swings. Default fleeHpPercent 0; flee moves every other tick.
 - 2026-12-18 Collision: ctx.blocked (NPC tiles) + implicit player/monster tiles in a mutable Taken set updated per move in sorted-id order; arrival = Manhattan 1 (matches combat); freeStep sidesteps via ctx.step(from, neighbour).
 # monsters memory

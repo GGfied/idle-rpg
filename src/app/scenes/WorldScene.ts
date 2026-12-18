@@ -68,6 +68,7 @@ import {
 import { animatorImpactCounts, attemptLanded, swingImpactEvent } from '@app/scenes/swingClock';
 import type { SessionSnap } from '@app/scenes/swingClock';
 import { spotTile } from '@app/game/fishingSpots';
+import { skillTarget } from '@app/game/skillFacing';
 import { buildVfxContext, swingVfxEvent } from '@app/scenes/vfxContext';
 import { createNodeViews } from '@app/scenes/nodeViews';
 import type { NodeViews } from '@app/scenes/nodeViews';
@@ -486,9 +487,11 @@ export class WorldScene extends Phaser.Scene {
     const pos = game.movement.position;
     const before = this.trail;
     // A new fire lands on the tile the player just stepped off: snap, so no frame draws the body in the flames.
-    this.trail = newFire
-      ? snapTrail(before, pos, this.deps.tick())
-      : advanceTrail(before, pos, this.deps.tick());
+    const jumped = Math.hypot(pos.x - before.to.x, pos.y - before.to.y) > 3; // a cart ride: no gliding across the map
+    this.trail =
+      newFire || jumped
+        ? snapTrail(before, pos, this.deps.tick())
+        : advanceTrail(before, pos, this.deps.tick());
     this.ensureWindow(pos);
     this.buildings?.setInside(
       WORLD_DEF.buildings.find((b) => isInsideBuilding(b, pos.x, pos.y))?.id ?? null,
@@ -507,22 +510,8 @@ export class WorldScene extends Phaser.Scene {
       this.followPlayer();
     }
     this.wasGathering = session !== null;
-    const tree = session ? this.spawn(session.nodeId) : undefined;
-    if (tree && (tree.x !== pos.x || tree.y !== pos.y))
-      this.facing = facingFromStep(tree.x - pos.x, tree.y - pos.y);
-    const cookFire = game.cooking.session
-      ? game.firemaking.fires.find((f) => f.id === game.cooking.session?.objectId)
-      : undefined;
-    const faceTile = cookFire?.tile ?? game.firemaking.lighting?.tile;
-    if (faceTile && (faceTile.x !== pos.x || faceTile.y !== pos.y))
-      this.facing = facingFromStep(faceTile.x - pos.x, faceTile.y - pos.y);
-    const fishSpot = game.fishing.session
-      ? CONTENT.fishingSpots.get(game.fishing.session.spotId)
-      : undefined;
-    if (fishSpot) {
-      const t = spotTile(fishSpot, game.fishing);
-      if (t.x !== pos.x || t.y !== pos.y) this.facing = facingFromStep(t.x - pos.x, t.y - pos.y);
-    }
+    const face = skillTarget(game, CONTENT);
+    if (face) this.facing = facingFromStep(face.x - pos.x, face.y - pos.y);
   }
 
   /**

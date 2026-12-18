@@ -25,7 +25,8 @@ describe('collision matches what is drawn', () => {
   it('blocks every tree, rock, and non-npc placement', () => {
     for (const s of WORLD_DEF.spawns) {
       if (s.type === 'npc') continue;
-      expect(blocked(s.x, s.y), `${s.type} ${s.id}`).toBe(true);
+      // The gate is walkable data; the app blocks it while locked.
+      expect(blocked(s.x, s.y), `${s.type} ${s.id}`).toBe(s.ref !== 'qp_gate');
     }
     expect(WORLD_TREES.length).toBeGreaterThan(0);
     for (const t of [...WORLD_TREES, ...WORLD_ROCKS])

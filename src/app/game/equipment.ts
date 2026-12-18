@@ -53,7 +53,8 @@ const UNEQUIP_ERRORS: Record<UnequipError, string> = {
 /** Wield or wear an inventory item. Displaced gear goes back to the bag; failures say why in chat. */
 export function equipItem(g: GameState, content: Content, itemId: string): GameState {
   const levels = Object.fromEntries(SKILL_IDS.map((s) => [s, getLevel(g.progression, s)]));
-  const r = equip(g.equipment, g.inventory, itemId, levels, COMBAT_GEAR, content.items);
+  const qp = g.quests.questPoints;
+  const r = equip(g.equipment, g.inventory, itemId, levels, COMBAT_GEAR, content.items, qp);
   if (!r.ok) {
     if (r.error !== 'requirementNotMet') return addImportantChat(g, EQUIP_ERRORS[r.error]);
     const ctx = requirementContext(g, content.items);

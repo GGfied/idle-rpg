@@ -1,3 +1,4 @@
+- 2026-12-19: Bank tabs = optional `tab` on BankStack (omitted for tab 0), so old saves stay valid with no version bump; any bank code rebuilding entries must spread the entry or it drops tab. Tab locks live in BANK_TAB_REQUIREMENTS (data) and use core evaluateRequirement.
 - 2026-10-08: macOS sed -i needs an arg (BSD); use perl -pi -e for in-place edits. Bank code lives in bank.ts and reuses validQty/isPlain/hasExactKeys exported from logic.ts (not from index).
 - 2026-10-08: Bank deposit clamps to MAX_STACK room (partial ok, zero room = bankFull); depositAll is all-or-nothing per id; added extra error 'invalidQuantity' beyond the spec.
 - 2026-10-08: Bash cwd resets between calls and `cd` into a not-yet-existing dir fails silently, so heredocs land in the project root. `mkdir -p` first and use absolute paths for every write.

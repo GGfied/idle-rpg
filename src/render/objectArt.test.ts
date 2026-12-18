@@ -16,12 +16,14 @@ describe('object art', () => {
       'anvil',
       'bank_booth',
       'bank_chest',
+      'cart_stop',
       'deposit_chest',
       'furnace',
+      'qp_gate',
     ]);
     for (const k of KINDS) {
       expect(OBJECT_ART[k].rects.length).toBeGreaterThan(3);
-      expect(OBJECT_FOOTPRINTS[k]).toEqual({ w: 1, h: 1, blocking: true });
+      expect(OBJECT_FOOTPRINTS[k]).toEqual({ w: 1, h: 1, blocking: k !== 'qp_gate' });
       expect(VIEW_HIT_BOUNDS[k].up).toBeGreaterThan(0);
     }
   });

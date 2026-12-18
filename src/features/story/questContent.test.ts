@@ -11,6 +11,7 @@ import type { DialogueContext, DialogueIntent } from './types';
 /** Ids owned by other modules that quests and dialogues may mention (checked app-side against real data). */
 const KNOWN_ITEMS = [
   'feather',
+  'wayfarers_cape',
   'bronze_sword',
   'cooked_chicken',
   'bronze_dagger',

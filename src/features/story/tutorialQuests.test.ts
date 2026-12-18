@@ -4,6 +4,8 @@ import { DIALOGUES } from './data';
 import { QUESTS } from './questData';
 import { applyEvents, createQuests, questJournal, questStatus, startQuest } from './quests';
 import type { InputEvent, QuestContext, QuestsState } from './questTypes';
+import { advance, currentView, startDialogue } from './logic';
+import type { DialogueContext } from './types';
 
 const ids = (qs: typeof QUESTS) => qs.map((q) => q.id);
 const tutorials = QUESTS.filter((q) => q.tutorial);
@@ -107,5 +109,56 @@ describe('tutorial + storyline quests', () => {
     expect(camp?.flags).toContain('story_camp_leader_beaten');
     expect(camp?.items?.map((i) => i.itemId)).toContain('steel_kiteshield');
     expect(camp?.coins).toBeGreaterThanOrEqual(300);
+  });
+});
+
+describe('quest points guide dialogue', () => {
+  const mk = (qp: number): DialogueContext => ({
+    evaluate: (req) => ({
+      ...evaluateRequirement(req, {
+        skillLevel: () => 0,
+        itemCount: () => 0,
+        questDone: () => false,
+        flag: () => false,
+        questPoints: () => qp,
+      }),
+    }),
+  });
+  const menuIndex = (text: string) => {
+    const s = startDialogue('village_guide_greeting', mk(0));
+    const v = currentView(advance(s).state);
+    return v?.choices.find((c) => c.text.startsWith(text))?.index ?? -1;
+  };
+
+  it('info node is reachable and lists the unlocks', () => {
+    let st = advance(startDialogue('village_guide_greeting', mk(0))).state;
+    st = advance(st, menuIndex('About quest points')).state;
+    const lines: string[] = [];
+    for (let i = 0; i < 6 && currentView(st)?.choices.length === 0; i++) {
+      lines.push(currentView(st)?.text ?? '');
+      st = advance(st).state;
+    }
+    expect(lines.join(' ')).toMatch(/second bank tab.*Guild Supplies.*Old Grove.*20 coins.*cape/s);
+  });
+
+  it('cape choice is locked with text below 18 QP and gives the cape at 18', () => {
+    const open = (qp: number) => {
+      const s = advance(startDialogue('village_guide_greeting', mk(qp))).state;
+      const i = menuIndex('May I have the Wayfarer');
+      return { s, i, c: currentView(s)?.choices[i] };
+    };
+    const low = open(17);
+    expect(low.c?.locked).toBe(true);
+    expect(low.c?.hidden).toBe(false);
+    expect(low.c?.requirementText).toBeTruthy();
+    expect(advance(low.s, low.i).intents).toEqual([]);
+
+    const ok = open(18);
+    expect(ok.c?.locked).toBe(false);
+    const r = advance(ok.s, ok.i);
+    expect(r.intents).toEqual([
+      { type: 'giveItem', itemId: 'wayfarers_cape' },
+      { type: 'setFlag', flag: 'wayfarers_cape_given' },
+    ]);
   });
 });

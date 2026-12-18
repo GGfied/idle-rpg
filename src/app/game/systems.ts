@@ -224,7 +224,7 @@ export function createFacilitySystem(content: Content): System<GameState, AppEve
     const intent = here ? interactionFor(p.kind, p.optionId) : undefined;
     return {
       state: intent?.ok
-        ? applyIntent(next, { ...intent.value, objectId: p.objectId }, events)
+        ? applyIntent(next, { ...intent.value, objectId: p.objectId }, events, content)
         : next,
       events,
     };

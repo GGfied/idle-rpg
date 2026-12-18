@@ -231,9 +231,37 @@ export const VILLAGE_GUIDE_DIALOGUE: DialogueDef = {
         { text: 'Teach me a skill.', next: 'skills_menu' },
         { text: 'Any trouble in the village?', next: 'story_menu' },
         { text: 'Where is everything?', next: 'about' },
+        { text: 'About quest points...', next: 'qp_info' },
+        {
+          text: "May I have the Wayfarer's cape?",
+          next: 'cape_give',
+          requirement: { type: 'questPoints', points: 18 },
+        },
         { text: 'Goodbye.', next: 'bye' },
       ],
     },
+    qp_info: say('Quest points unlock things. 6: a second bank tab.', 'qp_info2'),
+    qp_info2: say(
+      '8: Guild Supplies. 10: the Old Grove gate, south-west off the shore road.',
+      'qp_info3',
+    ),
+    qp_info3: say(
+      '12: carts between Willowbrook, the quarry and the Old Grove, 20 coins.',
+      'qp_info4',
+    ),
+    qp_info4: say("18: the Wayfarer's cape. Ask me once you have them.", 'menu'),
+    // Story cannot see inventory or worn gear, so the cape can be claimed again freely (covers a lost one).
+    cape_give: {
+      type: 'action',
+      intent: { type: 'giveItem', itemId: 'wayfarers_cape' },
+      next: 'cape_flag',
+    },
+    cape_flag: {
+      type: 'action',
+      intent: { type: 'setFlag', flag: 'wayfarers_cape_given' },
+      next: 'cape_done',
+    },
+    cape_done: say('Wear it well, traveller. Lose it and I will find you another.', 'menu'),
     about: say('Bank by the square, forge east, shrine on the hill.', 'about2'),
     about2: say('Quarry is north, river south. Tap anywhere to walk.', 'menu'),
     skills_menu: {

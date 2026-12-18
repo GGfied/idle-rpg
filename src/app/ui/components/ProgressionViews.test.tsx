@@ -174,6 +174,16 @@ describe('GoalsCardView', () => {
     expect(html).toContain('Third');
     expect(html).not.toContain('Fourth');
   });
+  it('minimize button and chip', () => {
+    const onMinimize = vi.fn();
+    const onRestore = vi.fn();
+    find(card(false, { onMinimize }), 'Minimize goals')!.props.onClick!();
+    expect(onMinimize).toHaveBeenCalled();
+    const chip = card(false, { minimized: true, onRestore })!;
+    expect(txt(chip)).not.toContain('Talk to the Guide');
+    find(chip, 'Show goals')!.props.onClick!();
+    expect(onRestore).toHaveBeenCalled();
+  });
   it('renders nothing with no goals', () => {
     expect(card(false, { goals: [] })).toBeNull();
   });
@@ -182,8 +192,8 @@ describe('GoalsCardView', () => {
     const onDismiss = vi.fn();
     const onHint = vi.fn();
     const c = card(false, { onPin, onDismiss, onHint });
-    find(c, 'Pin Talk to the Guide')!.props.onClick!();
-    find(c, 'Dismiss Talk to the Guide')!.props.onClick!();
+    find(c, 'Pin this goal')!.props.onClick!();
+    find(c, 'Dismiss this goal')!.props.onClick!();
     find(c, 'Goal: Talk to the Guide')!.props.onClick!();
     expect(onPin).toHaveBeenCalledWith('g1');
     expect(onDismiss).toHaveBeenCalledWith('g1');

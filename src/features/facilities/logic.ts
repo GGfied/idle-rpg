@@ -1,8 +1,9 @@
-import type { Requirement } from '@core/contracts';
+import { evaluateRequirement } from '@core/contracts';
+import type { Requirement, RequirementContext } from '@core/contracts';
 import { err, ok } from '@core/utils';
 import type { Result } from '@core/utils';
 import type { Tile } from '@core/contracts';
-import { ASHES_ID, FACILITIES, LIGHTABLE_LOGS } from './data';
+import { ASHES_ID, FACILITIES, LIGHTABLE_LOGS, TRAVEL_DESTINATIONS } from './data';
 import type {
   FacilityDef,
   FacilityError,
@@ -16,6 +17,8 @@ import type {
   LightOutcome,
   LightableLogDef,
   ReachRule,
+  TravelDestination,
+  UseOutcome,
 } from './types';
 
 type Table = readonly FacilityDef[];
@@ -96,4 +99,40 @@ export function tickFires(
     } else live.push(f);
   }
   return { fires: live, events, drops };
+}
+
+/** First unmet requirement's text, or undefined when all are met. */
+function firstUnmet(reqs: readonly Requirement[], ctx: RequirementContext): string | undefined {
+  for (const r of reqs) {
+    const res = evaluateRequirement(r, ctx);
+    if (!res.met) return res.text;
+  }
+  return undefined;
+}
+
+/** Check an option's requirements: the intent when met, else a blocked reason (the requirement text). */
+export function useOption(
+  kind: string,
+  optionId: string | undefined,
+  ctx: RequirementContext,
+  table: Table = FACILITIES,
+): Result<UseOutcome, FacilityError> {
+  const def = facilityDef(kind, table);
+  if (!def) return err('unknownFacility');
+  const opt = findOption(def, optionId);
+  if (!opt) return err('unknownOption');
+  const reason = firstUnmet(opt.requires ?? [], ctx);
+  return ok(
+    reason === undefined ? { kind: 'intent', intent: opt.intent } : { kind: 'blocked', reason },
+  );
+}
+
+/** Whether the player may travel to a destination (unknown id = undefined). */
+export function travelBlockReason(
+  destinationId: string,
+  ctx: RequirementContext,
+  table: Readonly<Record<string, TravelDestination>> = TRAVEL_DESTINATIONS,
+): string | undefined {
+  const dest = Object.hasOwn(table, destinationId) ? table[destinationId] : undefined;
+  return dest ? firstUnmet(dest.requires, ctx) : 'Unknown destination';
 }

@@ -136,6 +136,8 @@ describe('notifications', () => {
     expect(Object.keys(store.getState().prefs.hud).sort()).toEqual([
       'chatFold',
       'chatbox',
+      'goalsCard',
+      'goalsMinimized',
       'hidden',
       'minimap',
       'orbs',

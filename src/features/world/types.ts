@@ -35,7 +35,14 @@ export interface FishingSpotSpawn {
 
 /** Kinds of interactive world objects; the owning module (bank) handles each kind. */
 export type ObjectKind =
-  'bank_chest' | 'bank_booth' | 'deposit_chest' | 'furnace' | 'anvil' | 'altar';
+  | 'bank_chest'
+  | 'bank_booth'
+  | 'deposit_chest'
+  | 'furnace'
+  | 'anvil'
+  | 'altar'
+  | 'qp_gate'
+  | 'cart_stop';
 
 export interface ObjectSpawn {
   /** Unique id for this placed object, e.g. 'bank_chest_1'. */

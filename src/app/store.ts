@@ -13,6 +13,7 @@ import { addImportantChat, addChat, filterNewChat } from '@app/game/chat';
 import {
   bankDeposit,
   bankDepositAll,
+  bankDepositToTab,
   bankWithdraw,
   closeBank,
   dropSlot,
@@ -35,6 +36,7 @@ import {
 import type { UseTarget } from '@app/game/actions';
 import { interactSpot } from '@app/game/fishing';
 import { attackMonster, buryItem, examineMonster } from '@app/game/combatActions';
+import { travelChoices, travelTo } from '@app/game/travel';
 import { feedProgress } from '@app/game/progress';
 import { buyItem, closeShop, openShop, sellItem } from '@app/game/shop';
 import { closeSmithingPicker, openSmithingPicker, smith } from '@app/game/smithing';
@@ -220,6 +222,10 @@ export interface AppState {
   /** Escape key: closes the bank (dialogue and settings close themselves in their own panels). */
   escape(): void;
   bankDeposit(slot: number, quantity: number | 'all'): void;
+  /** Deposit into a bank tab (tab 0 = main); a locked tab says why in chat. */
+  depositToTab(slot: number, quantity: number | 'all', tab: number): void;
+  /** Ride a cart from the stop you stand beside to another stop (fee, requirements and teleport). */
+  travelTo(fromId: string, destId: string): void;
   bankWithdraw(itemId: string, quantity: number | 'all'): void;
   bankDepositAll(): void;
   say(text: string): void;
@@ -293,13 +299,31 @@ export function createAppStore(
       ...(goalsStale ? { goals: goalsOf(g, questJournal.entries, achievementsView) } : {}),
     };
   };
+  // Cart stop destinations as a centred context menu; locked stops stay listed, greyed with the reason.
+  const travelMenu = (g: GameState, fromId: string): MenuState => ({
+    x: typeof window === 'undefined' ? 0 : Math.max(8, Math.round(window.innerWidth / 2) - 130),
+    y: typeof window === 'undefined' ? 0 : Math.round(window.innerHeight / 2),
+    title: 'Cart travel',
+    options: [
+      ...travelChoices(g, content, fromId).map((c) => ({
+        label: c.name,
+        onSelect: () => store.getState().travelTo(fromId, c.destId),
+        ...(c.locked === undefined ? {} : { locked: c.locked }),
+      })),
+      { label: 'Cancel', onSelect: () => undefined },
+    ],
+  });
   const joined = (s: AppState, next: GameState) => {
     const game = filterNewChat(s.game, next, s.prefs.notifications.gameMessages);
     const sel = s.useSelection;
     const keep = sel !== null && game.inventory.slots[sel.slot]?.itemId === sel.itemId;
+    // A cart stop asked for its destinations: show them as the (existing) context menu, then clear the request.
+    const ask = game.travel ?? null;
+    const cart = ask ? travelMenu(game, ask.fromId) : null;
     return {
+      ...(cart ? { menu: cart } : {}),
       ...derived(game, s.game, s),
-      game,
+      game: ask ? { ...game, travel: null } : game,
       dialogue: game.talk?.dialogue ?? null,
       speakerLook: lookOf(game),
       useSelection: keep ? sel : null,
@@ -440,6 +464,12 @@ export function createAppStore(
       if (get().game.smithingPicker) get().closeSmithingPicker();
     },
     bankDeposit: (slot, q) => set(act((g) => bankDeposit(g, content, slot, q))),
+    depositToTab: (slot, q, tab) => set(act((g) => bankDepositToTab(g, content, slot, q, tab))),
+    travelTo: (fromId, destId) => {
+      const out: AppEvent[] = [];
+      set(act((g) => travelTo(g, content, fromId, destId, out)));
+      if (out.length > 0) get().noteEvents(out);
+    },
     bankWithdraw: (id, q) => set(act((g) => bankWithdraw(g, content, id, q))),
     bankDepositAll: () => set(act((g) => bankDepositAll(g, content))),
     say: (text) => set(act((g) => addChat(g, text))),

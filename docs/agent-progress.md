@@ -200,3 +200,15 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 18:24 hud U2 shop gates: banner + locked rows + disabled buys, tests+mutants red — next: report
 - 18:32 integrator W2a: v7 slices (achievements/goals/flags), quest inputs + altarPrayed, achievements feed+rewards, shop req ctx — code done, tests green (4 foreign reds), mutant red — next: W2b goals ctx + HUD contracts
 - 18:40 integrator W2b: store achievementsView/queue/selectTitle, goals/pin/dismiss/focusHint (+hintPing marker), saveTrigger, 4 test fixes; lint/test/build green, phone shots viewed — next: qa
+- 18:54 facilities Q3: qp_gate + cart_stop, useOption/travelBlockReason, TRAVEL_FEE=20 — done, mutant red
+- 18:55 inventory Q1: QP-gated bank tab 1 (depositToTab, bankTabsAvailable) done, mutants red — next: report
+- 18:56 items Q4: wayfarers_cape item+equip def, equip() takes questPoints param — next: integrator passes QP, graphics icon
+- 18:56 map Q2: Old Grove (4,57)-(18,68) gate qp_gate old_grove_gate (11,57) + 3 cart_stop objects + CART_DESTINATIONS; world tests 105 green, mutants red — next: graphics/integrator ObjectKind qp_gate/cart_stop
+- 18:57 monsters Q2b: old_grove hill_boar x4 spawn + test, mutant red — next: report
+- 18:57 economy Q5b: QP_UNLOCKS extended (6 entries) — next: done
+- 18:58 story Q5: QP guide info node + Wayfarer's cape choice (locked <18 QP, free re-claim) — tests green, mutants red — next: integrator wires giveItem
+- 19:01 hud Q1b: bank tabs UI + coin balance in Inventory header + goals card minimize/Settings toggle + sheet-title removed, mutants red — next: integrator wires depositToTab, persistence adds hud.goalsCard/goalsMinimized
+- 19:03 persistence hud.goalsCard/goalsMinimized: added boolean prefs (no bump), tests + mutant red — next: hud/integrator consume
+- 19:08 graphics Q6: qp_gate/cart_stop art+3D, wall blocks 3D, wayfarers_cape colour+icon — done, tsc clean, render tests green, 4 mutants red — next: integrator wires
+- 19:21 integrator Q7+Q8: gate occupancy, cart menu+travelTo, depositToTab, cape QP, skillTarget facing 2D+3D — done; qpUnlocks.test mutant red; 3 foreign red tests named in report — next: qa
+- 19:28 integrator green-up: prefs keys, quests rats retry, death-reset wander-proof; lint/vitest/build green, cart menu phone shot viewed — next: none

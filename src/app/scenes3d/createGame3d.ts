@@ -12,6 +12,7 @@ import { advanceTrail, renderPosition, startTrail } from '@app/scenes/renderTrai
 import { WORLD_TILE_SOURCE } from '@app/scenes/worldTileSource';
 import { createMinimap3d } from '@app/minimap3d';
 import { CONTENT } from '@app/registry';
+import { skillTarget } from '@app/game/skillFacing';
 import { createNodes3d } from './nodes3d';
 import { createProps3d } from './props3d';
 import { createNpcs3d } from './npcs3d';
@@ -146,7 +147,14 @@ export function createGame3d(
     const prev = mover.state();
     // In combat the player faces the target (also standing still, or when it is 2 tiles away).
     const toFoe = foe && foe.mode !== 'dead' && !isMoving(prev) ? yawToward(prev, foe.pos) : null;
-    const at = mover.update(renderPosition(trail, deps.alpha()), toFoe ?? facing, dtSeconds());
+    // Skilling: face the tree, rock, spot, fire or furnace until the action ends or the player walks off.
+    const node = skillTarget(g, CONTENT);
+    const toNode = node && !isMoving(prev) ? yawToward(prev, node) : null;
+    const at = mover.update(
+      renderPosition(trail, deps.alpha()),
+      toFoe ?? toNode ?? facing,
+      dtSeconds(),
+    );
     world.moveFigure(PLAYER_FIGURE, at.x, at.y, at.yaw);
     world.setFollow(at.x, at.y);
     player.frame(isMoving(at), at.speed * 0.6);

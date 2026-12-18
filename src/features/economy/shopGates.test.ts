@@ -87,8 +87,15 @@ describe('quest point gates', () => {
   });
 
   it('QP_UNLOCKS is exported and matches the gates', () => {
-    expect(QP_UNLOCKS.map((u) => u.needQp)).toEqual([4, 8]);
-    expect(QP_UNLOCKS.map((u) => u.unlockId)).toEqual(['arms_iron_tier', 'guild_supplies']);
+    expect(QP_UNLOCKS.map((u) => u.needQp)).toEqual([4, 6, 8, 10, 12, 18]);
+    expect(QP_UNLOCKS.map((u) => u.unlockId)).toEqual([
+      'arms_iron_tier',
+      'bank_tab_2',
+      'guild_supplies',
+      'old_grove',
+      'cart_travel',
+      'wayfarers_cape',
+    ]);
   });
 });
 

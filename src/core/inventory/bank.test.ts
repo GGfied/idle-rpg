@@ -5,6 +5,10 @@ import {
   INVENTORY_SIZE,
   MAX_STACK,
   bankCount,
+  bankTabItems,
+  bankTabStatus,
+  bankTabsAvailable,
+  depositToTab,
   countItem,
   createBank,
   createInventory,
@@ -268,5 +272,54 @@ describe('serializeBank / deserializeBank', () => {
     const r = unwrap(deserializeBank(data, reg));
     expect(r.items[0]).not.toBe(data.items[0]);
     expect(r.items[0]?.quantity).toBe(MAX_STACK);
+  });
+});
+
+describe('quest-point bank tab', () => {
+  const ctxQp = (n: number) => ({
+    skillLevel: () => 1,
+    itemCount: () => 0,
+    questDone: () => false,
+    flag: () => false,
+    questPoints: () => n,
+  });
+  const inv = () => createInventory([{ itemId: 'logs', quantity: 5 }]);
+  it.each([
+    [0, [0]],
+    [5, [0]],
+    [6, [0, 1]],
+    [40, [0, 1]],
+  ])('at %i QP tabs are %j', (qp, tabs) => {
+    expect(bankTabsAvailable(ctxQp(qp))).toEqual(tabs);
+  });
+  it('locked deposit fails with text and changes nothing', () => {
+    const r = depositToTab(inv(), createBank(), 0, 'all', reg, 1, ctxQp(2));
+    expect(r.ok).toBe(false);
+    if (!r.ok)
+      expect(r.error).toEqual({ code: 'locked', text: 'Requires 6 Quest Points (you: 2)' });
+    expect(bankTabStatus(1, ctxQp(2)).met).toBe(false);
+  });
+  it('unlocked deposit lands in the tab, conserves items, keeps tab through withdraw', () => {
+    const m = unwrap(depositToTab(inv(), createBank(), 0, 3, reg, 1, ctxQp(6)));
+    expect(totals(m, 'logs')).toBe(5);
+    expect(bankTabItems(m.bank, 1)).toEqual([{ itemId: 'logs', quantity: 3, tab: 1 }]);
+    expect(bankTabItems(m.bank, 0)).toEqual([]);
+    const w = unwrap(withdraw(m.inv, m.bank, 'logs', 1, reg));
+    expect(bankTabItems(w.bank, 1)[0]?.quantity).toBe(2);
+  });
+  it('tab 0 deposit and unknown tab', () => {
+    const m = unwrap(depositToTab(inv(), createBank(), 0, 1, reg, 0, ctxQp(0)));
+    expect(bankTabItems(m.bank, 0)).toHaveLength(1);
+    expect(depositToTab(inv(), createBank(), 0, 1, reg, 7, ctxQp(99)).ok).toBe(false);
+  });
+  it('save round-trip keeps tabs; old saves and bad tabs', () => {
+    const m = unwrap(depositToTab(inv(), createBank(), 0, 3, reg, 1, ctxQp(6)));
+    const json: unknown = JSON.parse(JSON.stringify(serializeBank(m.bank)));
+    expect(unwrap(deserializeBank(json, reg))).toEqual(m.bank);
+    expect(deserializeBank({ items: [{ itemId: 'coins', quantity: 1 }] }, reg).ok).toBe(true);
+    for (const tab of [0, 2, -1, 1.5, '1'])
+      expect(deserializeBank({ items: [{ itemId: 'coins', quantity: 1, tab }] }, reg).ok).toBe(
+        false,
+      );
   });
 });

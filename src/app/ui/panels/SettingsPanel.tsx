@@ -4,6 +4,7 @@ import { volumeDescription, type VolumeChannel } from '@app/ui/settingDescriptio
 import { STEP_COUNT, stepToVolume, volumeToStep } from '@app/ui/volumeSteps';
 import { ToggleRow } from '@app/ui/components/ToggleRow';
 import { PREF_DESCRIPTIONS } from '@app/ui/settingDescriptions';
+import { goalsShown } from '@app/ui/goalsPrefs';
 import { useHud, useNotifications, useSetPref, useVisuals } from '@app/ui/prefs';
 import { StepControl } from '@app/ui/components/StepControl';
 import { useApp, useRuntime } from '@app/ui/context';
@@ -133,6 +134,17 @@ function World3dPref() {
   return <World3dRow on={on} onChange={(v) => setPref({ world3d: v })} />;
 }
 
+export function GoalsCardRow({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <ToggleRow
+      label="Goals card"
+      checked={on}
+      description={PREF_DESCRIPTIONS['hud.goalsCard'][String(on) as 'true' | 'false']}
+      onChange={onChange}
+    />
+  );
+}
+
 /** Screen + Notifications + Visuals: bound to `prefs`/`setPref`. */
 function PrefSections() {
   const hud = useHud();
@@ -158,6 +170,10 @@ function PrefSections() {
     <>
       <h3 className="settings-section">Screen</h3>
       {SCREEN_ROWS.map(([k, l]) => toggle('hud', k, hud[k], l))}
+      <GoalsCardRow
+        on={goalsShown(hud)}
+        onChange={(v) => setPref({ hud: { goalsCard: v } } as never)}
+      />
       <ToggleRow
         label="Show HUD"
         checked={!hud.hidden}

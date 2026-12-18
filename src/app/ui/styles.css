@@ -2043,8 +2043,7 @@ button {
 }
 
 /* Tab strip: icons on phones, text labels on desktop (never clipped) */
-.tabs .tab-icon,
-.sheet-title {
+.tabs .tab-icon {
   display: none;
 }
 .tabs button {
@@ -2062,12 +2061,6 @@ button {
   .tabs button {
     min-width: 44px;
     padding: 0;
-  }
-  .sheet-title {
-    display: block;
-    margin: 0 0 6px;
-    font-size: 1em;
-    color: var(--gold);
   }
 }
 @media (min-width: 768px) {
@@ -2248,5 +2241,53 @@ button {
     position: fixed;
     bottom: calc(8px + var(--chat-strip-h) + 56px);
     width: min(300px, calc(100vw - 320px));
+  }
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panel-head .coin-balance {
+  margin-bottom: 8px;
+}
+.coin-gain {
+  color: var(--gold);
+  font-weight: bold;
+}
+.coin-balance[data-gain] {
+  animation: coin-pulse 0.8s ease-out;
+}
+@keyframes coin-pulse {
+  0% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.goals-chip {
+  position: fixed;
+  top: calc(var(--mm) + 64px);
+  right: calc(var(--hud-w) + 8px);
+  z-index: 9;
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  color: var(--gold);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .goals-chip {
+    position: absolute;
+    top: auto;
+    right: auto;
+    left: 8px;
+    bottom: calc(100% + var(--chat-strip-h) + 4px);
   }
 }

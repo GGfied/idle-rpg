@@ -34,6 +34,8 @@ describe('preferences defaults', () => {
       hidden: false,
       sheetFold: 'auto',
       chatFold: 'auto',
+      goalsCard: true,
+      goalsMinimized: false,
     });
     expect(p.notifications).toEqual({
       levelUpPopup: true,
@@ -68,6 +70,8 @@ describe('preferences set', () => {
       hidden: false,
       sheetFold: 'auto',
       chatFold: 'auto',
+      goalsCard: true,
+      goalsMinimized: false,
     });
     expect(p.sound.volumes).toEqual({ master: 0.7, sfx: 0.2, ui: 1, music: 0.6, ambience: 0.8 });
     expect(stored(storage).version).toBe(PREFS_VERSION);
@@ -312,6 +316,37 @@ describe('preferences additive fields (no version bump)', () => {
     const { store } = make();
     store.set({ sound: { volumes: { music: 9, ambience: -1 } } });
     expect(store.get().sound.volumes).toMatchObject({ music: 1, ambience: 0 });
+  });
+});
+
+const envGoals = (prefs: unknown) => JSON.stringify({ version: PREFS_VERSION, prefs });
+describe.each([
+  ['goalsCard', true, false],
+  ['goalsMinimized', false, true],
+] as const)('hud.%s (additive, no version bump)', (key, def, other) => {
+  it('defaults, also for old prefs without the key', () => {
+    expect(make().store.get().hud[key]).toBe(def);
+    expect(defaultPreferences().hud[key]).toBe(def);
+    const old = make({ [PREFS_KEY]: envGoals({ hud: { minimap: false } }) }).store.get();
+    expect(old.hud[key]).toBe(def);
+    expect(old.hud.minimap).toBe(false);
+  });
+  it('setPref round-trips', () => {
+    const { store, storage } = make();
+    expect(store.set({ hud: { [key]: other } }).ok).toBe(true);
+    expect(stored(storage).version).toBe(PREFS_VERSION);
+    expect(stored(storage).prefs.hud[key]).toBe(other);
+    expect(createPreferencesStore({ storage }).get().hud[key]).toBe(other);
+    expect(store.set({ hud: { [key]: def } }).ok).toBe(true);
+    expect(createPreferencesStore({ storage }).get().hud[key]).toBe(def);
+  });
+  it.each([['yes'], [1], [null], [{}], ['__proto__']])('bad stored %j falls back', (bad) => {
+    expect(make({ [PREFS_KEY]: envGoals({ hud: { [key]: bad } }) }).store.get().hud[key]).toBe(def);
+  });
+  it('set rejects a non-boolean', () => {
+    const { store } = make();
+    expect(store.set({ hud: { [key]: 'no' as unknown as boolean } }).ok).toBe(false);
+    expect(store.get().hud[key]).toBe(def);
   });
 });
 

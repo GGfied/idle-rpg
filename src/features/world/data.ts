@@ -18,6 +18,7 @@ import type {
 import { FERNHAVEN_ROWS, FERNHAVEN_X0, FERNHAVEN_Y0 } from './areas/fernhaven';
 import { FOREST_ROWS, FOREST_X0, FOREST_Y0 } from './areas/forest';
 import { LAKE_ROWS, LAKE_X0, LAKE_Y0 } from './areas/lake';
+import { OLD_GROVE_ROWS, OLD_GROVE_X0, OLD_GROVE_Y0 } from './areas/oldGrove';
 import { VILLAGE_ROWS } from './areas/village';
 
 const t = (nodeId: string, defId: TreeSpawn['defId'], x: number, y: number): TreeSpawn => ({
@@ -74,6 +75,16 @@ export const QUARRY_ROCKS: readonly RockSpawn[] = [
   r('quarry_coal_3', 'coal_rock', 76, 42),
 ];
 
+/** Old Grove ore: iron and coal along the south wall (rows y66-67). */
+export const GROVE_ROCKS: readonly RockSpawn[] = [
+  r('grove_iron_1', 'iron_rock', 6, 67),
+  r('grove_iron_2', 'iron_rock', 8, 67),
+  r('grove_iron_3', 'iron_rock', 10, 66),
+  r('grove_coal_1', 'coal_rock', 13, 67),
+  r('grove_coal_2', 'coal_rock', 15, 66),
+  r('grove_coal_3', 'coal_rock', 17, 67),
+];
+
 /**
  * Greatmere shore fishing spots. Each spot hops between its candidate WATER tiles (y51, beside the
  * sand at y52); the first tile is the starting one. `defId` is fishing's spot def id.
@@ -117,6 +128,25 @@ export const FISHING_SPOTS: readonly FishingSpotSpawn[] = [
       { x: 29, y: 51 },
       { x: 32, y: 51 },
       { x: 35, y: 51 },
+    ],
+  },
+  // Old Grove pond (water x14-17, y60-63); every tile has a walkable shore neighbour inside the grove.
+  {
+    spotId: 'grove_net_1',
+    defId: 'net_spot',
+    tiles: [
+      { x: 14, y: 60 },
+      { x: 14, y: 62 },
+      { x: 15, y: 63 },
+    ],
+  },
+  {
+    spotId: 'grove_bait_1',
+    defId: 'bait_spot',
+    tiles: [
+      { x: 14, y: 61 },
+      { x: 14, y: 63 },
+      { x: 16, y: 63 },
     ],
   },
 ];
@@ -201,6 +231,15 @@ export const MAP_PATCHES: readonly MapPatch[] = [
   { id: 'lake', x0: LAKE_X0, y0: LAKE_Y0, rows: LAKE_ROWS, treePrefix: 'shore' },
   { id: 'forest', x0: FOREST_X0, y0: FOREST_Y0, rows: FOREST_ROWS, treePrefix: 'forest' },
   { id: 'fernhaven', x0: FERNHAVEN_X0, y0: FERNHAVEN_Y0, rows: FERNHAVEN_ROWS, treePrefix: 'fern' },
+  // Short path from the y53 shore road to the Old Grove gate (11,57).
+  { id: 'old_grove_road', x0: 11, y0: 54, rows: ['.', '.', '.'] },
+  {
+    id: 'old_grove',
+    x0: OLD_GROVE_X0,
+    y0: OLD_GROVE_Y0,
+    rows: OLD_GROVE_ROWS,
+    treePrefix: 'grove',
+  },
   { id: 'village', x0: 0, y0: 0, rows: VILLAGE_ROWS },
 ];
 
@@ -235,7 +274,24 @@ export const WORLD_OBJECT_SPAWNS: readonly ObjectSpawn[] = [
   { objectId: 'village_anvil', kind: 'anvil', x: 24, y: 12 },
   // Willowbrook Shrine: on the grass just east of the south road (x18), south of the green.
   { objectId: 'village_altar', kind: 'altar', x: 20, y: 17 },
+  // Old Grove gate: the only opening in the grove wall. Walkable in the data (see PASSABLE_OBJECT_KINDS);
+  // the app blocks it while the 10 QP requirement is unmet.
+  { objectId: 'old_grove_gate', kind: 'qp_gate', x: 11, y: 57 },
+  // Cart stops: on grass beside a walkable tile (see CART_DESTINATIONS).
+  { objectId: 'cart_willowbrook', kind: 'cart_stop', x: 20, y: 14 },
+  { objectId: 'cart_quarry', kind: 'cart_stop', x: 68, y: 41 },
+  { objectId: 'cart_old_grove', kind: 'cart_stop', x: 13, y: 58 },
 ];
+
+/** Object kinds that do not block movement (the app decides passability, e.g. a locked gate). */
+export const PASSABLE_OBJECT_KINDS: readonly ObjectSpawn['kind'][] = ['qp_gate'];
+
+/** Cart-stop instance id to the named location where the cart drops you (a walkable tile beside the stop). */
+export const CART_DESTINATIONS: Readonly<Record<string, string>> = {
+  cart_willowbrook: 'cart_willowbrook_dest',
+  cart_quarry: 'cart_quarry_dest',
+  cart_old_grove: 'cart_old_grove_dest',
+};
 
 /** NPCs standing on the enclosed staff tiles behind each bank booth (no wandering). */
 export const WORLD_NPC_SPAWNS: readonly NpcSpawn[] = [
@@ -275,6 +331,23 @@ export const namedLocations: Readonly<Record<string, NamedLocation>> = {
   fernhaven: { id: 'fernhaven', name: 'Fernhaven', tile: { x: 102, y: 69 } },
   fernhaven_bank: { id: 'fernhaven_bank', name: 'Fernhaven Bank', tile: { x: 94, y: 68 } },
   stonefold_quarry: { id: 'stonefold_quarry', name: 'Stonefold Quarry', tile: { x: 71, y: 43 } },
+  old_grove: { id: 'old_grove', name: 'The Old Grove', tile: { x: 11, y: 60 } },
+  old_grove_gate: { id: 'old_grove_gate', name: 'Old Grove Gate', tile: { x: 11, y: 56 } },
+  cart_willowbrook_dest: {
+    id: 'cart_willowbrook_dest',
+    name: 'Willowbrook Cart Stop',
+    tile: { x: 20, y: 15 },
+  },
+  cart_quarry_dest: {
+    id: 'cart_quarry_dest',
+    name: 'Stonefold Cart Stop',
+    tile: { x: 67, y: 41 },
+  },
+  cart_old_grove_dest: {
+    id: 'cart_old_grove_dest',
+    name: 'Old Grove Cart Stop',
+    tile: { x: 12, y: 58 },
+  },
 };
 
 /** Fallback for tiles outside every zone. */
@@ -337,6 +410,7 @@ export const AREA_ZONES: readonly AreaZone[] = [
     x1: 118,
     y1: 92,
   },
+  { id: 'old_grove', kind: 'forest', name: 'The Old Grove', x0: 4, y0: 57, x1: 18, y1: 68 },
 ];
 
 /** Walled structures; rects derived from the wall tiles in the ASCII patches (door on the edge). */
@@ -388,4 +462,6 @@ export const SPAWN_ZONES: readonly SpawnZone[] = [
   { id: 'wolf_hills', name: 'Wolf Hills', rects: [{ x0: 84, y0: 6, x1: 100, y1: 18 }] },
   { id: 'bandit_camp', name: 'Bandit Camp', rects: [{ x0: 86, y0: 31, x1: 98, y1: 41 }] },
   { id: 'skeleton_crypt', name: 'Skeleton Crypt', rects: [{ x0: 102, y0: 82, x1: 116, y1: 90 }] },
+  // Inside the walled Old Grove, south of the gate and clear of the cart stop.
+  { id: 'old_grove', name: 'The Old Grove', rects: [{ x0: 6, y0: 62, x1: 13, y1: 65 }] },
 ];

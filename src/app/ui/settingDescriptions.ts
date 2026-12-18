@@ -29,6 +29,10 @@ export const PREF_DESCRIPTIONS = {
     false: 'XP tracker hidden',
   },
   'hud.chatbox': { true: 'Chatbox shown', false: 'Chatbox hidden; messages are not shown' },
+  'hud.goalsCard': {
+    true: 'Goals card shown',
+    false: 'Goals card hidden; turn it on to see goals again',
+  },
   'hud.visible': {
     true: 'HUD shown',
     false: 'HUD hidden; tap Show HUD to bring it back',

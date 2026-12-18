@@ -207,6 +207,21 @@ for (const t of TIERS) {
 }
 for (const p of LEATHER) add(`leather_${p.kind}`, `Leather ${p.name}`, p, 1, 0);
 
+items.push({
+  id: 'wayfarers_cape',
+  name: "Wayfarer's cape",
+  examine: "A cape worn by those who've finished every task in Willowbrook.",
+  value: 500,
+  stackable: false,
+  icon: 'wayfarers_cape',
+});
+equipment.push({
+  itemId: 'wayfarers_cape',
+  slot: 'cape',
+  requirements: [{ type: 'questPoints', points: 18 }],
+  bonuses: { attack: 2, defence: 2, meleeStrength: 1 },
+});
+
 /** Combat gear item definitions (merge into the item registry). */
 export const COMBAT_GEAR_ITEMS: readonly ItemDef[] = defineItems(items);
 /** Combat gear data keyed by item id. */

@@ -14,6 +14,11 @@ function setup() {
       game: {
         movement: { position: pos },
         combat: { target: null },
+        gathering: { session: null },
+        fishing: { session: null, spots: {} },
+        cooking: { session: null },
+        smithing: { session: null },
+        firemaking: { fires: [], lighting: null },
         monsters: { instances: {} },
       },
       closeMenu: vi.fn(),

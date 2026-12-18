@@ -153,7 +153,9 @@ describe('starter data', () => {
       expect(EQUIPMENT_SLOTS).toContain(d.slot);
       expect(d.attackSpeedTicks !== undefined).toBe(d.slot === 'weapon');
       for (const r of d.requirements) {
-        expect(r.type === 'skillLevel' && r.level >= 1 && r.level <= 99).toBe(true);
+        expect(
+          r.type === 'questPoints' || (r.type === 'skillLevel' && r.level >= 1 && r.level <= 99),
+        ).toBe(true);
       }
     }
     expect(COMBAT_GEAR.size).toBe(COMBAT_GEAR_ITEMS.length);
@@ -179,5 +181,33 @@ describe('save', () => {
     expect(j.ok && j.value).toEqual(worn({ shield: 'iron_kiteshield' }));
     expect(deserializeEquipment(null, COMBAT_GEAR).ok).toBe(false);
     expect(deserializeEquipment([], COMBAT_GEAR).ok).toBe(false);
+  });
+});
+
+describe("Wayfarer's cape", () => {
+  it('is defined as an untradeable-style non-stackable cape item', () => {
+    const item = COMBAT_GEAR_ITEMS.find((i) => i.id === 'wayfarers_cape');
+    expect(item?.stackable).toBe(false);
+    expect(COMBAT_GEAR.get('wayfarers_cape')?.slot).toBe('cape');
+  });
+  it.each([
+    [17, false],
+    [18, true],
+  ])('with %i quest points equip ok = %s', (qp, ok) => {
+    const r = equip(
+      createEquipment(),
+      inv('wayfarers_cape'),
+      'wayfarers_cape',
+      L,
+      COMBAT_GEAR,
+      items,
+      qp,
+    );
+    expect(r.ok).toBe(ok);
+    if (!r.ok) expect(r.error).toBe('requirementNotMet');
+  });
+  it('is blocked by default (no quest points passed)', () => {
+    const r = run(createEquipment(), inv('wayfarers_cape'), 'wayfarers_cape');
+    expect(r.ok).toBe(false);
   });
 });

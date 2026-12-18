@@ -1,5 +1,11 @@
 import { defineItems } from '@core/items';
-import type { AltarMessages, FacilityDef, FireMessages, LightableLogDef } from './types';
+import type {
+  AltarMessages,
+  FacilityDef,
+  FireMessages,
+  LightableLogDef,
+  TravelDestination,
+} from './types';
 
 export const FACILITIES: FacilityDef[] = [
   {
@@ -65,7 +71,45 @@ export const FACILITIES: FacilityDef[] = [
       },
     ],
   },
+  {
+    kind: 'qp_gate',
+    name: 'Old Grove gate',
+    examine: 'A weathered gate. The keeper only lets experienced adventurers through.',
+    reach: 'adjacent4',
+    options: [
+      {
+        id: 'open',
+        label: 'Open',
+        intent: { type: 'passGate', facilityId: 'qp_gate' },
+        requires: [{ type: 'questPoints', points: 10 }],
+      },
+    ],
+  },
+  {
+    kind: 'cart_stop',
+    name: 'Cart stop',
+    examine: 'A wooden stop where a cart driver carries travellers between towns.',
+    reach: 'adjacent4',
+    options: [
+      {
+        id: 'travel',
+        label: 'Travel',
+        intent: { type: 'openTravel', facilityId: 'cart_stop' },
+        requires: [{ type: 'questPoints', points: 12 }],
+      },
+    ],
+  },
 ];
+
+/** Coins (wallet) charged per cart trip. */
+export const TRAVEL_FEE = 20;
+
+/** Cart destinations keyed by cart stop instance id. */
+export const TRAVEL_DESTINATIONS: Readonly<Record<string, TravelDestination>> = {
+  cart_willowbrook: { name: 'Willowbrook', requires: [] },
+  cart_quarry: { name: 'Quarry', requires: [] },
+  cart_old_grove: { name: 'Old Grove', requires: [{ type: 'questPoints', points: 10 }] },
+};
 
 export const ALTAR_MESSAGES: AltarMessages = {
   recharged: 'You recharge your prayer points at the altar.',

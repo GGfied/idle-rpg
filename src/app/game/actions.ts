@@ -1,7 +1,7 @@
 import { occupancyFor } from '@app/game/occupancy';
 /** Player intents as pure state changes. The store calls these; the tick does the rest. */
 import type { Tile } from '@core/contracts';
-import { countItem, deposit, itemIds, swapSlots, withdraw } from '@core/inventory';
+import { countItem, deposit, depositToTab, itemIds, swapSlots, withdraw } from '@core/inventory';
 import { isDepleted } from '@core/skills';
 import {
   TINDERBOX_ID,
@@ -21,7 +21,7 @@ import type { Content } from '@app/registry';
 import { addChat, addImportantChat } from '@app/game/chat';
 import { dropSlot, takeGround } from '@app/game/ground';
 import { findPathToTalk } from '@app/game/reach';
-import { meets } from '@app/game/requirements';
+import { evaluate, meets, requirementContext } from '@app/game/requirements';
 import { nothingLeft } from '@app/game/gatherMessages';
 import type { GameState } from '@app/game/types';
 
@@ -153,8 +153,11 @@ export function interactFacility(
   const pending = state.pendingFacility;
   if (pending?.objectId === objectId && pending.optionId === option.id) return state;
   const s = cancelActions(state);
-  if (requirementsFor(obj.kind, option.id).some((r) => !meets(s, r)))
-    return addImportantChat(s, "You can't use that yet.");
+  const unmet = requirementsFor(obj.kind, option.id).find((r) => !meets(s, r));
+  if (unmet) {
+    const why = evaluate(s, unmet, content.items).text;
+    return addImportantChat(s, `You can't use that yet. ${why}.`);
+  }
   if (reachRuleFor(obj.kind) !== 'adjacent4') return s;
   const path = findPathToAdjacent(content.grid, s.movement.position, obj, {
     occupied: occupancyFor(s, content),
@@ -237,6 +240,27 @@ export function bankDeposit(
   const itemId = state.inventory.slots[slot]?.itemId;
   const r = deposit(state.inventory, state.bank, slot, quantity, content.items);
   if (!r.ok) return addImportantChat(state, BANK_ERRORS[r.error] ?? 'You cannot deposit that.');
+  const moved = itemId ? countItem(state.inventory, itemId) - countItem(r.value.inv, itemId) : 0;
+  const next = { ...state, inventory: r.value.inv, bank: r.value.bank };
+  return itemId ? addChat(next, `You deposit ${moved} ${itemName(content, itemId)}.`) : next;
+}
+
+/** Deposit into a bank tab; a locked tab changes nothing and says why. */
+export function bankDepositToTab(
+  state: GameState,
+  content: Content,
+  slot: number,
+  quantity: number | 'all',
+  tab: number,
+): GameState {
+  const itemId = state.inventory.slots[slot]?.itemId;
+  const ctx = requirementContext(state, content.items);
+  const r = depositToTab(state.inventory, state.bank, slot, quantity, content.items, tab, ctx);
+  if (!r.ok) {
+    const e = r.error;
+    if (typeof e === 'object') return addImportantChat(state, `${e.text}.`);
+    return addImportantChat(state, BANK_ERRORS[e] ?? 'You cannot deposit that.');
+  }
   const moved = itemId ? countItem(state.inventory, itemId) - countItem(r.value.inv, itemId) : 0;
   const next = { ...state, inventory: r.value.inv, bank: r.value.bank };
   return itemId ? addChat(next, `You deposit ${moved} ${itemName(content, itemId)}.`) : next;

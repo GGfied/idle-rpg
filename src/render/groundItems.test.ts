@@ -286,6 +286,7 @@ describe('one icon source per item (inventory === bank === ground)', () => {
       'leather_chaps',
       'leather_gloves',
       'leather_boots',
+      'wayfarers_cape',
     ];
     expect(itemIconIds()).toEqual([...IDS].sort());
   });

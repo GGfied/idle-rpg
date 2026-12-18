@@ -97,6 +97,30 @@ const FACILITY_PIECES: Record<string, Piece[]> = {
     },
   ],
   altar: ALTAR_PIECES,
+  qp_gate: [
+    { geo: box(0.3, 0.95, 0.5), ...sc(lighten(STONE, 1.1)), pos: [-0.35, 0.475, 0] }, // wall stubs
+    { geo: box(0.3, 0.95, 0.5), ...sc(lighten(STONE, 1.1)), pos: [0.35, 0.475, 0] },
+    { geo: box(1, 0.12, 0.54), ...sc(lighten(STONE, 1.3)), pos: [0, 1.0, 0] }, // lintel
+    { geo: box(0.46, 0.8, 0.08), color: lighten(WOOD, 0.9), pos: [-0.23, 0.4, 0.05] }, // gate leaves
+    { geo: box(0.46, 0.8, 0.08), color: lighten(WOOD, 0.9), pos: [0.23, 0.4, 0.05] },
+    { geo: box(0.92, 0.07, 0.1), color: IRON, pos: [0, 0.65, 0.07] }, // iron bands
+    { geo: box(0.92, 0.07, 0.1), color: IRON, pos: [0, 0.2, 0.07] },
+    { geo: box(0.16, 0.2, 0.05), color: lighten(IRON, 0.7), pos: [0, 0.42, 0.12] }, // lock plate
+    { geo: box(0.05, 0.05, 0.03), color: GOLD, pos: [0, 0.42, 0.15] },
+  ],
+  cart_stop: [
+    { geo: box(0.07, 0.95, 0.07), color: lighten(WOOD, 0.7), pos: [-0.32, 0.475, -0.2] }, // signpost
+    { geo: box(0.4, 0.2, 0.05), color: lighten(WOOD, 1.2), pos: [-0.2, 0.85, -0.2] }, // sign board
+    { geo: box(0.2, 0.04, 0.06), color: GOLD, pos: [-0.2, 0.85, -0.17] },
+    { geo: box(0.6, 0.06, 0.42), color: WOOD, pos: [0.1, 0.3, 0.1] }, // cart bed
+    { geo: box(0.6, 0.14, 0.04), color: lighten(WOOD, 1.2), pos: [0.1, 0.4, 0.3] }, // sides
+    { geo: box(0.6, 0.14, 0.04), color: lighten(WOOD, 1.2), pos: [0.1, 0.4, -0.1] },
+    { geo: box(0.04, 0.14, 0.42), color: lighten(WOOD, 1.2), pos: [-0.2, 0.4, 0.1] },
+    { geo: cyl(0.16, 0.16, 0.05, 10).rotateX(Math.PI / 2), color: IRON, pos: [0.1, 0.16, 0.34] }, // wheels
+    { geo: cyl(0.16, 0.16, 0.05, 10).rotateX(Math.PI / 2), color: IRON, pos: [0.1, 0.16, -0.14] },
+    { geo: box(0.4, 0.04, 0.04), color: lighten(WOOD, 0.8), pos: [0.55, 0.45, 0.1] }, // handle
+    { geo: box(0.22, 0.14, 0.26), color: 0xc9a05a, pos: [0.0, 0.46, 0.1] }, // sacks
+  ],
   crate: [
     { geo: box(0.7, 0.7, 0.7), color: 0x9a7444, pos: [0, 0.35, 0] },
     { geo: box(0.74, 0.08, 0.74), color: WOOD, pos: [0, 0.1, 0] },
@@ -155,6 +179,27 @@ export function buildPile(g: GroundItem3d, slot: number): THREE.Group {
 const DECK = 0x8a5f33;
 const DECK_Y = 0.02;
 const PLANKS = 4;
+
+const WALL_H = 0.95;
+const WALL_BLOCK = trackShared(box(1, WALL_H, 1));
+
+/** One merged mesh of raised stone blocks for every 'wall' terrain tile (null when there are none). */
+export function buildWallBlocks(src: TileSource): THREE.Mesh | null {
+  const pieces: Piece[] = [];
+  for (let y = 0; y < src.height; y++)
+    for (let x = 0; x < src.width; x++) {
+      if (src.kindAt(x, y) !== 'wall') continue;
+      const n = tileNoise(x * 3 + 1, y * 5 + 2);
+      pieces.push({
+        geo: WALL_BLOCK,
+        ...sc(lighten(STONE, 0.95 + n * 0.2)),
+        pos: [x + 0.5, WALL_H / 2, y + 0.5],
+        scale: [1, 1 + (n - 0.5) * 0.12, 1],
+      });
+    }
+  if (pieces.length === 0) return null;
+  return new THREE.Mesh(merge(pieces), vertexMat());
+}
 
 /** One merged mesh of plank decks + rails for every 'bridge' tile (null when there are none). */
 export function buildBridges(src: TileSource): THREE.Mesh | null {

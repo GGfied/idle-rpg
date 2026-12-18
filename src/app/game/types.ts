@@ -118,6 +118,8 @@ export interface GameState {
   pendingGround: { id: string } | null;
   /** Latest game tick number, so intents can stamp drops (not saved). */
   tick: number;
+  /** A cart stop asked for its destination list; the store turns it into a menu and clears it (not saved). */
+  travel?: { fromId: string } | null;
   /** Whether the bank panel is open (not saved). */
   bankOpen: boolean;
   /** Id of the shop panel that is open, or null (not saved). */

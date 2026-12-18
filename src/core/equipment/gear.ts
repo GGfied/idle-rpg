@@ -61,6 +61,7 @@ export function equip(
   levels: Readonly<Record<string, number>>,
   defs: EquipmentTable,
   items: ItemRegistry,
+  questPoints = 0,
 ): Result<EquipResult, EquipError> {
   const def = defs.get(itemId);
   if (!def) return err('notEquippable');
@@ -70,6 +71,7 @@ export function equip(
     itemCount: () => 0,
     questDone: () => false,
     flag: () => false,
+    questPoints: () => questPoints,
   };
   if (def.requirements.some((r) => !evaluateRequirement(r, ctx).met)) {
     return err('requirementNotMet');

@@ -1,9 +1,25 @@
 import type { ReactNode } from 'react';
 
-export function Panel({ title, children }: { title?: string; children: ReactNode }) {
+/** `aside` sits right-aligned in the title row (e.g. the coin balance). */
+export function Panel({
+  title,
+  aside,
+  children,
+}: {
+  title?: string;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="panel">
-      {title ? <h2 className="panel-title">{title}</h2> : null}
+      {title && aside ? (
+        <div className="panel-head">
+          <h2 className="panel-title">{title}</h2>
+          {aside}
+        </div>
+      ) : title ? (
+        <h2 className="panel-title">{title}</h2>
+      ) : null}
       {children}
     </section>
   );

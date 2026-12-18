@@ -13,6 +13,60 @@ import {
 } from './logic';
 import { ALTAR_MESSAGES, FACILITY_ITEMS, LIGHTABLE_LOGS, LIGHT_TICKS, STEP_ASIDE } from './data';
 import type { FireState, LightInput } from './types';
+import { TRAVEL_DESTINATIONS, TRAVEL_FEE } from './data';
+import { travelBlockReason, useOption } from './logic';
+
+const qp = (n: number) => ({
+  skillLevel: () => 1,
+  itemCount: () => 0,
+  questDone: () => false,
+  flag: () => false,
+  questPoints: () => n,
+});
+
+describe('quest point gates and carts', () => {
+  it('gate blocks under 10 QP with readable text', () => {
+    expect(useOption('qp_gate', 'open', qp(4))).toEqual({
+      ok: true,
+      value: { kind: 'blocked', reason: 'Requires 10 Quest Points (you: 4)' },
+    });
+  });
+  it('gate passes at 10 QP and is the default option', () => {
+    expect(useOption('qp_gate', undefined, qp(10))).toEqual({
+      ok: true,
+      value: { kind: 'intent', intent: { type: 'passGate', facilityId: 'qp_gate' } },
+    });
+  });
+  it('cart needs 12 QP', () => {
+    expect(useOption('cart_stop', 'travel', qp(11))).toEqual({
+      ok: true,
+      value: { kind: 'blocked', reason: 'Requires 12 Quest Points (you: 11)' },
+    });
+    expect(useOption('cart_stop', 'travel', qp(12))).toEqual({
+      ok: true,
+      value: { kind: 'intent', intent: { type: 'openTravel', facilityId: 'cart_stop' } },
+    });
+  });
+  it('unknown kind/option error', () => {
+    expect(useOption('nope', 'x', qp(99))).toEqual({ ok: false, error: 'unknownFacility' });
+    expect(useOption('qp_gate', 'x', qp(99))).toEqual({ ok: false, error: 'unknownOption' });
+  });
+  it('destinations data and fee', () => {
+    expect(Object.keys(TRAVEL_DESTINATIONS).sort()).toEqual([
+      'cart_old_grove',
+      'cart_quarry',
+      'cart_willowbrook',
+    ]);
+    expect(TRAVEL_DESTINATIONS.cart_old_grove?.name).toBe('Old Grove');
+    expect(TRAVEL_FEE).toBe(20);
+  });
+  it('Old Grove stop needs the gate requirement; others free', () => {
+    expect(travelBlockReason('cart_old_grove', qp(9))).toBe('Requires 10 Quest Points (you: 9)');
+    expect(travelBlockReason('cart_old_grove', qp(10))).toBeUndefined();
+    expect(travelBlockReason('cart_quarry', qp(0))).toBeUndefined();
+    expect(travelBlockReason('nowhere', qp(99))).toBe('Unknown destination');
+  });
+});
 
 const PANELS = ['bankPanel', 'depositPanel'];
 const RECIPE_GROUPS = ['range', 'furnace', 'anvil', 'cooking'];
@@ -33,7 +87,7 @@ describe('facility data', () => {
       expect(o.label).toBeTruthy();
       const i = o.intent;
       if (i.type === 'openPanel') expect(PANELS).toContain(i.panel);
-      else if (i.type === 'prayAtAltar')
+      else if (i.type === 'prayAtAltar' || i.type === 'passGate' || i.type === 'openTravel')
         expect(FACILITIES.map((f) => f.kind)).toContain(i.facilityId);
       else expect(RECIPE_GROUPS).toContain(i.recipeGroup);
     }

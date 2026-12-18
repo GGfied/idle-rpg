@@ -29,6 +29,8 @@ export function defaultPreferences(_legacyReducedMotion?: boolean): Preferences 
       hidden: false,
       sheetFold: 'auto',
       chatFold: 'auto',
+      goalsCard: true,
+      goalsMinimized: false,
     },
     notifications: {
       levelUpPopup: true,

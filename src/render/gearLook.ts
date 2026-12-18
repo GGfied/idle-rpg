@@ -7,7 +7,7 @@
  */
 import { mix } from './figureArt';
 import type { FigureGear, FigureLook } from './figureArt';
-import { parseGear, TIER_COLORS } from './gearParse';
+import { parseGear, SPECIAL_CAPES, TIER_COLORS } from './gearParse';
 import type { GearSlot } from './gearParse';
 
 /** Item id per worn slot (the game's `EquipmentState` fits: extra slots and nulls are fine). */
@@ -22,6 +22,7 @@ const VISIBLE = ['head', 'body', 'legs', 'hands', 'feet', 'shield', 'cape', 'nec
 
 /** Cape colour: a tier prefix ('iron_cape') else the default red. */
 function accessoryColor(id: string, fallback: number): number {
+  if (Object.hasOwn(SPECIAL_CAPES, id)) return SPECIAL_CAPES[id]!.color;
   const tier = id.split('_')[0] ?? '';
   return Object.hasOwn(TIER_COLORS, tier) ? TIER_COLORS[tier]! : fallback;
 }

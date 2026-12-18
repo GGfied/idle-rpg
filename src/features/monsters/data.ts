@@ -252,6 +252,7 @@ export const SPAWNS: readonly SpawnEntry[] = [
   { zoneId: 'spider_cellar', monsterId: 'rat', count: 2 },
   { zoneId: 'wolf_hills', monsterId: 'wolf', count: 4 },
   { zoneId: 'wolf_hills', monsterId: 'hill_boar', count: 3 },
+  { zoneId: 'old_grove', monsterId: 'hill_boar', count: 4 },
   { zoneId: 'bandit_camp', monsterId: 'bandit', count: 4 },
   { zoneId: 'skeleton_crypt', monsterId: 'skeleton', count: 4 },
   { zoneId: 'skeleton_crypt', monsterId: 'cave_bat', count: 2 },

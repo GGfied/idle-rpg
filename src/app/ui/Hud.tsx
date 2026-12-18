@@ -18,9 +18,10 @@ import { useHud, useSetPref } from '@app/ui/prefs';
 import { useFold } from '@app/ui/hudFold';
 import { QuestCompletePopup, QuestPanel } from '@app/ui/panels/QuestPanel';
 import { AchievementToast } from '@app/ui/panels/AchievementsPanel';
+import { goalsShown } from '@app/ui/goalsPrefs';
 import { GoalsCard } from '@app/ui/panels/GoalsCard';
 import { PrayerPanel } from '@app/ui/panels/PrayerPanel';
-import { TabButtons, tabTitle } from '@app/ui/components/TabStrip';
+import { TabButtons } from '@app/ui/components/TabStrip';
 import { selectTab } from '@app/ui/tabSelect';
 import { useHudInset } from '@app/ui/useHudInset';
 import { SettingsButton, SettingsPanel, useSettingsOpen } from '@app/ui/panels/SettingsPanel';
@@ -77,7 +78,7 @@ export function Hud() {
       ) : (
         <>
           {hud.chatbox ? <ChatBox /> : null}
-          <GoalsCard />
+          {goalsShown(hud) ? <GoalsCard /> : null}
           {hud.skillTracker ? <SkillTracker /> : null}
           <div className="topright">
             {hud.orbs ? <Orbs /> : null}
@@ -122,7 +123,6 @@ export function Hud() {
           </button>
         </nav>
         <div className="hud-body">
-          <h2 className="sheet-title">{tabTitle(tab, settings)}</h2>
           {settings ? <SettingsPanel /> : null}
           {!settings && tab === 'inventory' ? <InventoryPanel /> : null}
           {!settings && tab === 'equipment' ? <EquipmentPanel /> : null}

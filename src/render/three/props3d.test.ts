@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createWorld3d, type RendererLike, type World3d } from './world3d';
-import { FACILITY_KINDS, facilityKey } from './props3d';
+import { FACILITY_KINDS, buildWallBlocks, facilityKey } from './props3d';
 import { MAX_FIRE_LIGHTS } from './fire3d';
 import { itemIconSource } from '@render/itemIcons';
 import { groundSpriteMaterial } from './groundSprites3d';
@@ -280,5 +280,31 @@ describe('draw-call budget', () => {
     });
     const props = calls - (w.ground!.land.length + w.ground!.water.length) - 1; // minus the sky dome
     expect(props).toBe(58); // 57 + the grass-tuft InstancedMesh (1 draw call)
+  });
+});
+
+describe('qp_gate and cart_stop 3D', () => {
+  it.each(['qp_gate', 'cart_stop'])('%s has its own model and is pickable', (kind) => {
+    expect(FACILITY_KINDS).toContain(kind);
+    const w = makeWorld();
+    w.addFacility('q1', kind, 12, 12);
+    const g = byPick(w, 'q1') as THREE.Group;
+    expect(g.userData.kind).toBe(kind);
+    expect((g.children[0] as THREE.Mesh).geometry.getAttribute('position').count).toBeGreaterThan(
+      100,
+    );
+    const s = screenOf(w, 12, 12, 0.45);
+    expect(w.pickObject(s.cx, s.cy)).toBe('q1');
+  });
+});
+
+describe('wall blocks', () => {
+  it('raises one block per wall tile in a single mesh; none without walls', () => {
+    const src = (k: (x: number, y: number) => string) => ({ width: 4, height: 4, kindAt: k });
+    expect(buildWallBlocks(src(() => 'grass'))).toBeNull();
+    const m = buildWallBlocks(src((x, y) => (y === 1 && x !== 2 ? 'wall' : 'grass')))!;
+    expect(m.geometry.getAttribute('position').count).toBe(3 * 36);
+    m.geometry.computeBoundingBox();
+    expect(m.geometry.boundingBox!.max.y).toBeGreaterThan(0.85);
   });
 });

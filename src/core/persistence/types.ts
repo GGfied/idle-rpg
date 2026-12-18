@@ -61,6 +61,10 @@ export interface Preferences {
     /** Phone bottom sheet / chat fold; 'auto' = collapsed on phone, expanded on desktop (hud resolves). */
     sheetFold: 'auto' | 'collapsed' | 'expanded';
     chatFold: 'auto' | 'collapsed' | 'expanded';
+    /** Show the HUD goals card. */
+    goalsCard: boolean;
+    /** Goals card collapsed to its title bar. */
+    goalsMinimized: boolean;
   };
   notifications: {
     levelUpPopup: boolean;

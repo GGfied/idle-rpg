@@ -74,7 +74,11 @@ export const QP_UNLOCKS: readonly { unlockId: string; label: string; needQp: num
     label: 'Willowbrook Arms sells iron weapons and armour',
     needQp: 4,
   },
+  { unlockId: 'bank_tab_2', label: 'A second bank tab', needQp: 6 },
   { unlockId: 'guild_supplies', label: 'Willowbrook Guild Supplies opens', needQp: 8 },
+  { unlockId: 'old_grove', label: 'The Old Grove gate opens', needQp: 10 },
+  { unlockId: 'cart_travel', label: 'Cart travel between stops', needQp: 12 },
+  { unlockId: 'wayfarers_cape', label: "The Wayfarer's cape", needQp: 18 },
 ];
 
 /** Story-flag unlocks for the goals tracker (QP_UNLOCKS is quest-point only). */

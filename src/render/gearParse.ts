@@ -15,6 +15,11 @@ export const TIER_COLORS: Record<string, number> = {
   leather: 0x7a4e2a,
 };
 
+/** Special capes by full item id: body colour + gold trim (else capes tint by tier prefix). */
+export const SPECIAL_CAPES: Record<string, { color: number; trim: number }> = {
+  wayfarers_cape: { color: 0x1f9a92, trim: 0xe0b84a },
+};
+
 export type GearPiece =
   | 'dagger'
   | 'sword'

@@ -3,6 +3,7 @@ import type { PointerEvent } from 'react';
 import { CONTENT } from '@app/registry';
 import { useApp, useRuntime } from '@app/ui/context';
 import { ItemSlot } from '@app/ui/components/ItemSlot';
+import { CoinBalance } from '@app/ui/components/CoinBalance';
 import { Panel } from '@app/ui/components/Panel';
 import { dragStarted, dropTarget, slotTap } from '@app/ui/slotDrag';
 import {
@@ -121,7 +122,7 @@ export function InventoryPanel() {
 
   const ghostIcon = drag ? itemIconUrl(drag.itemId) : undefined;
   return (
-    <Panel title="Inventory">
+    <Panel title="Inventory" aside={<CoinBalance />}>
       <div className="slot-grid" data-dragging={drag ? true : undefined}>
         {slots.map((stack, i) => {
           const name = stack ? (CONTENT.items.get(stack.itemId)?.name ?? stack.itemId) : undefined;

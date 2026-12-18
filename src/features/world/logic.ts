@@ -12,6 +12,8 @@ import {
   QUARRY_ROCKS,
   SPAWN_ZONES,
   MAP_PATCHES,
+  GROVE_ROCKS,
+  PASSABLE_OBJECT_KINDS,
   WORLD_NPC_SPAWNS,
   WORLD_OBJECT_SPAWNS,
   TERRAIN_LEGEND,
@@ -73,6 +75,7 @@ export function buildWorld(): WorldDef {
   const counters: Record<string, number> = {};
   const spawns: Spawn[] = TREE_SPAWNS.map((s) => toSpawn('tree', s.nodeId, s.defId, s.x, s.y));
   for (const q of QUARRY_ROCKS) spawns.push(toSpawn('rock', q.nodeId, q.defId, q.x, q.y));
+  for (const q of GROVE_ROCKS) spawns.push(toSpawn('rock', q.nodeId, q.defId, q.x, q.y));
   for (let y = 0; y < heightTiles; y++) {
     for (let x = 0; x < widthTiles; x++) {
       const def = TREE_CHARS[chars[y]![x]!];
@@ -92,7 +95,11 @@ export function buildWorld(): WorldDef {
     if (BLOCKING_TERRAIN.includes(k)) blockedAll[i] = 1;
   });
   for (const s of spawns) {
-    if (s.type !== 'npc') blockedAll[s.y * widthTiles + s.x] = 1;
+    if (
+      s.type !== 'npc' &&
+      !(s.type === 'object' && PASSABLE_OBJECT_KINDS.includes(s.ref as never))
+    )
+      blockedAll[s.y * widthTiles + s.x] = 1;
   }
 
   const inBounds = (x: number, y: number) =>

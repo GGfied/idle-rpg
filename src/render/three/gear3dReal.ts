@@ -4,6 +4,7 @@ import type { Region } from './humanBody3d';
 import { repaint } from './humanRig3d';
 import type { GearSet, GearSlot } from './gear3d';
 import { trackShared } from './sharedResources3d';
+import { SPECIAL_CAPES } from '@render/gearParse';
 import {
   buildBreastplate,
   buildFullHelm,
@@ -39,6 +40,7 @@ const GOLD = 0xe0b84a;
 const ACCESSORIES = new Set<GearSlot>(['neck', 'cape', 'ring', 'ammo']);
 /** Colour from a tier prefix (`iron_cape`) else the fallback. */
 function tinted(id: string, fallback: number, tiers: Record<string, number>): number {
+  if (Object.hasOwn(SPECIAL_CAPES, id)) return SPECIAL_CAPES[id]!.color;
   const t = id.split('_')[0] ?? '';
   return Object.hasOwn(tiers, t) ? tiers[t]! : fallback;
 }
@@ -77,7 +79,9 @@ function buildAccessory(rig: Rig, key: GearSlot, id: string, tiers: Record<strin
         plate(low, S_BOX, c, [0.34, 0.3, 0.025], [0, -0.15, -0.01]);
         for (const x of [-0.09, 0.0, 0.09])
           box(low, trimOf(c), [0.012, 0.28, 0.029], [x, -0.15, -0.01]);
-        box(g, 0x3a2418, [0.34, 0.03, 0.04], [0, 0.0, 0.0]);
+        const gold = Object.hasOwn(SPECIAL_CAPES, id) ? SPECIAL_CAPES[id]!.trim : null;
+        box(g, gold ?? 0x3a2418, [0.34, 0.03, 0.04], [0, 0.0, 0.0]);
+        if (gold !== null) box(low, gold, [0.345, 0.03, 0.03], [0, -0.3, -0.01]); // gold hem
       });
       break;
     case 'neck':

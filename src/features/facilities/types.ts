@@ -5,7 +5,11 @@ export type FacilityIntent =
   | { type: 'openPanel'; panel: string }
   | { type: 'startRecipe'; recipeGroup: string }
   /** App routes this to prayer's rechargeAtAltar. `facilityId` is the facility kind. */
-  | { type: 'prayAtAltar'; facilityId: string };
+  | { type: 'prayAtAltar'; facilityId: string }
+  /** App moves the player through the gate. `facilityId` is the facility kind. */
+  | { type: 'passGate'; facilityId: string }
+  /** App opens the travel list (see TRAVEL_DESTINATIONS) and charges TRAVEL_FEE. `facilityId` is the kind. */
+  | { type: 'openTravel'; facilityId: string };
 
 /** Where the player may stand to use a facility. `adjacent4` = any walkable 4-adjacent tile. */
 export type ReachRule = 'adjacent4';
@@ -86,3 +90,14 @@ export interface AltarMessages {
   recharged: string;
   alreadyFull: string;
 }
+
+/** A cart destination, keyed in data by the cart stop's instance id. */
+export interface TravelDestination {
+  name: string;
+  /** Extra requirements to travel here, on top of the option's own. */
+  requires: Requirement[];
+}
+
+/** Result of trying an option against the player's requirements. */
+export type UseOutcome =
+  { kind: 'intent'; intent: FacilityIntent } | { kind: 'blocked'; reason: string };

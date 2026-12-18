@@ -1183,6 +1183,36 @@ def build_smithing():
 
 
 # ---------------------------------------------------------------- the registry
+def cape_icon(outline, seed):
+    """Wayfarer's cape: teal cloth with vertical folds, gold hem and gold clasp at the collar."""
+    teal = [hx(c) for c in ('#0f4a4c', '#1b7f80', '#2fb0a8', '#6fdcd0')]
+    gold = [hx(c) for c in ('#7a5a12', '#c89a24', '#e8c04a', '#fff0a0')]
+    im = Img()
+
+    def fn(x, y):
+        if y < 5 or y > 28:
+            return None
+        t = (y - 5) / 23.0
+        half = 6.5 + 7.5 * t  # flares toward the hem
+        if abs(x - 15.5) > half:
+            return None
+        if y <= 7 and abs(x - 15.5) > 7:
+            return None
+        lit = -0.012 * (x - 16) - 0.004 * (y - 16)
+        fold = 0.09 * math.sin((x - 15.5) * 1.15)
+        lum = 0.5 + lit + fold + (noise(int(x), int(y), seed) - 0.5) * 0.06
+        if y >= 26:
+            return ramp_c(gold, 0.45 + lit * 2 + (noise(int(x), int(y), seed) - 0.5) * 0.1)
+        if 6 <= y <= 8 and abs(x - 15.5) <= 2.5:
+            return ramp_c(gold, 0.6 + (0.2 if y == 6 else 0.0))
+        if abs(abs(x - 15.5) - half) < 1.0:
+            return ramp_c(gold, 0.35)
+        return ramp_c(teal, lum)
+    im.paint(fn)
+    im.outline(outline)
+    return im
+
+
 def build():
     O_WOOD = hx('#1c1108')
     O_MET = hx('#14161b')
@@ -1250,6 +1280,7 @@ def build():
     out['fishing_rod'] = rod_icon(O_WOOD, 19)
     out['fishing_bait'] = bait_icon(hx('#1a0f0a'), 29)
     out.update(build_monster())
+    out['wayfarers_cape'] = cape_icon(hx('#08201f'), 301)
     out.update(build_gear())
     out.update(build_smithing())
     return out

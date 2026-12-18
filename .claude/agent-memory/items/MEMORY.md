@@ -2,3 +2,4 @@
 - 2026-10-08: MVP ItemDef is minimal (id,name,examine,value,stackable,icon?); no tool/equipment fields (equipment keeps its own table by item id). Ground items out of MVP.
 - 2026-10-08: core/utils has isValidId, findDuplicates, Result/ok/err; reuse them. `tsc --noEmit` shows other agents' errors; grep for `items`.
 - 2026-10-08: Ground items (ground.ts, tick-based despawn, no save) finished after a usage-limit kill; on restart, inspect partial files and just run tsc/vitest/eslint before rewriting.
+- 2026-12-19: Gear requirement tests whitelist skillLevel only; adding a non-skill requirement (questPoints) needs that test widened. equip() ctx lacked questPoints; added optional trailing param.

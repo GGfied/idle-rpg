@@ -40,4 +40,51 @@ describe('BankView', () => {
     expect(h).toContain('Nothing to deposit.');
     expect(h).toContain('aria-disabled="true"');
   });
+  const tabs = [
+    { label: 'Main', met: true, text: '' },
+    { label: 'Tab 2', met: false, text: 'Requires 6 Quest Points (you: 2)' },
+  ];
+  it('renders tabs and the locked tab text, greyed', () => {
+    const h = html({ tabs });
+    expect(h).toContain('Main');
+    expect(h).toContain('Tab 2');
+    expect(h).toContain('Requires 6 Quest Points (you: 2)');
+    expect(h).toContain('aria-disabled="true"');
+  });
+  it('locked tab is not selectable, unlocked is', () => {
+    const picked: number[] = [];
+    const el = BankView({
+      ...base,
+      tabs: [tabs[0]!, { ...tabs[1]!, met: true }],
+      onSelectTab: (t) => picked.push(t),
+    });
+    const buttons: { props: { role?: string; onClick: () => void } }[] = [];
+    const walk = (n: unknown): void => {
+      if (!n || typeof n !== 'object') return;
+      const e = n as { props?: { role?: string; children?: unknown; onClick?: () => void } };
+      if (e.props?.role === 'tab') buttons.push(e as never);
+      const c = e.props?.children;
+      (Array.isArray(c) ? c : [c]).forEach(walk);
+    };
+    walk(el);
+    buttons[1]!.props.onClick();
+    expect(picked).toEqual([1]);
+    const locked = BankView({ ...base, tabs, onSelectTab: (t) => picked.push(t) });
+    buttons.length = 0;
+    walk(locked);
+    buttons[1]!.props.onClick();
+    expect(picked).toEqual([1]);
+  });
+  it('selected tab filters items', () => {
+    const bank = [
+      { itemId: 'oak_logs', quantity: 3 },
+      { itemId: 'ore', quantity: 1, tab: 1 },
+    ];
+    const main = html({ bank, tabs });
+    expect(main).toContain('N:oak_logs');
+    expect(main).not.toContain('N:ore');
+    const t2 = html({ bank, tabs, selectedTab: 1 });
+    expect(t2).toContain('N:ore');
+    expect(t2).not.toContain('N:oak_logs');
+  });
 });

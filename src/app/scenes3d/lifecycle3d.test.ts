@@ -55,6 +55,11 @@ describe('createGame3d lifecycle', () => {
           game: {
             movement: { position: { x: 1, y: 1 } },
             combat: { target: null },
+            gathering: { session: null },
+            fishing: { session: null, spots: {} },
+            cooking: { session: null },
+            smithing: { session: null },
+            firemaking: { fires: [], lighting: null },
             monsters: { instances: {} },
           },
         }),

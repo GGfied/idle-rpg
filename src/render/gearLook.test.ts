@@ -113,3 +113,14 @@ describe('figure with a full bronze set', () => {
     expect(lookWithGear(PLAYER_LOOK, BRONZE)).toBe(a);
   });
 });
+
+describe('wayfarers_cape', () => {
+  it('is teal, distinct from the default red and tier capes', () => {
+    const w = lookWithGear(PLAYER_LOOK, { cape: 'wayfarers_cape' });
+    const red = lookWithGear(PLAYER_LOOK, { cape: 'red_cape' });
+    const iron = lookWithGear(PLAYER_LOOK, { cape: 'iron_cape' });
+    expect(w.gear?.cape).toBe(0x1f9a92);
+    expect(w.gear?.cape).not.toBe(red.gear?.cape);
+    expect(w.gear?.cape).not.toBe(iron.gear?.cape);
+  });
+});

@@ -62,7 +62,13 @@ import {
   type ShadowMode,
 } from './lighting3d';
 import { SKY_HORIZON } from './palette3d';
-import { buildBridges, buildFacility, buildPile, type GroundItem3d } from './props3d';
+import {
+  buildBridges,
+  buildWallBlocks,
+  buildFacility,
+  buildPile,
+  type GroundItem3d,
+} from './props3d';
 
 /** The slice of WebGLRenderer the world uses; tests inject a fake. */
 export interface RendererLike extends LightingRenderer {
@@ -314,11 +320,17 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
   const piles = new Map<string, THREE.Group>();
   const fireLights = createFireLights(scene);
   let bridges: THREE.Mesh | null = null;
+  let wallBlocks: THREE.Mesh | null = null;
   const dropBridges = () => {
     if (!bridges) return;
     scene.remove(bridges);
     bridges.geometry.dispose();
     bridges = null;
+    if (wallBlocks) {
+      scene.remove(wallBlocks);
+      wallBlocks.geometry.dispose();
+      wallBlocks = null;
+    }
   };
   const anchorOf = (id: string, out: THREE.Vector3): boolean => {
     const a = figures.get(id);
@@ -367,6 +379,12 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       tufts.setSource(source);
       dropBridges();
       freezeStatic(ground.group);
+      wallBlocks = buildWallBlocks(source);
+      if (wallBlocks) {
+        freezeStatic(wallBlocks);
+        markShadows(wallBlocks, true, true);
+        scene.add(wallBlocks);
+      }
       bridges = buildBridges(source);
       if (bridges) {
         freezeStatic(bridges);

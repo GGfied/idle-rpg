@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BALL, BOX, LIMB, type V3 } from './figure3d';
 import { buildWeaponShapes, parseGear, TIER_COLORS } from './gear3d';
+import { SPECIAL_CAPES } from '@render/gearParse';
 import { trackShared, onSharedReset, clearDisposableMap } from './sharedResources3d';
 
 /**
@@ -146,6 +147,7 @@ export const ITEM_SPECS: Record<string, ItemSpec> = {
   wolf_pelt: { kind: 'drop', drop: 'wolf_pelt' },
   bandit_bandana: { kind: 'drop', drop: 'bandit_bandana' },
   goblin_charm: { kind: 'drop', drop: 'goblin_charm' },
+  wayfarers_cape: { kind: 'armour', piece: 'cape', color: SPECIAL_CAPES.wayfarers_cape!.color },
 };
 
 /** Ids that intentionally have no 3D model (keep the SVG icon). Empty: all items are modelled. */
@@ -678,6 +680,17 @@ function armourModel(g: THREE.Group, s: Extract<ItemSpec, { kind: 'armour' }>): 
         [BOX, hi, [0.5, 0.04, 0.1], [0, 0.42, 0]],
         [BOX, hi, [0.07, 0.8, 0.1], [0, 0.0, 0.0]],
         [BOX, lo, [0.6, 0.06, 0.1], [0, 0.22, 0.0]],
+      ]);
+      break;
+    case 'cape':
+      add(g, [
+        [BOX, c, [0.62, 0.9, 0.08], [0, 0, 0]],
+        [BOX, c, [0.8, 0.5, 0.08], [0, -0.3, 0]],
+        [BOX, lo, [0.04, 0.8, 0.1], [-0.12, -0.05, 0]],
+        [BOX, lo, [0.04, 0.8, 0.1], [0.12, -0.05, 0]],
+        [BOX, 0xe0b84a, [0.86, 0.07, 0.1], [0, -0.56, 0]],
+        [BOX, 0xe0b84a, [0.64, 0.06, 0.1], [0, 0.45, 0]],
+        [BALL, 0xe0b84a, [0.12, 0.12, 0.1], [0, 0.4, 0.06]],
       ]);
       break;
     case 'hood':

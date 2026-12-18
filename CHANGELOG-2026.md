@@ -2,6 +2,32 @@
 
 ## 2026-12-18
 
+### v0.5.0 · 2026-12-19 SGT
+
+**Quest-point unlocks, Old Grove, quality of life**
+
+#### Added
+
+- **Second bank tab** - unlocks at 6 Quest Points.
+- **The Old Grove** - a walled area south-west off the shore road behind a gate that opens at 10 Quest Points: oak
+  trees, iron and coal rocks, a fishing pond and hill boars.
+- **Cart travel** - cart stops in Willowbrook, Stonefold Quarry and the Old Grove; travel for 20 coins at 12 Quest
+  Points.
+- **Wayfarer's cape** - ask the Village Guide at 18 Quest Points (every quest done); teal with gold trim, small bonuses.
+- **Village Guide** explains what quest points unlock.
+
+#### Changed
+
+- **Coins** now show in the Inventory header (and still in Skills) with a +N flash when you gain coins.
+- **Goals card** can be minimized to a small flag or hidden in Settings ("Goals card"); Pin and dismiss buttons are
+  labelled.
+- **Facing** - you now face the tree, rock, fishing spot, fire, range, furnace or anvil while working, in 2D and 3D.
+- **3D walls** now stand up as stone blocks instead of lying flat.
+
+#### Fixed
+
+- **Duplicate panel titles** on phones.
+
 ### v0.4.0 · 2026-12-19 SGT
 
 **Tutorials, storyline, achievements and goals**

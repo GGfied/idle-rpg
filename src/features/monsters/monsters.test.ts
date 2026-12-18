@@ -133,6 +133,24 @@ describe('spawning', () => {
     for (const i of list) expect(ZONES.field).toContainEqual(i.pos);
   });
 
+  it('old_grove spawns 4 hill boars on distinct free tiles within x6..13, y62..65', () => {
+    const grove = tiles(6, 62, 8, 4);
+    const r = tickMonsters(
+      emptyMonstersState(),
+      ctxFor(0, { spawns: SPAWNS, zoneTiles: (z) => (z === 'old_grove' ? grove : []) }),
+    );
+    const list = Object.values(r.state.instances);
+    expect(list).toHaveLength(4);
+    for (const i of list) {
+      expect(i.defId).toBe('hill_boar');
+      expect(i.pos.x).toBeGreaterThanOrEqual(6);
+      expect(i.pos.x).toBeLessThanOrEqual(13);
+      expect(i.pos.y).toBeGreaterThanOrEqual(62);
+      expect(i.pos.y).toBeLessThanOrEqual(65);
+    }
+    expect(new Set(list.map((i) => `${i.pos.x},${i.pos.y}`)).size).toBe(4);
+  });
+
   it('does not spawn in zones with no loaded tiles, then spawns when they load', () => {
     const spawns = one('rat', 'unloaded', 2);
     const a = tickMonsters(emptyMonstersState(), ctxFor(0, { spawns }));

@@ -12,10 +12,12 @@ export {
   serializeInventory,
   swapSlots,
 } from './logic';
-export { BANK_CAPACITY, INVENTORY_SIZE, MAX_STACK } from './types';
+export { BANK_CAPACITY, BANK_TAB_COUNT, INVENTORY_SIZE, MAX_STACK } from './types';
 export type {
   AddError,
+  BankStack,
   BankState,
+  BankTabLocked,
   DepositError,
   InventoryState,
   ItemStack,
@@ -23,7 +25,12 @@ export type {
   WithdrawError,
 } from './types';
 export {
+  BANK_TAB_REQUIREMENTS,
   bankCount,
+  bankTabItems,
+  bankTabStatus,
+  bankTabsAvailable,
+  depositToTab,
   createBank,
   deposit,
   depositAll,

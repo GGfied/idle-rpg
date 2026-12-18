@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import type { Goal } from '@features/tutorial';
 import { useApp } from '@app/ui/context';
+import { goalsMinimized } from '@app/ui/goalsPrefs';
 import { GoalsCardView } from '@app/ui/components/GoalsCardView';
 
 /**
+ * TODO(persistence): Preferences.hud needs `goalsCard: boolean` (default true) and `goalsMinimized: boolean`
+ * (default false); until then setPref rejects them and the card behaves as shown/expanded.
  * TODO(integrator): the store must expose these (selectors are guarded, nothing crashes before then).
  *   s.goals: Goal[]                 nextGoals(ctx, { state }) (<= 3, best first; memoised, recompute on
  *                                   quest/level/achievement events or pin/dismiss, not every tick)
@@ -26,6 +29,8 @@ export function GoalsCard() {
   const pin = useApp((s) => slice(s).pinGoal);
   const dismiss = useApp((s) => slice(s).dismissGoal);
   const hint = useApp((s) => slice(s).focusHint);
+  const minimized = useApp((s) => goalsMinimized(s.prefs.hud));
+  const setPref = useApp((s) => s.setPref);
   const [expanded, setExpanded] = useState(false);
   return (
     <GoalsCardView
@@ -35,6 +40,9 @@ export function GoalsCard() {
       onHint={(t) => hint?.(t)}
       onPin={(id) => pin?.(id)}
       onDismiss={(id) => dismiss?.(id)}
+      minimized={minimized}
+      onMinimize={() => setPref({ hud: { goalsMinimized: true } } as never)}
+      onRestore={() => setPref({ hud: { goalsMinimized: false } } as never)}
     />
   );
 }

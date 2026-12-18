@@ -53,22 +53,23 @@ describe('player death ends the fight', { timeout: 30_000 }, () => {
     expect(s.movement.position).toEqual(RESPAWN_POINT);
     const afterDeath = s.chat.length;
     expect(afterDeath).toBeGreaterThan(chatLen);
-    const startDist = Math.max(
-      Math.abs(s.monsters.instances[inst.id]!.pos.x - pos.x),
-      Math.abs(s.monsters.instances[inst.id]!.pos.y - pos.y),
-    );
+    const distHome = () =>
+      Math.max(
+        Math.abs(s.monsters.instances[inst.id]!.pos.x - pos.x),
+        Math.abs(s.monsters.instances[inst.id]!.pos.y - pos.y),
+      );
+    const startDist = distHome();
+    let closest = startDist;
     for (let i = 0; i < 20; i++) {
       r = step(s, { tick: tick++, rng });
       s = r.state;
       expect(s.movement.position).toEqual(RESPAWN_POINT);
+      closest = Math.min(closest, distHome());
       // Once it is home again an aggressive monster may legitimately re-aggro; until then, no fight.
       if (s.monsters.instances[inst.id]!.mode === 'returning') expect(s.combat.target).toBeNull();
     }
     expect(s.chat.slice(afterDeath).some((l) => /^You (hit|miss)/.test(l.text))).toBe(false);
-    const d = Math.max(
-      Math.abs(s.monsters.instances[inst.id]!.pos.x - pos.x),
-      Math.abs(s.monsters.instances[inst.id]!.pos.y - pos.y),
-    );
-    expect(d).toBeLessThan(startDist);
+    // Once home it may wander (idle -> wander), so check it got closer at some point, not where it ended.
+    expect(closest).toBeLessThan(startDist);
   });
 });

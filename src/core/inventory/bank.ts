@@ -1,9 +1,19 @@
+import type { RequirementContext } from '@core/contracts';
+import { evaluateRequirement } from '@core/contracts';
+import type { Requirement } from '@core/contracts';
 import type { ItemRegistry } from '@core/items';
 import { err, ok } from '@core/utils';
 import type { Result } from '@core/utils';
 import { addItem, countItem, hasExactKeys, isPlain, itemIds, removeItem, validQty } from './logic';
-import { BANK_CAPACITY, MAX_STACK } from './types';
-import type { BankState, DepositError, InventoryState, ItemStack, WithdrawError } from './types';
+import { BANK_CAPACITY, BANK_TAB_COUNT, MAX_STACK } from './types';
+import type {
+  BankStack,
+  BankState,
+  BankTabLocked,
+  DepositError,
+  InventoryState,
+  WithdrawError,
+} from './types';
 
 export interface BankMove {
   inv: InventoryState;
@@ -11,14 +21,16 @@ export interface BankMove {
 }
 
 /** Build a bank from stacks (first-deposit order). Throws on duplicates, invalid quantities or over capacity. */
-export function createBank(initial: readonly ItemStack[] = []): BankState {
+export function createBank(initial: readonly BankStack[] = []): BankState {
   if (initial.length > BANK_CAPACITY) throw new Error('Too many bank entries');
   const seen = new Set<string>();
   const items = initial.map((s) => {
     if (!validQty(s.quantity) || seen.has(s.itemId))
       throw new Error(`Invalid bank entry "${s.itemId}"`);
     seen.add(s.itemId);
-    return { itemId: s.itemId, quantity: s.quantity };
+    return s.tab
+      ? { itemId: s.itemId, quantity: s.quantity, tab: s.tab }
+      : { itemId: s.itemId, quantity: s.quantity };
   });
   return { items };
 }
@@ -37,7 +49,7 @@ function bankAdd(bank: BankState, itemId: string, quantity: number): BankState {
   const i = bank.items.findIndex((s) => s.itemId === itemId);
   if (i < 0) return { items: [...bank.items, { itemId, quantity }] };
   const items = bank.items.slice();
-  items[i] = { itemId, quantity: (items[i] as ItemStack).quantity + quantity };
+  items[i] = { ...(items[i] as BankStack), quantity: (items[i] as BankStack).quantity + quantity };
   return { items };
 }
 
@@ -47,7 +59,7 @@ function bankTake(bank: BankState, itemId: string, quantity: number): BankState 
       ? [s]
       : s.quantity === quantity
         ? []
-        : [{ itemId, quantity: s.quantity - quantity }],
+        : [{ ...s, quantity: s.quantity - quantity }],
   );
   return { items };
 }
@@ -134,7 +146,13 @@ export function withdraw(
 }
 
 export function serializeBank(bank: BankState): unknown {
-  return { items: bank.items.map((s) => ({ itemId: s.itemId, quantity: s.quantity })) };
+  return {
+    items: bank.items.map((s) =>
+      s.tab
+        ? { itemId: s.itemId, quantity: s.quantity, tab: s.tab }
+        : { itemId: s.itemId, quantity: s.quantity },
+    ),
+  };
 }
 
 /** Validate untrusted save data. Builds fresh objects; never spreads the input. */
@@ -143,18 +161,86 @@ export function deserializeBank(data: unknown, registry: ItemRegistry): Result<B
   const raw = data.items;
   if (!Array.isArray(raw) || raw.length > BANK_CAPACITY) return err('bank: bad item count');
   const seen = new Set<string>();
-  const items: ItemStack[] = [];
+  const items: BankStack[] = [];
   for (let i = 0; i < raw.length; i++) {
     const s: unknown = raw[i];
-    if (!isPlain(s) || !hasExactKeys(s, ['itemId', 'quantity'])) return err(`bank: bad entry ${i}`);
-    const { itemId, quantity } = s;
+    if (
+      !isPlain(s) ||
+      !(hasExactKeys(s, ['itemId', 'quantity']) || hasExactKeys(s, ['itemId', 'quantity', 'tab']))
+    )
+      return err(`bank: bad entry ${i}`);
+    const { itemId, quantity, tab } = s;
+    if (
+      tab !== undefined &&
+      (typeof tab !== 'number' || !Number.isInteger(tab) || tab < 1 || tab >= BANK_TAB_COUNT)
+    )
+      return err(`bank: bad tab at ${i}`);
     if (typeof itemId !== 'string' || !registry.has(itemId))
       return err(`bank: unknown item at ${i}`);
     if (seen.has(itemId)) return err(`bank: duplicate item at ${i}`);
     if (typeof quantity !== 'number' || !validQty(quantity))
       return err(`bank: bad quantity at ${i}`);
     seen.add(itemId);
-    items.push({ itemId, quantity });
+    items.push(typeof tab === 'number' ? { itemId, quantity, tab } : { itemId, quantity });
   }
   return ok({ items });
+}
+
+/** Requirement to use each bank tab; tab 0 (main) is always open. Data, not code. */
+export const BANK_TAB_REQUIREMENTS: Readonly<Record<number, Requirement>> = {
+  1: { type: 'questPoints', points: 6 },
+};
+
+/** Tabs the player may use right now (always includes 0). */
+export function bankTabsAvailable(ctx: RequirementContext): number[] {
+  const tabs: number[] = [];
+  for (let t = 0; t < BANK_TAB_COUNT; t++) {
+    const req = BANK_TAB_REQUIREMENTS[t];
+    if (!req || evaluateRequirement(req, ctx).met) tabs.push(t);
+  }
+  return tabs;
+}
+
+/** Lock state for the UI: `met` and the text ("Requires 6 Quest Points (you: N)"); tab 0 is always met. */
+export function bankTabStatus(
+  tab: number,
+  ctx: RequirementContext,
+): { met: boolean; text: string } {
+  const req = BANK_TAB_REQUIREMENTS[tab];
+  if (!req) return { met: true, text: '' };
+  const { met, text } = evaluateRequirement(req, ctx);
+  return { met, text };
+}
+
+/** Entries shown in `tab` (visible even while locked, so the UI can grey them). */
+export const bankTabItems = (bank: BankState, tab: number): BankStack[] =>
+  bank.items.filter((s) => (s.tab ?? 0) === tab);
+
+/**
+ * Deposit into a specific tab (same rules as `deposit`). A locked or unknown tab fails with
+ * `{ code: 'locked', text }` and nothing changes. The deposited entry moves to that tab.
+ */
+export function depositToTab(
+  inv: InventoryState,
+  bank: BankState,
+  slot: number,
+  quantity: number | 'all',
+  registry: ItemRegistry,
+  tab: number,
+  ctx: RequirementContext,
+): Result<BankMove, DepositError | BankTabLocked> {
+  if (!Number.isInteger(tab) || tab < 0 || tab >= BANK_TAB_COUNT)
+    return err({ code: 'locked', text: 'Unknown bank tab' });
+  const status = bankTabStatus(tab, ctx);
+  if (!status.met) return err({ code: 'locked', text: status.text });
+  const r = deposit(inv, bank, slot, quantity, registry);
+  if (!r.ok) return r;
+  const itemId = inv.slots[slot]?.itemId;
+  const items = r.value.bank.items.map((s) => {
+    if (s.itemId !== itemId) return s;
+    const { tab: _old, ...rest } = s;
+    void _old;
+    return tab > 0 ? { ...rest, tab } : rest;
+  });
+  return ok({ inv: r.value.inv, bank: { items } });
 }

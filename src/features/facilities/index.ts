@@ -8,6 +8,8 @@ export {
   LIGHT_TICKS,
   STEP_ASIDE,
   TINDERBOX_ID,
+  TRAVEL_DESTINATIONS,
+  TRAVEL_FEE,
 } from './data';
 export {
   facilityDef,
@@ -16,6 +18,8 @@ export {
   lightFire,
   optionsFor,
   tickFires,
+  travelBlockReason,
+  useOption,
   reachRuleFor,
   requirementsFor,
 } from './logic';
@@ -26,6 +30,8 @@ export type {
   FacilityIntent,
   FacilityOption,
   ReachRule,
+  TravelDestination,
+  UseOutcome,
 } from './types';
 export type {
   FireDrop,

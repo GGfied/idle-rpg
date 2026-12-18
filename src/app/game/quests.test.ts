@@ -64,9 +64,15 @@ describe('quests through the real tick', { timeout: 60_000 }, () => {
     expect(questStatus(s.quests, 'rats_in_the_strongroom')).toBe('inProgress');
     expect(chatHas(s, 'Quest started: Rats in the Strongroom')).toBe(true);
     const coins = s.wallet.coins;
+    const full = s.hp.current;
     for (let i = 0; i < 5; i++) {
       expect(s.quests.quests.rats_in_the_strongroom?.step).toBe(0);
-      s = killRat(s);
+      // Combat rolls are seeded but shift with content; a miss streak can even kill the player, so retry.
+      const before = s.quests.quests.rats_in_the_strongroom?.counters?.cull ?? 0;
+      for (let tries = 0; tries < 10; tries++) {
+        s = killRat({ ...s, hp: { ...s.hp, current: full } });
+        if ((s.quests.quests.rats_in_the_strongroom?.counters?.cull ?? 0) > before) break;
+      }
     }
     expect(s.quests.quests.rats_in_the_strongroom?.step).toBe(1);
     expect(chatHas(s, 'Quest updated: Rats in the Strongroom')).toBe(true);

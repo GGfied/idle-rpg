@@ -94,6 +94,7 @@ const WOODCUTTING_ITEM_IDS = [
   'leather_chaps',
   'leather_gloves',
   'leather_boots',
+  'wayfarers_cape',
 ];
 
 describe('itemIconUrl', () => {
