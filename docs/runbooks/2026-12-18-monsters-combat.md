@@ -86,6 +86,7 @@ Full log: docs/archive/runbook-monsters-combat-2026-12-18.md
 - Decisions taken by main without an answer: Spider Grove moved off the chest route (aggressive spiders vs lvl-1);
   coins under Skills totals (no player panel). Parked: 3D pile colour from URL icons (hash hue); heap +0.5 MB/toggle.
 - 2026-12-18 user "Go" → Phase Q (all four defaults) + Phase G (equipment + shop + drops). Q1–Q4, G0 dispatched.
+- 2026-12-18 v0.2.2 8670a8e live (Workers/CI/tag green). Next candidates for the user: smithing (mines+furnace/anvil exist), 2D arms_trader sprite, qa pass when user wants.
 - 2026-12-18 G5 done (hud): tests + Close mutant red. Full tree lint/test(3111)/build green → v0.2.2 push. Phase G complete except a 2D arms_trader sprite (npc look = banker in 2D).
 - 2026-12-18 G4b done (integrator): shop.test 5 + 3D tests, mutant red. Concurrency: hud touched store.ts (TabId dup) — told hud to stay in app/ui. integrator MEMORY 6.3 KB (slightly over).
 - 2026-12-18 v0.2.1 260983f live. G6b done (graphics): gear3d 6 tests, mutant red, fixed tint-restore bug; test 3099 green. G4b (integrator) + G5 (hud) running.
