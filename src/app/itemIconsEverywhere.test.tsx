@@ -32,7 +32,7 @@ describe('item icons cover the item registry', () => {
   it.each(ids)('%s has an icon id, a non-empty url and a derived texture key', (id) => {
     expect(itemIconIds()).toContain(id);
     expect(itemIconUrl(id)).toBeTruthy();
-    expect(itemIconSource(id)).toEqual({ key: `item_icon_${id}`, url: itemIconUrl(id) });
+    expect(itemIconSource(id)).toMatchObject({ key: `item_icon_${id}`, url: itemIconUrl(id) });
   });
   it('render has no icon for a non-existent item (no orphan art)', () => {
     expect(itemIconIds().filter((i) => !ids.includes(i))).toEqual([]);

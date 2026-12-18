@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { itemIconUrl, skillIconUrl, uiIconUrl } from './itemIcons';
+import {
+  itemIconSource,
+  itemIconIds,
+  itemIconUrl,
+  itemSvgUrl,
+  skillIconUrl,
+  uiIconUrl,
+} from './itemIcons';
 
 // Ids hardcoded: render may not import features (dependency rules).
 const WOODCUTTING_ITEM_IDS = [
@@ -52,6 +59,11 @@ const WOODCUTTING_ITEM_IDS = [
   'bandit_bandana',
   'bone_fragment',
   'goblin_charm',
+  // smithing
+  'bronze_bar',
+  'iron_bar',
+  'steel_bar',
+  'hammer',
   // combat gear
   'bronze_dagger',
   'iron_dagger',
@@ -86,7 +98,7 @@ const WOODCUTTING_ITEM_IDS = [
 
 describe('itemIconUrl', () => {
   it.each(WOODCUTTING_ITEM_IDS)('has an icon for %s', (id) => {
-    expect(itemIconUrl(id)).toMatch(/svg/);
+    expect(itemSvgUrl(id)).toMatch(/svg/);
   });
   it('returns distinct urls per id', () => {
     expect(new Set(WOODCUTTING_ITEM_IDS.map(itemIconUrl)).size).toBe(WOODCUTTING_ITEM_IDS.length);
@@ -185,7 +197,7 @@ describe('icon urls lead to their own file', () => {
     expect([...UI_FILES.keys()]).toEqual(['bank']);
   });
   it.each(WOODCUTTING_ITEM_IDS)('item %s', (id) => {
-    expect(leadsTo(itemIconUrl(id), id, ITEM_FILES.get(id) ?? '')).toBe(true);
+    expect(leadsTo(itemSvgUrl(id), id, ITEM_FILES.get(id) ?? '')).toBe(true);
   });
   it.each(SKILL_IDS)('skill %s', (id) => {
     expect(leadsTo(skillIconUrl(id), id, SKILL_FILES.get(id) ?? '')).toBe(true);
@@ -223,10 +235,52 @@ describe('food states are visibly different icons', () => {
   it.each(Object.entries(FOOD_STATES))('%s: raw, cooked and burnt differ', (_food, ids) => {
     const drawn = ids.map((id) => JSON.stringify(shapes(ITEM_FILES.get(id) ?? '')));
     expect(new Set(drawn).size).toBe(3);
-    expect(new Set(ids.map((id) => itemIconUrl(id))).size).toBe(3);
+    expect(new Set(ids.map((id) => itemSvgUrl(id))).size).toBe(3);
   });
   it.each(Object.entries(FOOD_STATES))('%s: burnt is smaller than cooked', (_food, ids) => {
     const [, cooked, burnt] = ids.map((id) => opaquePixels(ITEM_FILES.get(id) ?? ''));
     expect(burnt).toBeLessThan(cooked ?? 0);
+  });
+});
+
+// Baked 3D icons (render/three/bake/bakeItemIcons.mjs): PNG when present, SVG otherwise.
+const PNG_FILES = import.meta.glob('/src/assets/sprites/items3d/*.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+const pngOf = (name: string) => Object.entries(PNG_FILES).find(([p]) => p.endsWith(`/${name}.png`));
+// Inlined PNG (base64 data URL): IHDR width/height are bytes 16-23.
+const INLINE = import.meta.glob('/src/assets/sprites/items3d/*.png', {
+  eager: true,
+  query: '?inline',
+  import: 'default',
+}) as Record<string, string>;
+const dimsOf = (name: string) => {
+  const url = Object.entries(INLINE).find(([p]) => p.endsWith(`/${name}.png`))?.[1] ?? '';
+  const bin = atob(url.slice(url.indexOf(',') + 1));
+  const u32 = (o: number) =>
+    bin.charCodeAt(o) * 16777216 +
+    (bin.charCodeAt(o + 1) << 16) +
+    (bin.charCodeAt(o + 2) << 8) +
+    bin.charCodeAt(o + 3);
+  return [u32(16), u32(20)];
+};
+
+describe('baked 3D item icons', () => {
+  it.each(itemIconIds())('%s has a 64px and 128px PNG, used as the icon url', (id) => {
+    expect(pngOf(id), `${id}.png missing: run the bake (render/three/bake)`).toBeTruthy();
+    expect(pngOf(`${id}@2x`), `${id}@2x.png missing`).toBeTruthy();
+    expect(dimsOf(id)).toEqual([64, 64]);
+    expect(dimsOf(`${id}@2x`)).toEqual([128, 128]);
+    expect(itemIconUrl(id)).toBe(pngOf(id)![1]);
+    expect(itemIconSource(id)?.url).toBe(itemIconUrl(id));
+    expect(itemIconSource(id)?.srcSet).toBe(`${pngOf(id)![1]} 1x, ${pngOf(`${id}@2x`)![1]} 2x`);
+  });
+  it('falls back to the SVG when there is no PNG, and keeps the SVG for colour lookups', () => {
+    expect(itemSvgUrl('logs')).toMatch(/svg/);
+    expect(itemIconUrl('logs')).not.toBe(itemSvgUrl('logs'));
+    expect(itemIconUrl('no_such_item')).toBeUndefined();
+    expect(itemIconSource('no_such_item')).toBeUndefined();
   });
 });

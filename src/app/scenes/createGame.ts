@@ -4,6 +4,7 @@ import { captureVisibilityListeners } from '@app/scenes/visibilityCapture';
 import { watchViewport } from '@app/scenes/remeasure';
 import { WorldScene } from '@app/scenes/WorldScene';
 import type { SceneDeps } from '@app/scenes/WorldScene';
+import type { Minimap3d } from '@app/minimap3d';
 import type { Debug3d } from '@app/scenes3d/createGame3d';
 
 export interface GameHandle {
@@ -12,6 +13,8 @@ export interface GameHandle {
   world?: WorldScene;
   /** 3D-mode QA handles. Absent in 2D mode. */
   debug3d?: Debug3d;
+  /** 3D minimap provider. Absent in 2D mode. */
+  minimap3d?: Minimap3d;
 }
 
 /** Create the Phaser game inside `parent`. */

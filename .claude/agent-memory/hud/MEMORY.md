@@ -30,6 +30,7 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 - Unlock tree is a SIBLING of .skill-detail; columns repeat(var(--n),minmax(0,1fr)). .slot outside a grid needs explicit width/height.
 
 ## Components / patterns
+- 3D minimap (2026-12-18): keep throttle/yaw logic in a pure timer-free feed (ui/minimap3dFeed.ts) called from the existing rAF, so unmount = cancelAnimationFrame and it is unit-testable without jsdom; style overlay canvas via a class swap, not inline.
 - Gear/shop (2026-12-18): keep menu entries in pure helpers (equipMenuOptions) so the menu order/locked state is unit-testable; read game state at tap time via runtime.store.getState() instead of subscribing; a new tab needs TabId in store.ts (integrator-owned, I made the 1-line edit and reported it); shop/bank overlays reuse .bank-overlay; test click handlers by expanding function components and calling props.onClick on aria-label (no jsdom).
 - One-tap actions: pure `slotTap(selected,slot,itemId)` in slotDrag.ts (use-mode first, then data-driven itemOptions), panel only dispatches; menu stays for long-press (2026-12-18).
 - Rejected actions: aria-disabled + dim + store `say(text)`, never native disabled.
@@ -49,3 +50,5 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 ## Tooling
 - macOS: `sed -i ''`, no `timeout`; quote grep globs in zsh.
 - Headless CDP: launchChrome from tests/e2e/cdp.mjs, `node --experimental-websocket`; own vite port via tests/e2e/vite.frozen.config.mjs. dist preview: npm run build + python http.server.
+- Theme (2026-12-18): bevel/stone theme is an appended override block at the END of styles.css with :root vars (--stone-*, --bevel-*, --gold); restyle shared classes there, never per panel. Style-contract test = renderToStaticMarkup of Panel/ItemSlot asserts class names. Cloud: E2E_CPU_SHARE=8 E2E_NO_SPLIT=1 SHOTS_DIR=... works; shop needs player proximity (store openShop alone didn't show it).
+- Hook state in a View (useState) breaks calling it as a fn in tests: split `XBody` (props incl. state+setter) from stateful `XView`, test the Body (2026-12-18, K7 smithing picker).

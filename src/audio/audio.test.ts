@@ -625,3 +625,38 @@ describe('mining and fishing sounds (skill filter)', () => {
     expect(f.starts.length).toBe(n); // same instant: min gap blocks stacking
   });
 });
+
+describe('smithing sounds', () => {
+  it.each([
+    [{ type: 'barSmelted' }, ['furnaceWhoosh']],
+    [{ type: 'smeltFailed' }, ['smeltFizzle']],
+    [{ type: 'itemSmithed' }, ['anvilClang']],
+    [{ type: 'swingImpact', skill: 'smithing' }, ['smithTap']],
+    [{ type: 'smithingStarted' }, []],
+    [{ type: 'smithingStopped' }, []],
+  ] as [{ type: string }, SoundId[]][])('%j -> %j', (event, expected) => {
+    expect(resolveEventSounds(event)).toEqual(expected);
+  });
+
+  it('smithing sounds render finite, non-negative layer values', () => {
+    for (const id of ['furnaceWhoosh', 'smeltFizzle', 'anvilClang', 'smithTap'] as const) {
+      for (const l of SOUND_DEFS[id].layers) {
+        for (const v of [l.from, l.to ?? l.from, l.duration, l.gain, l.delay ?? 0]) {
+          expect(Number.isFinite(v), id).toBe(true);
+          expect(v, id).toBeGreaterThanOrEqual(0);
+        }
+      }
+    }
+  });
+
+  it('a smelted bar renders its layers on the sfx bus and respects mute', () => {
+    const { audio, f } = setup();
+    audio.unlock();
+    audio.handleEvent({ type: 'barSmelted' });
+    expect(f.starts.length).toBe(SOUND_DEFS.furnaceWhoosh.layers.length);
+    const n = f.starts.length;
+    audio.setMuted(true);
+    audio.handleEvent({ type: 'itemSmithed' });
+    expect(f.starts.length).toBe(n);
+  });
+});

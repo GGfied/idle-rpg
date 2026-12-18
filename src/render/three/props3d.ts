@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { itemIconUrl } from '@render/itemIcons';
+import { itemSvgUrl } from '@render/itemIcons';
 import { PILE_OFFSETS } from '@render/groundItemModel';
 import { bridgeDeckRect, bridgeRunsAlongY, bridgeSides } from '@render/bridge';
 import type { TileSource } from '@render/tilemap';
@@ -110,7 +110,7 @@ const luma = (c: number) => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + 
 export function itemColor(itemId: string): number {
   let c = colorCache.get(itemId);
   if (c !== undefined) return c;
-  const url = itemIconUrl(itemId);
+  const url = itemSvgUrl(itemId);
   if (url?.startsWith('data:')) {
     let svg = '';
     try {

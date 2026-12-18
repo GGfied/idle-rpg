@@ -11,9 +11,11 @@ function fakeRenderer(): RendererLike {
   return { domElement: el, setSize() {}, render() {}, dispose() {} };
 }
 let made = 0;
-function makeWorld() {
+let parentEl: { clientWidth: number; clientHeight: number };
+function makeWorld(vw = 800, vh = 600) {
   made = 0;
-  const parent = { clientWidth: 800, clientHeight: 600 } as unknown as HTMLElement;
+  const parent = { clientWidth: vw, clientHeight: vh } as unknown as HTMLElement;
+  parentEl = parent as unknown as typeof parentEl;
   const w = createWorld3d(parent, {
     renderer: fakeRenderer,
     textTexture: () => {
@@ -119,5 +121,39 @@ describe('feedback3d', () => {
     const n = w.scene.children.length;
     w.burst('p', 0xffd700);
     expect(w.scene.children.length).toBe(n);
+  });
+  describe('text size in CSS px', () => {
+    // fake textures are 40x16 CSS px authored for the desktop size (label 13, float 15)
+    const cssH = (w: ReturnType<typeof makeWorld>, s: THREE.Sprite) =>
+      (s.scale.y * w.rig.camera.projectionMatrix.elements[5]! * parentEl.clientHeight) / 2;
+    it('nameplate is ~11-12 px on a 390x844 phone and 13 px on 1280x800', () => {
+      const phone = makeWorld(390, 844);
+      phone.setLabel('p', 'You');
+      phone.render();
+      const fontPhone = cssH(phone, sprites(phone)[0]!) / (16 / 13);
+      expect(fontPhone).toBeGreaterThanOrEqual(11);
+      expect(fontPhone).toBeLessThanOrEqual(12);
+      const desk = makeWorld(1280, 800);
+      desk.setLabel('p', 'You');
+      desk.render();
+      expect(cssH(desk, sprites(desk)[0]!) / (16 / 13)).toBeCloseTo(13, 1);
+    });
+    it('float text is 13 px phone / 15 px desktop and resize updates it', () => {
+      const w = makeWorld(390, 844);
+      w.floatText('p', '7');
+      w.render(0.1);
+      const s = sprites(w)[0]!;
+      expect(cssH(w, s) / (16 / 15)).toBeCloseTo(13, 1);
+      parentEl.clientWidth = 1280;
+      parentEl.clientHeight = 800;
+      w.resize();
+      w.render(0.1);
+      expect(cssH(w, s) / (16 / 15)).toBeCloseTo(15, 1);
+    });
+    it('label rests above the anchor instead of centring on it', () => {
+      const w = makeWorld(390, 844);
+      w.setLabel('p', 'You');
+      expect(sprites(w)[0]!.center.y).toBe(0);
+    });
   });
 });

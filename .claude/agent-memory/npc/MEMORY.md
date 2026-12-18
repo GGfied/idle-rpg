@@ -1,3 +1,4 @@
+- 2026-12-18: graphics added `arms_trader` look; NpcSpriteKey + data test SPRITE_KEYS must list every new key.
 # npc agent memory (newest first)
 
 - 2026-12-18: Added `openShop` to NpcIntent (first shopkeeper, arms_trader); new intent kinds need a branch in the data test intent check and a REFERENCED_*_IDS export. No smith sprite exists: reuse `banker` look, ask graphics. Mutants: cp -r src into mktemp /tmp dir + symlink node_modules, run vitest --root.

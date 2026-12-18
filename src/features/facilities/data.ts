@@ -34,6 +34,24 @@ export const FACILITIES: FacilityDef[] = [
       { id: 'cook', label: 'Cook', intent: { type: 'startRecipe', recipeGroup: 'cooking' } },
     ],
   },
+  {
+    kind: 'furnace',
+    name: 'Furnace',
+    examine: 'A roaring stone furnace, hot enough to melt ore into bars.',
+    reach: 'adjacent4',
+    options: [
+      { id: 'smelt', label: 'Smelt', intent: { type: 'startRecipe', recipeGroup: 'furnace' } },
+    ],
+  },
+  {
+    kind: 'anvil',
+    name: 'Anvil',
+    examine: 'A heavy iron anvil, dented by years of hammering.',
+    reach: 'adjacent4',
+    options: [
+      { id: 'smith', label: 'Smith', intent: { type: 'startRecipe', recipeGroup: 'anvil' } },
+    ],
+  },
 ];
 
 export const FACILITY_ITEMS = defineItems([

@@ -1,7 +1,7 @@
 import type { FigureLook } from './figureArt';
 
 /** NPC figure art keys (the `spriteKey` on NpcDefs). */
-export type NpcSpriteKey = 'banker' | 'banker_f' | 'villager' | 'villager_f';
+export type NpcSpriteKey = 'banker' | 'banker_f' | 'villager' | 'villager_f' | 'arms_trader';
 
 /** Selectable player looks (Settings). Same rigged outfit, different hair and skin: data only. */
 export type PlayerLookId = 'player' | 'player_f';
@@ -75,6 +75,20 @@ export const NPC_LOOKS: Record<NpcSpriteKey, FigureLook> = {
     pants: 0x4a3a2a,
     boots: 0x2e2218,
     belt: 0x3a2818,
+  },
+  // Brannoc: leather apron over a soot-dark tunic, short dark hair and beard (matches the 3D look).
+  arms_trader: {
+    skin: 0xd09a72,
+    hair: 0x2a2018,
+    hairStyle: 'short',
+    outfit: 'tunic',
+    top: 0x2e2a28,
+    trim: 0x4a423c,
+    pants: 0x3a3430,
+    boots: 0x2a2420,
+    belt: 0x5a3a1e,
+    apron: 0x7a4e2a,
+    beard: 0x2a2018,
   },
   villager_f: {
     skin: 0xf0c4a0,

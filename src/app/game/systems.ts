@@ -196,7 +196,10 @@ export function createFacilitySystem(content: Content): System<GameState, AppEve
     const next = { ...state, pendingFacility: null };
     const here = obj !== undefined && isAdjacentTo(state.movement.position, obj);
     const intent = here ? interactionFor(p.kind, p.optionId) : undefined;
-    return { state: intent?.ok ? applyIntent(next, intent.value) : next, events: [] };
+    return {
+      state: intent?.ok ? applyIntent(next, { ...intent.value, objectId: p.objectId }) : next,
+      events: [],
+    };
   };
 }
 

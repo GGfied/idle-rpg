@@ -20,6 +20,12 @@ export const MAX_BURSTS = 3;
 export const MARKER_COLORS = { walk: 0xffee33, action: 0xff3b30 } as const;
 const LABEL_PX = 13;
 const FLOAT_PX = 15;
+/** Phones (CSS width <= this) get smaller text; sizes are fixed CSS px, never a share of the viewport. */
+export const PHONE_MAX_WIDTH = 767;
+export const TEXT_CSS_PX = {
+  label: { phone: 11.5, desktop: 13 },
+  float: { phone: 13, desktop: 15 },
+} as const;
 const CACHE_MAX = 160;
 
 export function canvasTextTexture(
@@ -82,7 +88,13 @@ export interface Feedback3d {
   showClickMarker(x: number, y: number, kind: 'walk' | 'action'): void;
   floatText(at: string | { x: number; y: number }, text: string, color?: string): void;
   burst(id: string, color: number): void;
-  update(dt: number, motion: MotionLevel3d, camera: THREE.Camera, viewH: number): void;
+  update(
+    dt: number,
+    motion: MotionLevel3d,
+    camera: THREE.Camera,
+    viewH: number,
+    viewW?: number,
+  ): void;
   /** Live counts for tests. */
   stats(): { labels: number; markers: number; floats: number; bursts: number; textures: number };
   dispose(): void;
@@ -118,6 +130,7 @@ export function createFeedback3d(
     });
     const s = new THREE.Sprite(m);
     s.renderOrder = 20;
+    s.center.set(0.5, 0.5);
     s.raycast = () => {};
     s.visible = false;
     scene.add(s);
@@ -129,8 +142,16 @@ export function createFeedback3d(
     s.userData.w = v.w;
     s.userData.h = v.h;
   };
-  const fit = (s: THREE.Sprite, viewH: number) => {
-    const k = 2 / Math.max(1, viewH);
+  /**
+   * Unattenuated sprite: projected NDC height = scale * projection[1][1], so scale must be
+   * 2 * cssPx / (viewH * P11). (Old code omitted P11 = 2.75, drawing text 2.75x too big.)
+   * Textures are authored at the desktop px (x device pixels), then scaled to the target CSS px.
+   */
+  const fit = (s: THREE.Sprite, viewW: number, viewH: number, p11: number, label: boolean) => {
+    const phone = viewW <= PHONE_MAX_WIDTH;
+    const t = label ? TEXT_CSS_PX.label : TEXT_CSS_PX.float;
+    const f = (phone ? t.phone : t.desktop) / (label ? LABEL_PX : FLOAT_PX);
+    const k = (2 * f) / (Math.max(1, viewH) * p11);
     s.scale.set((s.userData.w as number) * k, (s.userData.h as number) * k, 1);
   };
 
@@ -168,6 +189,7 @@ export function createFeedback3d(
       const l = old ?? { sprite: newSprite(), text: '', color: '', h: 2, w: 0 };
       if (l.text !== text || l.color !== color) {
         setSprite(l.sprite, cached('l', text, color));
+        l.sprite.center.set(0.5, 0);
         l.text = text;
         l.color = color;
       }
@@ -246,7 +268,8 @@ export function createFeedback3d(
         bursts.push(b);
       }
     },
-    update(dt, motion, camera, viewH) {
+    update(dt, motion, camera, viewH, viewW = 1280) {
+      const p11 = camera.projectionMatrix.elements[5] || 1;
       // labels follow anchors
       for (const [id, l] of labels) {
         const s = l.sprite;
@@ -256,8 +279,8 @@ export function createFeedback3d(
         }
         tmp.y += 0.55;
         s.position.copy(tmp);
-        fit(s, viewH);
-        // anchor sits above the figure; centre the sprite on it
+        fit(s, viewW, viewH, p11, true);
+        // anchor sits above the figure; the sprite's bottom edge rests on it
         s.visible = onScreen(camera, tmp);
       }
       for (let i = markers.length - 1; i >= 0; i--) {
@@ -287,7 +310,7 @@ export function createFeedback3d(
         const rise = motion === 'off' ? 0 : t * FLOAT_RISE * (motion === 'reduced' ? 0.5 : 1);
         s.position.set(f.base.x, f.base.y + rise + f.slot * FLOAT_STACK_STEP, f.base.z);
         (s.material as THREE.SpriteMaterial).opacity = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
-        fit(s, viewH);
+        fit(s, viewW, viewH, p11, false);
         s.visible = onScreen(camera, s.position);
       }
       for (let i = bursts.length - 1; i >= 0; i--) {

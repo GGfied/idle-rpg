@@ -124,7 +124,7 @@ describe('fire facility + data', () => {
       value: { type: 'startRecipe', recipeGroup: 'cooking' },
     });
     expect(reachRuleFor('fire')).toBe('adjacent4');
-    expect(FACILITIES[FACILITIES.length - 1]?.kind).toBe('fire');
+    expect(FACILITIES.map((f) => f.kind)).toContain('fire');
   });
   it.each([
     ['tinderbox', false],
@@ -221,5 +221,22 @@ describe('tickFires / fireAt', () => {
   it('finds a fire by tile', () => {
     expect(fireAt([a, b], { x: 7, y: 7 })).toBe(b);
     expect(fireAt([a, b], { x: 0, y: 0 })).toBeUndefined();
+  });
+});
+
+describe('furnace and anvil', () => {
+  const THREE_KINDS = ['furnace', 'anvil'];
+  it('smelt and smith start their recipe groups, reachable from adjacent tiles', () => {
+    expect(optionsFor('furnace').map((o) => o.id)).toEqual(['smelt']);
+    expect(optionsFor('anvil').map((o) => o.id)).toEqual(['smith']);
+    expect(optionsFor('furnace')[0]?.intent).toEqual({
+      type: 'startRecipe',
+      recipeGroup: 'furnace',
+    });
+    expect(optionsFor('anvil')[0]?.intent).toEqual({ type: 'startRecipe', recipeGroup: 'anvil' });
+    for (const k of THREE_KINDS) {
+      expect(reachRuleFor(k)).toBe('adjacent4');
+      expect(facilityDef(k)?.examine.length).toBeGreaterThan(0);
+    }
   });
 });

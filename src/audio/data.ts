@@ -206,6 +206,54 @@ export const SOUND_DEFS: Record<SoundId, SoundDef> = {
       { kind: 'noise', from: 900, duration: 0.25, gain: 0.12, filter: 'bandpass' },
     ],
   },
+  // Smelt: a short furnace roar (low rumble + rising air whoosh) with a soft ember crackle.
+  furnaceWhoosh: {
+    channel: 'sfx',
+    minGapMs: 300,
+    pitchVariance: 0.05,
+    layers: [
+      { kind: 'noise', from: 400, to: 1400, duration: 0.45, gain: 0.4, filter: 'bandpass' },
+      { kind: 'tone', wave: 'sawtooth', from: 70, to: 110, duration: 0.4, gain: 0.15 },
+      { kind: 'tone', wave: 'sine', from: 55, to: 45, duration: 0.45, gain: 0.3 },
+      { kind: 'noise', from: 3500, duration: 0.02, gain: 0.2, filter: 'highpass', delay: 0.2 },
+      { kind: 'noise', from: 4200, duration: 0.02, gain: 0.15, filter: 'highpass', delay: 0.34 },
+    ],
+  },
+  // Smelt failed: a dull wet fizzle and a sagging low note.
+  smeltFizzle: {
+    channel: 'sfx',
+    minGapMs: 300,
+    pitchVariance: 0.05,
+    layers: [
+      { kind: 'noise', from: 1800, to: 700, duration: 0.3, gain: 0.45, filter: 'bandpass' },
+      { kind: 'tone', wave: 'triangle', from: 200, to: 90, duration: 0.25, gain: 0.3 },
+    ],
+  },
+  // Anvil: a bright metallic clang (inharmonic partials) over a hammer thud.
+  anvilClang: {
+    channel: 'sfx',
+    minGapMs: 200,
+    pitchVariance: 0.06,
+    layers: [
+      { kind: 'tone', wave: 'sine', from: 1480, duration: 0.45, gain: 0.2 },
+      { kind: 'tone', wave: 'sine', from: 2390, duration: 0.3, gain: 0.15 },
+      { kind: 'tone', wave: 'triangle', from: 3720, duration: 0.15, gain: 0.12 },
+      { kind: 'noise', from: 4500, duration: 0.03, gain: 0.3, filter: 'highpass' },
+      { kind: 'tone', wave: 'sine', from: 160, to: 90, duration: 0.08, gain: 0.3 },
+    ],
+  },
+  // Smithing swing tap: a quieter, shorter hammer tink.
+  smithTap: {
+    channel: 'sfx',
+    minGapMs: 150,
+    pitchVariance: 0.1,
+    gainVariance: 0.15,
+    layers: [
+      { kind: 'tone', wave: 'sine', from: 1480, duration: 0.1, gain: 0.15 },
+      { kind: 'noise', from: 3800, duration: 0.025, gain: 0.25, filter: 'highpass' },
+      { kind: 'tone', wave: 'sine', from: 150, to: 90, duration: 0.06, gain: 0.3 },
+    ],
+  },
 };
 
 /**
@@ -223,6 +271,10 @@ export const EVENT_SOUNDS: readonly EventSoundEntry[] = [
   { type: 'swingImpact', skill: 'mining', sounds: ['pickHit'] },
   { type: 'itemGathered', skill: 'mining', sounds: ['oreGained'] },
   { type: 'nodeDepleted', skill: 'mining', sounds: ['rockCrumble'] },
+  { type: 'barSmelted', sounds: ['furnaceWhoosh'] },
+  { type: 'smeltFailed', sounds: ['smeltFizzle'] },
+  { type: 'itemSmithed', sounds: ['anvilClang'] },
+  { type: 'swingImpact', skill: 'smithing', sounds: ['smithTap'] },
   { type: 'fishingAttempt', sounds: ['fishCast'] },
   { type: 'itemGathered', skill: 'fishing', sounds: ['fishCaught'] },
   { type: 'spotMoved', sounds: ['spotBurble'] },

@@ -16,6 +16,10 @@ export const CHEST_TOP = 22;
 export const BOOTH_HALF_W = 15;
 export const BOOTH_COUNTER_TOP = 18;
 export const BOOTH_SIGN_TOP = 28;
+export const FURNACE_HALF_W = 14;
+export const FURNACE_TOP = 32;
+export const ANVIL_HALF_W = 14;
+export const ANVIL_TOP = 24;
 
 const r = (color: number, x: number, y: number, w: number, h: number): ObjectRect => ({
   color,
@@ -64,8 +68,46 @@ const BANK_BOOTH: ObjectRect[] = [
   r(0x3a2412, -1, -BOOTH_SIGN_TOP + 2, 2, 3), // sign mark
 ];
 
+/** Stone furnace: grey block walls, a chimney, and an arched mouth glowing orange-yellow. */
+const FURNACE: ObjectRect[] = [
+  r(0x6b6f76, -13, -24, 26, 22), // body
+  r(0x80858c, -13, -24, 26, 3), // lit top edge
+  r(0x4b4f56, -13, -5, 26, 3), // shaded base
+  r(0x55595f, -7, -FURNACE_TOP, 14, 8), // chimney
+  r(0x3a3d43, -7, -FURNACE_TOP, 14, 2), // chimney soot rim
+  r(0x4b4f56, -13, -17, 26, 1),
+  r(0x4b4f56, -13, -10, 26, 1), // mortar rows
+  r(0x4b4f56, -5, -24, 1, 7),
+  r(0x4b4f56, 6, -17, 1, 7),
+  r(0x4b4f56, -8, -10, 1, 5), // mortar joints
+  r(0x24262b, -7, -17, 14, 13), // mouth surround
+  r(0x24262b, -5, -19, 10, 2), // arch top
+  r(0xc23a12, -6, -16, 12, 11), // embers
+  r(0xf08a1c, -5, -15, 10, 9), // glow
+  r(0xffd24a, -3, -12, 6, 6), // hot core
+  r(0xfff2a8, -1, -9, 2, 3), // white-hot centre
+  r(0x3a3d43, -8, -4, 16, 2), // hearth lip
+];
+
+/** Anvil: dark iron on a log stump. */
+const ANVIL: ObjectRect[] = [
+  r(0x6a4424, -8, -10, 16, 8), // stump
+  r(0x8c6236, -8, -10, 16, 2), // stump top ring
+  r(0x4a2c14, -8, -4, 16, 2), // stump base shade
+  r(0xb88a58, -3, -9, 6, 1), // wood ring
+  r(0x2c3036, -6, -14, 12, 4), // anvil foot
+  r(0x3c4148, -3, -18, 6, 4), // waist
+  r(0x4a5058, -10, -23, 20, 5), // face
+  r(0x4a5058, 10, -22, 4, 3), // horn
+  r(0x4a5058, 13, -21, 1, 1), // horn tip
+  r(0x8a929c, -10, -24, 20, 1), // bright striking surface
+  r(0x1f2227, -10, -19, 20, 1), // under-shade
+];
+
 export const OBJECT_ART = {
   bank_chest: { halfW: CHEST_HALF_W, rects: BANK_CHEST },
   deposit_chest: { halfW: CHEST_HALF_W, rects: DEPOSIT_CHEST },
   bank_booth: { halfW: BOOTH_HALF_W, rects: BANK_BOOTH },
+  furnace: { halfW: FURNACE_HALF_W, rects: FURNACE },
+  anvil: { halfW: ANVIL_HALF_W, rects: ANVIL },
 } as const;

@@ -1616,3 +1616,256 @@ button {
     padding-top: max(8px, env(safe-area-inset-top));
   }
 }
+
+/* ===== Stone-and-wood bevel theme (original; palette is tweakable via these variables) ===== */
+:root {
+  --stone-1: #3b342b;
+  --stone-2: #2e2923;
+  --stone-3: #26221d;
+  --bevel-light: #7b6b52;
+  --bevel-dark: #120f0b;
+  --bevel-mid: #54483a;
+  --wood-1: #5a3d22;
+  --wood-2: #3f2a17;
+  --gold: #f0c35a;
+  --gold-outline: #1a1209;
+  --inset-bg: #1d1a16;
+  --bevel-w: 3px;
+}
+.bevel-stone,
+.hud,
+.bank-overlay,
+.menu,
+.target-box,
+.tooltip {
+  background-color: var(--stone-2);
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.5px),
+    radial-gradient(rgba(0, 0, 0, 0.22) 1px, transparent 1.5px),
+    linear-gradient(145deg, var(--stone-1), var(--stone-3));
+  background-size:
+    7px 7px,
+    11px 11px,
+    100% 100%;
+  background-position:
+    0 0,
+    3px 4px,
+    0 0;
+}
+.hud,
+.bank-overlay,
+.menu,
+.target-box,
+.tooltip,
+.chatbox {
+  border: var(--bevel-w) solid;
+  border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.08),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.5);
+}
+.menu,
+.bank-overlay {
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.55),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.08);
+}
+.tooltip {
+  background-color: #1e1a15;
+  border-width: 2px;
+}
+.chatbox {
+  background-color: rgba(22, 19, 15, 0.82);
+  border-color: var(--wood-1) var(--bevel-dark) var(--bevel-dark) var(--wood-1);
+}
+.panel-title,
+.menu-title {
+  color: var(--gold);
+  text-shadow:
+    1px 1px 0 var(--gold-outline),
+    -1px -1px 0 var(--gold-outline),
+    1px -1px 0 var(--gold-outline),
+    -1px 1px 0 var(--gold-outline);
+  letter-spacing: 0.02em;
+}
+.tabs {
+  gap: 2px;
+  padding: 2px 2px 0;
+  background: linear-gradient(var(--wood-2), var(--wood-1));
+}
+.tabs button {
+  background: linear-gradient(var(--stone-1), var(--stone-3));
+  border: 2px solid;
+  border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
+  border-radius: 4px 4px 0 0;
+}
+.tabs button:active,
+.tabs button[aria-selected='true'] {
+  background: linear-gradient(var(--stone-3), var(--inset-bg));
+  border-color: var(--bevel-dark) var(--bevel-mid) var(--bevel-mid) var(--bevel-dark);
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.6);
+  color: var(--gold);
+}
+.slot {
+  background: var(--inset-bg);
+  border: 2px solid;
+  border-color: var(--bevel-dark) var(--bevel-mid) var(--bevel-mid) var(--bevel-dark);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+  border-radius: 3px;
+}
+.slot-full {
+  background: radial-gradient(circle at 35% 30%, #4a4034, var(--inset-bg) 80%);
+}
+.slot-full:active {
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.85);
+}
+.slot-qty {
+  text-shadow: 1px 1px 0 #000;
+}
+.slot[data-selected] {
+  background: #5a4a22;
+}
+.slot[data-drop] {
+  background: #4d4430;
+}
+.menu-item,
+.bank-btn {
+  color: var(--text);
+}
+.menu-item:hover,
+.menu-item:active {
+  background: var(--stone-1);
+  box-shadow: inset 0 0 0 1px var(--bevel-mid);
+}
+.bank-btn {
+  background: linear-gradient(var(--stone-1), var(--stone-3));
+  border: 2px solid;
+  border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
+  border-radius: 4px;
+  min-height: 44px;
+}
+.bank-btn:active {
+  border-color: var(--bevel-dark) var(--bevel-mid) var(--bevel-mid) var(--bevel-dark);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+.progress {
+  background: var(--inset-bg);
+  border: 1px solid var(--bevel-dark);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.progress-fill {
+  background: linear-gradient(#6fc15a, #3a7d2c);
+}
+.orb {
+  border: 3px solid;
+  border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.6),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.5);
+}
+.orb::after {
+  content: '';
+  position: absolute;
+  top: 8%;
+  left: 18%;
+  width: 52%;
+  height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    rgba(255, 255, 255, 0.55),
+    rgba(255, 255, 255, 0) 70%
+  );
+  pointer-events: none;
+}
+.orb-value {
+  background: radial-gradient(circle at 35% 30%, #0006, #000b 70%);
+}
+.orb[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+.tabs button {
+  padding: 0 2px;
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+
+/* Smelt / Smith picker (reuses the shop overlay shell; full screen on phones) */
+.smith-overlay {
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.smith-qty {
+  display: flex;
+  gap: 4px;
+}
+.smith-qty-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.smith-qty-btn[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.smith-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 6px;
+}
+.smith-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 4px 6px;
+  text-align: left;
+  font: inherit;
+  font-size: 11px;
+  color: inherit;
+  background: var(--inset-bg);
+  border: 2px solid;
+  border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark);
+  cursor: pointer;
+}
+.smith-cell .slot {
+  width: 48px;
+  flex: none;
+}
+.smith-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.smith-level,
+.smith-inputs {
+  opacity: 0.85;
+}
+.smith-input {
+  display: block;
+}
+.smith-cell[data-locked] {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+@media (max-width: 767px) {
+  .smith-overlay {
+    max-height: 100dvh;
+    height: 100dvh;
+  }
+}
+
+/* 3D minimap: the 3D render sits under the transparent 2D overlay (markers, arrow, labels). */
+.minimap3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.minimap--over {
+  position: relative;
+  background: transparent;
+}

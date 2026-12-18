@@ -21,10 +21,15 @@ const sceneDeps = {
   audio: runtime.audio,
   onEvents: runtime.onEvents,
 };
-const game$ = createModeSwitch(game, runtime.store, {
-  '2d': (p) => createGame(p, sceneDeps),
-  '3d': (p) => createGame3d(p, sceneDeps),
-});
+const game$ = createModeSwitch(
+  game,
+  runtime.store,
+  {
+    '2d': (p) => createGame(p, sceneDeps),
+    '3d': (p) => createGame3d(p, sceneDeps),
+  },
+  (m) => runtime.store.getState().setMinimap3d(m),
+);
 const destroyGame = game$.destroy;
 // Browsers only allow sound after a user gesture.
 const unlockAudio = (): void => runtime.audio.unlock();

@@ -9,6 +9,7 @@ import type { GameHandle } from '@app/scenes/createGame';
 import type { SceneDeps } from '@app/scenes/WorldScene';
 import { advanceTrail, renderPosition, startTrail } from '@app/scenes/renderTrail';
 import { WORLD_TILE_SOURCE } from '@app/scenes/worldTileSource';
+import { createMinimap3d } from '@app/minimap3d';
 import { CONTENT } from '@app/registry';
 import { createNodes3d } from './nodes3d';
 import { createProps3d } from './props3d';
@@ -47,6 +48,8 @@ export interface Debug3d {
   pick(x: number, y: number): string | null;
   /** Tree nodes (id + tile), for QA scripts. */
   trees(): { id: string; x: number; y: number }[];
+  /** Sum of all descendant rotations and body offsets of a figure (id as given to addFigure/addMonster), or null. */
+  pose(id: string): number | null;
 }
 
 /** Same contract as createGame: mounts the 3D world in `parent`. */
@@ -145,6 +148,16 @@ export function createGame3d(
   const debug3d: Debug3d = {
     playerTile: () => ({ ...deps.store.getState().game.movement.position }),
     pick: (x, y) => world.pickObject(x, y),
+    pose(id) {
+      const o = world.scene.getObjectByName(id);
+      if (!o) return null;
+      let sum = 0;
+      o.traverse((c) => {
+        if (c !== o)
+          sum += c.rotation.x + c.rotation.y + c.rotation.z + c.position.y + c.position.z;
+      });
+      return sum;
+    },
     trees: () => [...CONTENT.trees.values()].map((t) => ({ id: t.nodeId, x: t.x, y: t.y })),
     tileToClient(tile, height = 0) {
       const canvas = parent.querySelector('canvas');
@@ -172,5 +185,6 @@ export function createGame3d(
       world.dispose();
     },
     debug3d,
+    minimap3d: createMinimap3d(world),
   };
 }

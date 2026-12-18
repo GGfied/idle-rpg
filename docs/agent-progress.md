@@ -79,3 +79,20 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 02:49 integrator G4b: shop routing wired (openShopId, openShop/closeShop/buyItem/sellItem, shopView), 5 tests green + mutant red — next: report
 - 02:50 hud G5: equipment tab, wield/wear menu+one-tap, shop panel done; lint/test/build green (lint error only in render/three/gear3d.ts), mutant red, layout unseen — next: qa
 - 02:51 core version: bumped app version 0.2.1 -> 0.2.2 (package.json, package-lock.json x2) — next: report
+- 03:02 equipment K5 hammer: HAMMER_ITEMS+SMITHING_TOOLS in core/equipment/hammerData.ts, tests green, mutant red — next: integrator wires
+- 03:05 facilities K2: furnace(smelt->startRecipe furnace) + anvil(smith->startRecipe anvil) defs done, tests green — next: integrator wires
+- 03:07 map K3: village_furnace (22,12)/village_anvil (24,12) placed, smithy.test green + mutant red — next: report
+- 03:10 smithing K1: module + 50 tests green, mutant red, tsc/eslint clean — next: integrator wiring
+- 03:09 graphics K4: bars/hammer icons, furnace+anvil 2D objects, arms_trader look done; mutant red — next: integrator wires ObjectKind/spriteKey
+- 03:10 economy K8: village_arms +hammer stock, buys bronze/iron/steel_bar; unstocked buy-back now exactly 40% — next: report
+- 03:10 graphics 3d-label-size: labels/float text now fixed CSS px (P11 bug fixed), tests + mutant red — next: none
+- 03:13 hud V3: bevel stone HUD theme in styles.css + bevelTheme.test — next: qa
+- 03:13 graphics V1a item models: itemModels3d.ts (buildItemModel/frameIconCamera/createIconLights) + tests green — next: bake slice
+- 03:15 integrator K6 smithing wiring: done, lint/test/build green, mutant red — next: hud picker UI
+- 03:16 graphics V2a minimap3d: World3d.renderMinimap/minimapYaw + render/three/minimap3d.ts + test, mutant red — next: hud/integrator V2b wiring
+- 03:18 sound smithing: 4 synth sounds + 4 event mappings, tests green, mutant red — next: report
+- 03:20 hud K7 smithing picker: SmithingView/Panel/rows + tests + css done, mutant red — next: report
+- 03:24 graphics V1b: baked 80 3D icons (items3d PNG 64/128), itemIconUrl prefers PNG; bake via src/render/three/bake/bakeItemIcons.mjs — next: hud ItemSlot srcSet
+- 03:24 integrator V2b: 3D minimap provider (store.minimap3d via modeSwitch) + smithing swingImpact + arms_trader look from spriteKey — done, tests green
+- 03:27 graphics V2b minimap overlay opts: terrain/rotation added, tests+mutant red, lint/test/build run — next: hud wires
+- 03:30 hud V2b: minimap 3D underlay + overlay yaw done, lint/test/build green — next: qa

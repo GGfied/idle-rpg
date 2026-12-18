@@ -98,6 +98,11 @@ const WEAPONS: Record<string, Shape[]> = {
   ],
 };
 
+/** Weapon meshes along +Z for `piece` (dagger|sword|mace|battleaxe), reused by the item models. */
+export function buildWeaponShapes(parent: THREE.Object3D, piece: string, color: number): void {
+  build(parent, WEAPONS[piece]!, color);
+}
+
 function build(parent: THREE.Object3D, shapes: Shape[], color: number): void {
   for (const [geo, metal, size, pos] of shapes)
     part(parent, 'gear', geo, metal ? color : WOOD, size, pos);

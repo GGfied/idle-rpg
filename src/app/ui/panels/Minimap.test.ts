@@ -80,3 +80,12 @@ describe('resourceMarkers', () => {
     expect(at(1)).toEqual({ x: 21, y: 20 });
   });
 });
+
+describe('Minimap 3D wiring', () => {
+  it('paints the overlay terrain-less with the 3D yaw only when a provider exists', async () => {
+    const src = (await import('@app/ui/panels/Minimap.tsx?raw')).default;
+    expect(src).toContain('terrain: false');
+    expect(src).toContain('rotation: yaw');
+    expect(src).toContain('provider ? <canvas ref={ref3d}');
+  });
+});

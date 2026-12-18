@@ -60,7 +60,10 @@ export function priceOf(
   const item = ctx.items.get(itemId);
   if (!def || !item) return undefined;
   const mult = side === 'buy' ? def.sellMultiplier : def.buyBackMultiplier;
-  const f = stockFactor(stockOf(state, shopId, itemId), baseOf(def, itemId));
+  const have = stockOf(state, shopId, itemId);
+  const base = baseOf(def, itemId);
+  // Items outside the shop's own stock (buy-back only) pay exactly the buy-back rate until some are held.
+  const f = base === 0 && have === 0 ? 1 : stockFactor(have, base);
   return Math.max(1, Math.round(item.value * mult * f));
 }
 

@@ -83,6 +83,7 @@ export { setupCamera, setupCameraFor, setCameraZoom, setCameraInsets } from './c
 export {
   itemIconIds,
   itemIconSource,
+  itemIconSrcSet,
   itemIconUrl,
   skillIconUrl,
   uiIconUrl,
@@ -93,6 +94,8 @@ export {
   buildMinimapWindow,
   minimapWindowCovers,
   drawMinimap,
+  minimapNorthPx,
+  type MinimapPaintOptions,
   drawWorldMap,
   worldMapTileToPx,
   worldMapPxToTile,

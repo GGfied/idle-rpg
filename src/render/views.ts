@@ -4,12 +4,23 @@ import { isoProjection } from './projection';
 import { cullToCamera } from './viewCull';
 import { getTreeTexture, TREE_ORIGIN_Y, treeVariantFor } from './treeTextures';
 import type { TreeShape } from './treeArt';
-import { BOOTH_HALF_W, BOOTH_SIGN_TOP, CHEST_HALF_W, CHEST_TOP, OBJECT_ART } from './objectArt';
+import {
+  ANVIL_HALF_W,
+  ANVIL_TOP,
+  BOOTH_HALF_W,
+  BOOTH_SIGN_TOP,
+  CHEST_HALF_W,
+  CHEST_TOP,
+  FURNACE_HALF_W,
+  FURNACE_TOP,
+  OBJECT_ART,
+} from './objectArt';
 import { ROCK_HALF_W, ROCK_TOP } from './rockArt';
 import { SPOT_HALF_W, SPOT_TOP } from './spotArt';
 import { FIRE_HALF_W, FIRE_TOP } from './fireArt';
 import { figureRects } from './figureArt';
 import { attachLabelClamp } from './labelClampHook';
+import { nameplateStyle } from './nameplates';
 import type { FigureLook, FigureRect, FigureView } from './figureArt';
 import { NPC_LOOKS, PLAYER_LOOKS } from './figureLooks';
 import type { NpcSpriteKey, PlayerLookId } from './figureLooks';
@@ -20,13 +31,15 @@ export type TreeKind = 'tree' | 'oak_tree';
 export type RockKind = 'copper_rock' | 'tin_rock' | 'iron_rock' | 'coal_rock';
 export type SpotKind = 'net_spot' | 'bait_spot';
 export type NodeKind = RockKind | SpotKind;
-export type ObjectKind = 'bank_chest' | 'bank_booth' | 'deposit_chest';
+export type ObjectKind = 'bank_chest' | 'bank_booth' | 'deposit_chest' | 'furnace' | 'anvil';
 
 /** Footprint in tiles. Render only declares it; `map` owns the collision grid and must block these tiles. */
 export const OBJECT_FOOTPRINTS: Record<ObjectKind, { w: number; h: number; blocking: boolean }> = {
   bank_chest: { w: 1, h: 1, blocking: true },
   bank_booth: { w: 1, h: 1, blocking: true },
   deposit_chest: { w: 1, h: 1, blocking: true },
+  furnace: { w: 1, h: 1, blocking: true },
+  anvil: { w: 1, h: 1, blocking: true },
 };
 
 /**
@@ -117,6 +130,8 @@ export const VIEW_HIT_BOUNDS: Record<HitKind, { up: number; radius: number }> = 
   bank_chest: scaled(CHEST_TOP, CHEST_HALF_W),
   bank_booth: scaled(BOOTH_SIGN_TOP, BOOTH_HALF_W),
   deposit_chest: scaled(CHEST_TOP, CHEST_HALF_W),
+  furnace: scaled(FURNACE_TOP, FURNACE_HALF_W),
+  anvil: scaled(ANVIL_TOP, ANVIL_HALF_W),
   copper_rock: scaled(ROCK_TOP, ROCK_HALF_W),
   tin_rock: scaled(ROCK_TOP, ROCK_HALF_W),
   iron_rock: scaled(ROCK_TOP, ROCK_HALF_W),
@@ -189,7 +204,12 @@ function drawFigure(g: Phaser.GameObjects.Graphics, look: FigureLook, view: Figu
 }
 
 /** One figure + nameplate builder for the player and every NPC. */
-function createFigureView(scene: Phaser.Scene, initial: FigureLook, name?: string): PlayerView {
+function createFigureView(
+  scene: Phaser.Scene,
+  initial: FigureLook,
+  name?: string,
+  role: 'player' | 'npc' = 'npc',
+): PlayerView {
   let look = initial;
   let side: FigureView = 'front';
   const container = makeContainer(scene);
@@ -198,11 +218,9 @@ function createFigureView(scene: Phaser.Scene, initial: FigureLook, name?: strin
   const label = scene.add
     .text(0, -40 * ART_SCALE, name ?? '', {
       fontFamily: 'Arial, Helvetica, sans-serif',
-      fontSize: '13px',
-      fontStyle: 'bold',
+      ...nameplateStyle(typeof window === 'undefined' ? 1024 : window.innerWidth),
       color: '#ffffff',
       stroke: '#000000',
-      strokeThickness: 3,
       resolution: TEXT_RESOLUTION,
     })
     .setShadow(0, 1, '#000000', 2, true, true)
@@ -210,7 +228,14 @@ function createFigureView(scene: Phaser.Scene, initial: FigureLook, name?: strin
     .setVisible(!!name);
   g.setScale(ART_SCALE);
   container.add([g, label]);
-  const unhook = attachLabelClamp(scene.cameras.main, container, label, LABEL_EDGE_MARGIN);
+  const unhook = attachLabelClamp(
+    scene.cameras.main,
+    container,
+    label,
+    LABEL_EDGE_MARGIN,
+    undefined,
+    role,
+  );
   container.once('destroy', unhook);
   return {
     container,
@@ -235,7 +260,7 @@ export function createPlayerView(
   name?: string,
   lookId: PlayerLookId = 'player',
 ): PlayerView {
-  return createFigureView(scene, PLAYER_LOOKS[lookId], name);
+  return createFigureView(scene, PLAYER_LOOKS[lookId], name, 'player');
 }
 
 /** NPC figure from data (`spriteKey`), distinct outfit per key. Same body/label rules as the player. */

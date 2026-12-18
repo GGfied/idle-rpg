@@ -63,6 +63,7 @@ describe('npcs3d', () => {
 
   it('the arms trader gets the 3D arms_trader look', () => {
     const s = setup();
+    expect(getNpcDef('arms_trader')?.spriteKey).toBe('arms_trader');
     expect(s.world.addFigure).toHaveBeenCalledWith('npc:arms_trader_1', 'arms_trader');
   });
 });

@@ -18,9 +18,6 @@ const FACING_RAD: Readonly<Record<Facing, number>> = {
   west: -Math.PI / 2,
 };
 
-/** 3D-only looks per npc def id. TODO: drop the arms_trader entry once its spriteKey has a 2D sprite. */
-const LOOK_3D: Readonly<Record<string, string>> = { arms_trader: 'arms_trader' };
-
 export interface Npcs3d {
   tap(id: string): boolean;
   menu(id: string, x: number, y: number): boolean;
@@ -34,7 +31,7 @@ export function createNpcs3d(world: Npcs3dWorld, deps: SceneDeps): Npcs3d {
     if (!def) continue;
     const id = NPC_PREFIX + n.spawnId;
     ids.set(id, n);
-    world.addFigure(id, LOOK_3D[n.npcId] ?? def.spriteKey);
+    world.addFigure(id, def.spriteKey);
     world.moveFigure(id, n.x, n.y, FACING_RAD[n.facing] ?? 0);
     world.setAnim(id, 'idle');
   }

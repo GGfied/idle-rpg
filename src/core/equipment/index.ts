@@ -20,3 +20,4 @@ export type {
   EquippableDef,
   UnequipError,
 } from './gearTypes';
+export { HAMMER_ITEMS, SMITHING_TOOLS } from './hammerData';

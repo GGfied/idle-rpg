@@ -937,3 +937,77 @@ describe('player facing arrow', () => {
     expect(tileDeltaToMinimapAngle(0, 0)).toBeUndefined();
   });
 });
+
+describe('overlay options (3D mode)', () => {
+  function rec() {
+    const calls: string[] = [];
+    const arcs: number[][] = [];
+    const texts: string[] = [];
+    const rects: number[][] = [];
+    const ctx = {
+      font: '',
+      textAlign: 'left',
+      textBaseline: 'alphabetic',
+      lineJoin: 'miter',
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      globalAlpha: 1,
+      imageSmoothingEnabled: true,
+      measureText: (t: string) => ({ width: t.length * 6 }),
+      fillText: (t: string, x: number, y: number) => texts.push(`${t}@${x},${y}`),
+      strokeText: () => {},
+      arc: (...a: number[]) => {
+        calls.push('arc');
+        arcs.push(a);
+      },
+      fillRect: (...a: number[]) => {
+        calls.push('fillRect');
+        rects.push(a);
+      },
+      clearRect: () => calls.push('clearRect'),
+      drawImage: () => calls.push('drawImage'),
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      clip: () => {},
+      fill: () => {},
+      stroke: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      closePath: () => {},
+      strokeRect: () => {},
+    } as unknown as Minimap2D;
+    return { ctx, calls, arcs, texts, rects };
+  }
+  const img = buildMinimapImage({ width: 20, height: 20, kindAt: () => 'grass' }, { pxPerTile: 4 });
+  const dot: MinimapMarker = { kind: 'tree', tile: { x: 13, y: 10 } }; // +3,0 from centre
+
+  it('terrain:false draws no background or terrain and clears to transparent', () => {
+    const { ctx, calls } = rec();
+    drawMinimap(ctx, {} as CanvasImageSource, img, view, [dot], [], { terrain: false });
+    expect(calls).not.toContain('drawImage');
+    expect(calls).not.toContain('fillRect');
+    expect(calls).toContain('clearRect');
+    expect(calls.filter((c) => c === 'arc').length).toBe(2); // clip + the dot
+  });
+  it('rotation moves a +3,0 dot by -rotation about the centre', () => {
+    const base = rec();
+    drawMinimap(base.ctx, {} as CanvasImageSource, img, view, [dot]);
+    const plain = base.arcs[1]!;
+    const s = view.pxPerTile * (view.zoom ?? 1);
+    expect([plain[0], plain[1]]).toEqual([view.radiusPx + 3 * s, view.radiusPx]);
+    const r = rec();
+    drawMinimap(r.ctx, {} as CanvasImageSource, img, view, [dot], [], { rotation: Math.PI / 2 });
+    expect(r.arcs[1]![0]).toBeCloseTo(view.radiusPx, 5);
+    expect(r.arcs[1]![1]).toBeCloseTo(view.radiusPx - 3 * s, 5); // +x tile now points up
+  });
+  it('labels stay upright: anchor rotates, text is drawn without a rotation call', () => {
+    const { ctx, texts } = rec();
+    const label: MinimapLabel = { text: 'Ok', x: 15, y: 10, kind: 'region' };
+    drawMinimap(ctx, {} as CanvasImageSource, img, view, [], [label], { rotation: Math.PI / 2 });
+    const s = view.pxPerTile * (view.zoom ?? 1);
+    expect(texts).toEqual([`Ok@${view.radiusPx},${view.radiusPx - 5 * s}`]);
+    expect((ctx as unknown as Record<string, unknown>).rotate).toBeUndefined();
+  });
+});

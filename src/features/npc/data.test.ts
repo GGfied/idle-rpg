@@ -11,7 +11,7 @@ import type { NpcSpriteKey } from './types';
 // Ids other modules provide (mirror of story's dialogue ids and the HUD's panel ids).
 const KNOWN_DIALOGUE_IDS = ['banker_greeting', 'arms_trader_greeting'];
 const KNOWN_PANEL_IDS = ['bankPanel'];
-const SPRITE_KEYS: NpcSpriteKey[] = ['banker', 'banker_f'];
+const SPRITE_KEYS: NpcSpriteKey[] = ['banker', 'banker_f', 'arms_trader'];
 
 describe('npc definitions', () => {
   it('has unique snake_case ids', () => {

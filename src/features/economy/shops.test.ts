@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMBAT_GEAR_ITEMS } from '@core/equipment';
+import { COMBAT_GEAR_ITEMS, HAMMER_ITEMS } from '@core/equipment';
 import { addItem, countItem, createInventory, INVENTORY_SIZE } from '@core/inventory';
 import { createItemRegistry, defineItems } from '@core/items';
 import {
@@ -17,6 +17,11 @@ import type { ShopCtx } from './index';
 
 const items = createItemRegistry([
   ...COMBAT_GEAR_ITEMS,
+  ...HAMMER_ITEMS,
+  ...defineItems([
+    { id: 'bronze_bar', name: 'Bronze bar', examine: 'x', value: 10, stackable: true },
+    { id: 'steel_bar', name: 'Steel bar', examine: 'x', value: 50, stackable: true },
+  ]),
   ...defineItems([{ id: 'logs', name: 'Logs', examine: 'x', value: 4, stackable: false }]),
 ]);
 const ctx: ShopCtx = { shops: SHOPS, items };
@@ -125,5 +130,30 @@ describe('shops', () => {
       expect(items.has(s.itemId)).toBe(true);
       expect(s.itemId.startsWith('steel_')).toBe(false);
     }
+  });
+
+  it('hammer is listed and buyable for at least 1 coin', () => {
+    expect(listedItems(fresh(), SHOPS.get(S)!)).toContain('hammer');
+    const r = buy(fresh(), { coins: 10 }, inv(), S, 'hammer', 1, ctx);
+    if (!r.ok) throw new Error(r.error);
+    expect(countItem(r.value.inventory, 'hammer')).toBe(1);
+    expect(r.value.wallet.coins).toBeLessThanOrEqual(9);
+    expect(
+      priceOf({ stock: { [S]: { hammer: 99 } }, tick: 0 }, S, 'hammer', 'buy', ctx),
+    ).toBeGreaterThanOrEqual(1);
+  });
+
+  it('bars are bought back at 40% of value but never sold', () => {
+    const r = sell(fresh(), { coins: 0 }, inv('steel_bar', 2), S, 'steel_bar', 1, ctx);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.value.wallet.coins).toBe(20);
+    expect(listedItems(fresh(), SHOPS.get(S)!)).not.toContain('bronze_bar');
+    expect(SHOPS.get(S)!.stock.some((x) => x.itemId.endsWith('_bar'))).toBe(false);
+  });
+
+  it('old saved stock without hammer loads with hammer at base', () => {
+    const r = deserializeShops({ stock: { [S]: { bronze_dagger: 2 } }, tick: 7 }, SHOPS);
+    expect(r.stock[S]?.hammer).toBe(5);
+    expect(r.stock[S]?.bronze_dagger).toBe(2);
   });
 });

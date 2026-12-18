@@ -4,7 +4,12 @@ import { MAX_RUN_ENERGY, MIN_RUN_ENERGY } from '@features/movement';
 import { WORLD_DEF } from '@features/world';
 import { isDepleted } from '@core/skills';
 import { cappedPixelRatio } from '@platform/viewport';
-import { drawMinimap, minimapPxToTile, tileDeltaToMinimapAngle } from '@render/index';
+import {
+  drawMinimap,
+  minimapNorthPx,
+  minimapPxToTile,
+  tileDeltaToMinimapAngle,
+} from '@render/index';
 import type { MinimapMarker, MinimapMarkerKind, MinimapView } from '@render/index';
 import { advanceTrail, renderPosition, startTrail } from '@app/scenes/renderTrail';
 import { WorldMapOverlay } from '@app/ui/panels/WorldMapOverlay';
@@ -16,10 +21,15 @@ import type { GameState } from '@app/game/types';
 import type { RockDefId } from '@features/world';
 import { CONTENT } from '@app/registry';
 import { useApp, useRuntime } from '@app/ui/context';
+import { createMinimap3dFeed } from '@app/ui/minimap3dFeed';
 import { LOW_ENERGY_MESSAGE, runTapOutcome } from '@app/ui/runToggle';
 
 /** Canvas px per tile, in CSS px, at the circle's native size. */
 const TILE_CSS_PX = 4;
+/** Tiles from the centre to the rim at the native 160 css px size. */
+const RADIUS_TILES = 160 / 2 / TILE_CSS_PX;
+/** Inset (css px) of the rotated "N" from the rim. */
+const NORTH_INSET_PX = 10;
 
 const ROCK_KIND = {
   copper_rock: 'rock_copper',
@@ -135,7 +145,10 @@ export function MapExpandButton({ onOpen }: { onOpen: () => void }) {
 export function Minimap() {
   const { store, ticker } = useRuntime();
   const ref = useRef<HTMLCanvasElement>(null);
+  const ref3d = useRef<HTMLCanvasElement>(null);
+  const northRef = useRef<HTMLButtonElement>(null);
   const viewRef = useRef<MinimapView | null>(null);
+  const provider = useApp((s) => s.minimap3d);
   const [mapOpen, setMapOpen] = useState(false);
 
   useEffect(() => {
@@ -145,6 +158,12 @@ export function Minimap() {
     const terrainFor = createMinimapTerrain(TILE_CSS_PX);
     const start = store.getState().game.movement.position;
     let trail: Trail = startTrail(start, ticker.tick);
+    const canvas3d = ref3d.current;
+    const feed =
+      provider && canvas3d
+        ? createMinimap3dFeed({ provider, canvas: canvas3d, radiusTiles: RADIUS_TILES })
+        : null;
+    const north = northRef.current;
     let raf = 0;
     const frame = (): void => {
       const dpr = cappedPixelRatio();
@@ -173,12 +192,33 @@ export function Minimap() {
       viewRef.current = view;
       const markers = minimapMarkers(CONTENT, g, me, trailFacing(trail));
       ctx.clearRect(0, 0, px, px);
-      drawMinimap(ctx, terrain, image, view, markers, WORLD_DEF.labels);
+      if (feed && canvas3d) {
+        const size3d = Math.round(css * Math.min(dpr, 2));
+        if (canvas3d.width !== size3d) {
+          canvas3d.width = size3d;
+          canvas3d.height = size3d;
+        }
+        const visible = !document.hidden && canvas.clientWidth > 0;
+        const yaw = feed.update(performance.now(), size3d, visible);
+        drawMinimap(ctx, terrain, image, view, markers, WORLD_DEF.labels, {
+          terrain: false,
+          rotation: yaw,
+        });
+        if (north) {
+          const n = minimapNorthPx(css / 2, yaw, NORTH_INSET_PX);
+          north.style.cssText = `left:${n.x}px;top:${n.y}px;right:auto;transform:translate(-50%,-50%)`;
+        }
+      } else {
+        drawMinimap(ctx, terrain, image, view, markers, WORLD_DEF.labels);
+      }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [store, ticker]);
+    return () => {
+      cancelAnimationFrame(raf);
+      if (north) north.style.cssText = '';
+    };
+  }, [store, ticker, provider]);
 
   const onTap = (e: React.PointerEvent<HTMLCanvasElement>): void => {
     const canvas = ref.current;
@@ -189,15 +229,17 @@ export function Minimap() {
 
   return (
     <div className="minimap-wrap">
+      {provider ? <canvas ref={ref3d} className="minimap3d" aria-hidden="true" /> : null}
       <canvas
         ref={ref}
-        className="minimap"
+        className={provider ? 'minimap minimap--over' : 'minimap'}
         role="img"
         aria-label="Minimap. Tap to walk."
         onPointerDown={onTap}
       />
       <button
         type="button"
+        ref={northRef}
         className="minimap-n"
         aria-label="Compass: centre the camera on me"
         onPointerDown={(e) => e.stopPropagation()}

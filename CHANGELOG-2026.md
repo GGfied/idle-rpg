@@ -2,6 +2,30 @@
 
 ## 2026-12-18
 
+### v0.2.3 · 2026-12-18 SGT
+
+**Smithing, a village smithy, 3D-looking HUD and icons, smaller labels**
+
+#### Added
+
+- **Smithing** - smelt bronze (copper + tin), iron (iron ore; can fail early on) and steel (iron ore + 2 coal, lvl 30)
+  bars at the furnace; smith all 24 bronze/iron/steel weapons and armour pieces at the anvil with a hammer; picker with
+  levels, inputs and 1 / 5 / 10 / All; locked items greyed with the level needed. Furnace whoosh, fail fizzle, anvil
+  clang and hammer taps.
+- **Willowbrook Smithy** - furnace and anvil just north of Brannoc; he sells hammers and buys bars.
+- **Brannoc's own look** - leather apron, soot-dark tunic and beard, in 2D and 3D.
+- **3D-rendered item icons** - every item is a small 3D model rendered at a 3/4 angle with an outline and shadow, used
+  everywhere (inventory, bank, shop, ground; both modes), sharp on phones.
+- **3D minimap** - in 3D mode the minimap is a live top-down view of the 3D world that turns with your camera; dots,
+  arrow and area names sit on top; the N marker points to true north.
+- **Bevelled HUD** - stone-and-wood panels, raised tabs, glossy orbs and inset item slots.
+
+#### Fixed
+
+- **Labels too big on phones** - 3D labels were drawn ~2.75× too large (now ~11–13 px names, 13–15 px numbers, above
+  heads); 2D names are 11 px on phones and no longer overlap; the phone minimap shows at most 2 area names.
+- **Shop** - an item the shop doesn't stock paid 25% extra on its first sale.
+
 ### v0.2.2 · 2026-12-18 SGT
 
 **Wear gear and shop at Willowbrook Arms**

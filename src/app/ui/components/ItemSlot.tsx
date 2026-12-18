@@ -1,5 +1,5 @@
 import type { MouseEvent, PointerEvent } from 'react';
-import { itemIconUrl } from '@render/index';
+import { itemIconSource } from '@render/index';
 
 export interface ItemSlotProps {
   /** Item id, used to look up the icon. Without an icon the first letters of `name` are shown. */
@@ -31,7 +31,7 @@ export function ItemSlot({
   dragging,
   dropTarget,
 }: ItemSlotProps) {
-  const icon = itemId ? itemIconUrl(itemId) : undefined;
+  const icon = itemId ? itemIconSource(itemId) : undefined;
   const label = name ? `${name}${quantity > 1 ? ` x${quantity}` : ''}` : 'Empty slot';
   return (
     <button
@@ -53,7 +53,14 @@ export function ItemSlot({
     >
       {name ? (
         icon ? (
-          <img className="slot-icon" src={icon} alt="" draggable={false} />
+          <img
+            className="slot-icon"
+            src={icon.url}
+            srcSet={icon.srcSet}
+            decoding="async"
+            alt=""
+            draggable={false}
+          />
         ) : (
           <span className="slot-name">{name.slice(0, 2)}</span>
         )

@@ -1,5 +1,6 @@
 import { labelClampOffset } from '@render/labelClamp';
 import { currentKeepOuts, keepOutShift, type Shift } from '@render/labelKeepOut';
+import { registerPlate, resolvePlate, type Plate } from '@render/nameplates';
 
 /** The slice of a Phaser camera the clamp needs. */
 interface ClampCamera {
@@ -13,6 +14,7 @@ interface ClampLabel {
   y: number;
   width: number;
   height: number;
+  alpha?: number;
 }
 interface ClampBody {
   x: number;
@@ -33,7 +35,10 @@ export function attachLabelClamp(
   label: ClampLabel,
   margin: number,
   now: () => number = () => performance.now(),
+  role?: 'player' | 'npc',
 ): () => void {
+  const plate: Plate | null = role ? { role, body, label, rect: null } : null;
+  const unregister = plate ? registerPlate(plate) : null;
   const baseY = label.y; // label sits at its natural offset above the entity; keep-out shifts add to it
   const shift: Shift = { dx: 0, dy: 0 };
   const clamp = (): void => {
@@ -42,7 +47,10 @@ export function attachLabelClamp(
     label.x = labelClampOffset(body.x, label.width / 2, view.left, view.right, margin);
     label.y = baseY;
     const set = currentKeepOuts(now());
-    if (!set || set.rects.length === 0 || !view.width || !view.height) return;
+    if (!set || set.rects.length === 0 || !view.width || !view.height) {
+      if (plate) resolvePlate(plate);
+      return;
+    }
     // world -> canvas CSS px: the view always spans the whole canvas, whatever the zoom
     const kx = set.width / view.width;
     const ky = set.height / view.height;
@@ -53,10 +61,15 @@ export function attachLabelClamp(
     const b = (body.y + baseY - vt) * ky; // origin (0.5, 1): the label's bottom edge is its y
     const t = (body.y + baseY - label.height - vt) * ky;
     keepOutShift(l, t, r, b, set, shift);
-    if (shift.dx === 0 && shift.dy === 0) return;
-    label.x += shift.dx / kx;
-    label.y = baseY + shift.dy / ky;
+    if (shift.dx !== 0 || shift.dy !== 0) {
+      label.x += shift.dx / kx;
+      label.y = baseY + shift.dy / ky;
+    }
+    if (plate) resolvePlate(plate);
   };
   camera.on('prerender', clamp);
-  return () => camera.off('prerender', clamp);
+  return () => {
+    camera.off('prerender', clamp);
+    unregister?.();
+  };
 }

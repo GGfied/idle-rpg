@@ -33,6 +33,10 @@ export interface FigureLook {
   pants: number;
   boots: number;
   belt?: number;
+  /** Bib apron worn over the tunic (smith / trader); colour of the leather. */
+  apron?: number;
+  /** Short beard around the mouth (front view only). */
+  beard?: number;
   /** Gold-style buttons and buckle (coat buttons, belt buckle). */
   metal?: number;
   /** Shirt or cravat showing at the neck of a coat. */
@@ -195,6 +199,19 @@ function paintHead(g: Grid, look: FigureLook, view: FigureView): void {
   g.set(22, 11, skin[0]);
   for (let x = 18; x <= 20; x++) g.set(x, 13, mix(look.skin, 0xa8403c, 0.55));
   g.set(17, 13, skin[1]);
+  if (look.beard !== undefined) paintBeard(g, look.beard);
+}
+
+function paintBeard(g: Grid, colour: number): void {
+  const b = ramp(colour);
+  for (let y = 12; y <= 15; y++) {
+    const l = y === 12 ? 15 : y === 15 ? 16 : 14 + (y === 14 ? 1 : 0);
+    const r = y === 12 ? 21 : y === 15 ? 20 : 21 - (y === 14 ? 1 : 0);
+    for (let x = l; x <= r; x++) {
+      const mouth = y === 13 && x >= 18 && x <= 19; // a dark gap for the mouth
+      g.set(x, y, mouth ? b[0] : tone(b, ((x * 5 + y * 3) % 4) * 0.25 - 0.4));
+    }
+  }
 }
 
 function paintLegs(g: Grid, look: FigureLook): void {
@@ -268,6 +285,25 @@ function paintTorso(g: Grid, look: FigureLook, view: FigureView): void {
   }
   paintSkirtHem(g, look, trim, hem);
   if (look.belt !== undefined) paintBelt(g, look, view);
+  if (look.apron !== undefined) paintApron(g, look.apron, hem, view);
+}
+
+/** Leather bib apron: neck strap, a bib from the chest to the hem, a darker hem band. */
+function paintApron(g: Grid, colour: number, hem: number, view: FigureView): void {
+  const a = ramp(colour);
+  for (const x of [14, 15, 21, 22]) for (let y = 18; y <= 24; y++) g.set(x, y, a[1]); // straps
+  if (view === 'back') {
+    for (let x = 12; x <= 24; x++) g.set(x, 36, a[1]); // tied waist band
+    return;
+  }
+  for (let y = 24; y <= hem - 1; y++) {
+    const half = y < 30 ? 5 : 6;
+    for (let x = 18 - half; x <= 18 + half; x++) {
+      const edge = x === 18 - half || x === 18 + half || y === hem - 1;
+      g.set(x, y, edge ? a[0] : tone(a, 0.15 - (x - 12) * 0.05 - (y - 24) * 0.01));
+    }
+  }
+  for (let x = 14; x <= 22; x++) g.set(x, 31, a[1]); // pocket seam
 }
 
 function paintCoatFront(g: Grid, look: FigureLook, top: Ramp, trim: Ramp): void {

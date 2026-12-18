@@ -11,7 +11,7 @@ function topOf(kind: ObjectKind): number {
 
 describe('object art', () => {
   it('has art, a footprint and hit bounds for every ObjectKind', () => {
-    expect(KINDS.sort()).toEqual(['bank_booth', 'bank_chest', 'deposit_chest']);
+    expect(KINDS.sort()).toEqual(['anvil', 'bank_booth', 'bank_chest', 'deposit_chest', 'furnace']);
     for (const k of KINDS) {
       expect(OBJECT_ART[k].rects.length).toBeGreaterThan(3);
       expect(OBJECT_FOOTPRINTS[k]).toEqual({ w: 1, h: 1, blocking: true });

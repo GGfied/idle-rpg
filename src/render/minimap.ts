@@ -275,6 +275,8 @@ export interface Minimap2D {
   measureText(text: string): { width: number };
   fillRect(x: number, y: number, w: number, h: number): void;
   strokeRect(x: number, y: number, w: number, h: number): void;
+  /** Used by overlay mode (terrain: false) to leave the canvas transparent; skipped if absent. */
+  clearRect?(x: number, y: number, w: number, h: number): void;
   drawImage(
     image: CanvasImageSource,
     sx: number,
@@ -349,6 +351,8 @@ export const MINIMAP_LABEL_MIN_FONT_PX = 8;
 /** Circles with a CSS radius up to this are "compact": long region names may shrink or shorten. */
 export const MINIMAP_COMPACT_RADIUS_PX = 64;
 const LABEL_PAD = 1;
+/** Compact (phone) circles name at most this many regions: the current one, then the nearest other. */
+export const MINIMAP_COMPACT_MAX_REGIONS = 2;
 const TEXT_GAP = 2;
 
 function dprOf(view: MinimapView): number {
@@ -450,7 +454,7 @@ interface Frame {
   /** Small circle (phone): region names may use a smaller font, then their first word. */
   compact?: boolean;
   /** Draw an off-view hint for a tile (circle only). */
-  rimArrow?(ctx: Minimap2D, tile: Tile): void;
+  rimArrow?(ctx: Minimap2D, tile: Tile, extraAngle?: number): void;
 }
 
 function circleFrame(view: MinimapView): Frame {
@@ -472,9 +476,9 @@ function circleFrame(view: MinimapView): Frame {
       ctx.arc(r, r, r, 0, Math.PI * 2);
       ctx.clip();
     },
-    rimArrow(ctx, tile) {
+    rimArrow(ctx, tile, extraAngle = 0) {
       const arrow = minimapRimArrow(tile, view);
-      if (arrow) drawRimArrow(ctx, arrow, r, dprOf(view));
+      if (arrow) drawRimArrow(ctx, { angle: arrow.angle + extraAngle }, r, dprOf(view));
     },
   };
 }
@@ -571,6 +575,12 @@ function layoutLabels(
         : labels;
     for (const label of ordered) {
       if (label.kind !== pass || label.text === '') continue;
+      if (
+        pass === 'region' &&
+        frame.compact &&
+        out.filter((o) => o.label.kind === 'region').length >= MINIMAP_COMPACT_MAX_REGIONS
+      )
+        break;
       const before = out.length;
       for (const avoid of [true, false]) {
         if (out.length > before) break;
@@ -796,6 +806,51 @@ function drawPlayerArrow(ctx: Minimap2D, x: number, y: number, angle: number, d:
   ctx.lineJoin = 'miter';
 }
 
+/**
+ * Overlay options for the HUD's 3D mode (a live 3D snapshot sits UNDER this canvas).
+ * Defaults (terrain true, rotation 0) leave the 2D output unchanged.
+ */
+export interface MinimapPaintOptions {
+  /** false = no background/terrain/buildings/water; the canvas is cleared to transparent. */
+  terrain?: boolean;
+  /**
+   * Camera yaw in radians (the 3D `minimapYaw()`). Positional things (markers, player arrow,
+   * label anchors, rim arrows) rotate about the centre by -rotation; text stays upright.
+   */
+  rotation?: number;
+}
+
+/** Canvas px of the "N" indicator for a rotated map: north (tile -y) sits at angle -pi/2 - rotation. */
+export function minimapNorthPx(
+  radiusPx: number,
+  rotation: number,
+  insetPx: number,
+): { x: number; y: number } {
+  const a = -Math.PI / 2 - rotation;
+  const r = radiusPx - insetPx;
+  return { x: radiusPx + Math.cos(a) * r, y: radiusPx + Math.sin(a) * r };
+}
+
+/** Frame whose tileToPx (and so label anchors) is rotated about the view centre by -rotation. */
+function rotatedFrame(frame: Frame, rotation: number): Frame {
+  if (!rotation || !Number.isFinite(rotation)) return frame;
+  const c = Math.cos(-rotation);
+  const sn = Math.sin(-rotation);
+  const { cx, cy } = frame;
+  const base = frame.tileToPx;
+  const rimBase = frame.rimArrow;
+  return {
+    ...frame,
+    tileToPx(t) {
+      const p = base(t);
+      const dx = p.x - cx;
+      const dy = p.y - cy;
+      return { x: cx + c * dx - sn * dy, y: cy + sn * dx + c * dy };
+    },
+    rimArrow: rimBase && ((ctx, tile) => rimBase(ctx, tile, -rotation)),
+  };
+}
+
 /** Shared painter: clip, background, terrain crop, labels above ordinary markers, player last. */
 function paint(
   ctx: Minimap2D,
@@ -804,13 +859,21 @@ function paint(
   frame: Frame,
   markers: readonly MinimapMarker[],
   labels: readonly MinimapLabel[],
+  opts: MinimapPaintOptions = {},
 ): void {
+  const rotation = opts.rotation ?? 0;
+  frame = rotatedFrame(frame, rotation);
+  const terrain = opts.terrain !== false;
   const s = frame.scale;
   const d = frame.dpr;
   ctx.save();
   frame.clip(ctx);
-  ctx.fillStyle = MINIMAP_BACKGROUND;
-  ctx.fillRect(0, 0, frame.width, frame.height);
+  if (terrain) {
+    ctx.fillStyle = MINIMAP_BACKGROUND;
+    ctx.fillRect(0, 0, frame.width, frame.height);
+  } else {
+    ctx.clearRect?.(0, 0, frame.width, frame.height);
+  }
   ctx.imageSmoothingEnabled = false;
 
   // Visible rectangle in image px, clamped to the image (drawImage rejects out-of-range sources).
@@ -825,7 +888,7 @@ function paint(
   const sy = Math.max(0, top);
   const sw = Math.min(image.width, left + spanX) - sx;
   const sh = Math.min(image.height, top + spanY) - sy;
-  if (sw > 0 && sh > 0) {
+  if (terrain && sw > 0 && sh > 0) {
     const k = s / ppt; // canvas px per image px
     ctx.drawImage(canvasImage, sx, sy, sw, sh, (sx - left) * k, (sy - top) * k, sw * k, sh * k);
   }
@@ -850,7 +913,7 @@ function paint(
     const p = frame.tileToPx(m.tile);
     if (!frame.contains(p.x, p.y)) continue;
     if (m.kind === 'player' && m.facing !== undefined && Number.isFinite(m.facing)) {
-      drawPlayerArrow(ctx, p.x, p.y, m.facing, d);
+      drawPlayerArrow(ctx, p.x, p.y, m.facing - rotation, d);
       continue;
     }
     ctx.fillStyle = style.color;
@@ -891,8 +954,9 @@ export function drawMinimap(
   view: MinimapView,
   markers: readonly MinimapMarker[],
   labels: readonly MinimapLabel[] = [],
+  opts: MinimapPaintOptions = {},
 ): void {
-  paint(ctx, canvasImage, image, circleFrame(view), markers, labels);
+  paint(ctx, canvasImage, image, circleFrame(view), markers, labels, opts);
 }
 
 /** Draw the rectangular world map (same terrain, markers and labels as the minimap). */

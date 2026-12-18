@@ -43,8 +43,8 @@ function hash(s: string): string {
 
 describe('circular minimap output is unchanged by the shared-painter refactor', () => {
   it.each([
-    // Small (phone-size, 30 CSS px) circle: re-recorded 2026-12-18 for the compact label fallbacks (smaller font, short form).
-    ['small', 60, 1.5, 2, '479e47e', undefined],
+    // Small (phone-size, 30 CSS px) circle: re-recorded 2026-12-18 for the compact label fallbacks (smaller font, short form) and the 2-region phone cap.
+    ['small', 60, 1.5, 2, '583e9a41', undefined],
     // Large circle where labels fit and the player keep-out matters: recorded after the refactor.
     ['large', 130, 2, 1.5, 'c536834a', undefined],
     // Same scene with the player drawn as a facing arrow (south-east): only the player marker differs.

@@ -9,6 +9,7 @@ import { DialoguePanel } from '@app/ui/panels/DialoguePanel';
 import { BankPanel } from '@app/ui/panels/BankPanel';
 import { EquipmentPanel } from '@app/ui/panels/EquipmentPanel';
 import { ShopPanel } from '@app/ui/panels/ShopPanel';
+import { SmithingPanel } from '@app/ui/panels/SmithingPanel';
 import { LevelUpPopup, SkillTracker } from '@app/ui/panels/Notices';
 import { Minimap, Orbs } from '@app/ui/panels/Minimap';
 import { ChatBox } from '@app/ui/panels/ChatBox';
@@ -135,6 +136,7 @@ export function Hud() {
       </aside>
       <BankPanel />
       <ShopPanel />
+      <SmithingPanel />
       <MenuLayer />
     </>
   );

@@ -73,4 +73,26 @@ describe('createModeSwitch', () => {
     sw.destroy();
     expect([subs, live]).toEqual([0, 0]);
   });
+
+  it('publishes the 3D minimap provider in 3D mode and null after switching to 2D', () => {
+    const f = fakeStore(true);
+    const provider = { render: vi.fn(), yaw: vi.fn() };
+    const seen: unknown[] = [];
+    const sw = createModeSwitch(
+      {} as HTMLElement,
+      f.store,
+      {
+        '2d': (): GameHandle => ({ destroy: vi.fn() }),
+        '3d': (): GameHandle => ({ destroy: vi.fn(), minimap3d: provider }),
+      },
+      (m) => seen.push(m),
+    );
+    expect(seen.at(-1)).toBe(provider);
+    f.set(false);
+    expect(seen.at(-1)).toBeNull();
+    f.set(true);
+    expect(seen.at(-1)).toBe(provider);
+    sw.destroy();
+    expect(seen.at(-1)).toBeNull();
+  });
 });

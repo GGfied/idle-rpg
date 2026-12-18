@@ -18,6 +18,8 @@ const metal = (tier: string, qty: number) =>
 
 /** Buys back any weapon or armour (every COMBAT_GEAR item), nothing else. */
 const gearIds = [...COMBAT_GEAR.keys()];
+/** Smithing bars (ids owned by features/skills/smithing; strings only, cross-feature ids are covered by app tests). */
+const BAR_IDS = ['bronze_bar', 'iron_bar', 'steel_bar'] as const;
 
 export const SHOP_DEFS: readonly ShopDef[] = [
   {
@@ -27,8 +29,9 @@ export const SHOP_DEFS: readonly ShopDef[] = [
       ...metal('bronze', 5),
       ...metal('iron', 3),
       ...LEATHER_KINDS.map((k) => ({ itemId: `leather_${k}`, baseQty: 5 })),
+      { itemId: 'hammer', baseQty: 5 },
     ],
-    buysOnly: gearIds,
+    buysOnly: [...gearIds, ...BAR_IDS],
     sellMultiplier: 1.0,
     buyBackMultiplier: 0.4,
   },

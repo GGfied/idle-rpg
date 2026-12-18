@@ -37,6 +37,12 @@ import {
 } from './buildings3d';
 import { animateFire, buildFire, createFireLights, type FireHandle3d } from './fire3d';
 import { createFeedback3d, type Feedback3d, type TextTexture } from './feedback3d';
+import {
+  createMinimapPass,
+  type MinimapCanvas,
+  type MinimapOptions,
+  type MinimapRenderer,
+} from './minimap3d';
 import { InstancePool, freezeStatic } from './instancing3d';
 import { buildBridges, buildFacility, buildPile, type GroundItem3d } from './props3d';
 
@@ -48,6 +54,9 @@ export interface RendererLike {
   render(scene: THREE.Scene, camera: THREE.Camera): void;
   dispose(): void;
   forceContextLoss?(): void;
+  /** Present on a real WebGLRenderer; needed by renderMinimap. */
+  setRenderTarget?(t: THREE.WebGLRenderTarget | null): void;
+  readRenderTargetPixels?: MinimapRenderer['readRenderTargetPixels'];
   /** Real WebGLRenderer stats (absent on fakes). */
   info?: { render: { calls: number; triangles: number } };
 }
@@ -145,6 +154,15 @@ export interface World3d {
   /** Level-up particle ring around an id (hex colour); skipped when motion is 'off'. */
   burst(id: string, color: number): void;
   readonly feedback: Feedback3d;
+  /**
+   * Live top-down snapshot of the 3D world (trees, roofs, water) into a 2D canvas: orthographic camera over the
+   * follow target covering `radiusTiles`, rotated by the camera yaw when `rotateWithCamera`. Labels, HP bars,
+   * float text, markers and figures are hidden for the pass; roofs stay solid. Callers throttle to ~250 ms.
+   * Returns the yaw applied (also `minimapYaw()`).
+   */
+  renderMinimap(target: MinimapCanvas, opts: MinimapOptions): number;
+  /** Yaw (rad) of the last snapshot: rotate the overlay dots/arrow by the same amount. 0 = north up. */
+  minimapYaw(): number;
   /** Draw calls, triangles, meshes and instanced count of what the last frame would draw. */
   stats(): World3dStats;
   /** Releases GPU resources and the WebGL context; the world is unusable afterwards. */
@@ -182,6 +200,8 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
   scene.add(sun);
 
   const rig = new CameraRig();
+  const minimap = createMinimapPass();
+  let minimapYawValue = 0;
   const figures = new Map<string, Actor>();
   let motion: MotionLevel3d = 'on';
   const nodes = new Map<string, NodeHandle3d>();
@@ -311,7 +331,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       for (const b of buildings.values()) fadeRoof(b, follow.x, follow.y, dt);
       for (const f of fires.values()) animateFire(f, clock);
       fireLights.update(fires.values(), follow.x + 0.5, follow.y + 0.5, clock);
-      feedback.update(dt, motion, rig.camera, size().h);
+      feedback.update(dt, motion, rig.camera, size().h, size().w);
       renderer.render(scene, rig.camera);
     },
     addFigure(id, look) {
@@ -500,6 +520,22 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       if (motion !== 'off') feedback.burst(id, color);
     },
     feedback,
+    renderMinimap(target, o) {
+      minimapYawValue = minimap.render(
+        target,
+        {
+          renderer: renderer as MinimapRenderer,
+          scene,
+          hide: [...figures.values()].map((a) => a.rig.group),
+          roofMats: [...buildings.values()].map((b) => b.roofMat),
+          follow,
+          cameraYaw: rig.yaw,
+        },
+        o,
+      );
+      return minimapYawValue;
+    },
+    minimapYaw: () => minimapYawValue,
     stats() {
       cullIfNeeded();
       pool.flush();
@@ -544,6 +580,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
         }
       });
       feedback.dispose();
+      minimap.dispose();
       for (const id of [...nodes.keys()]) world.removeNode(id);
       for (const id of [...figures.keys()]) world.removeFigure(id);
       world.setBuildings([]);

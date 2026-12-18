@@ -6,6 +6,7 @@ import { createProgressionState, getLevel } from '@core/progression';
 import { createGatheringState } from '@core/skills';
 import { createFishingState } from '@features/skills/fishing';
 import { createCookingState } from '@features/skills/cooking';
+import { createSmithingState } from '@features/skills/smithing';
 import { applyStarterKits } from '@app/game/starterKits';
 import { COMBAT_SESSION_DEFAULT, createPlayerHp } from '@features/combat';
 import { SHOPS, defaultShops, defaultWallet } from '@features/economy';
@@ -51,6 +52,8 @@ function baseGame(content: Content, progression: GameState['progression']): Game
     firemaking: { fires: [], nextId: 1, lighting: null },
     cooking: createCookingState(),
     pendingCook: null,
+    smithing: createSmithingState(),
+    smithingPicker: null,
     pendingInteraction: null,
     pendingFacility: null,
     pendingNpc: null,

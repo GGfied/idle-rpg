@@ -251,6 +251,11 @@ describe('one icon source per item (inventory === bank === ground)', () => {
       'bandit_bandana',
       'bone_fragment',
       'goblin_charm',
+      // smithing
+      'bronze_bar',
+      'iron_bar',
+      'steel_bar',
+      'hammer',
       // combat gear
       'bronze_dagger',
       'iron_dagger',

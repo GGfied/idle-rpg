@@ -30,8 +30,7 @@ export const NPC_DEFS: NpcDef[] = [
     name: 'Brannoc the armsman',
     examine:
       'A broad, soot-smudged trader in a leather apron, with bronze blades racked behind him.',
-    // No smith/trader sprite exists yet; reuse the banker look until graphics adds `arms_trader`.
-    spriteKey: 'banker',
+    spriteKey: 'arms_trader',
     size: 1,
     options: [
       {

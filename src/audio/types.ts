@@ -13,7 +13,11 @@ export type SoundId =
   | 'rockCrumble'
   | 'fishCast'
   | 'fishCaught'
-  | 'spotBurble';
+  | 'spotBurble'
+  | 'furnaceWhoosh'
+  | 'smeltFizzle'
+  | 'anvilClang'
+  | 'smithTap';
 
 /** One synthesized layer: an oscillator sweep or a (filtered) noise burst. */
 export interface SoundLayer {

@@ -1,6 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import type { StoreApi } from 'zustand/vanilla';
 import type { Tile } from '@core/contracts';
+import type { Minimap3d } from '@app/minimap3d';
 import { toggleRun } from '@features/movement';
 import { isSkillId } from '@core/progression';
 import type { SkillId } from '@core/progression';
@@ -35,6 +36,8 @@ import type { UseTarget } from '@app/game/actions';
 import { interactSpot } from '@app/game/fishing';
 import { attackMonster, buryItem, examineMonster } from '@app/game/combatActions';
 import { buyItem, closeShop, openShop, sellItem } from '@app/game/shop';
+import { closeSmithingPicker, openSmithingPicker, smith } from '@app/game/smithing';
+import type { SmithingGroup } from '@app/game/smithing';
 import { equipItem, unequipSlot } from '@app/game/equipment';
 import type { EquipmentSlot } from '@core/equipment';
 import { getNpcDef } from '@features/npc';
@@ -108,6 +111,8 @@ export interface AppState {
   panelOpen: boolean;
   menu: MenuState | null;
   banner: Banner | null;
+  /** 3D minimap provider while the 3D world is running; null in 2D mode. Not saved. */
+  minimap3d: Minimap3d | null;
   /** All user preferences (persisted separately from the save). Change them with `setPref`. */
   prefs: Preferences;
   /** Alias of `prefs.sound`, kept so older HUD bindings keep working. */
@@ -170,6 +175,11 @@ export interface AppState {
   /** Open a shop panel by id (Trade option or dialogue); `game.openShopId` holds it. */
   openShop(shopId: string): void;
   closeShop(): void;
+  /** Open the furnace/anvil recipe picker (`game.smithingPicker`). */
+  openSmithingPicker(objectId: string, group: SmithingGroup): void;
+  closeSmithingPicker(): void;
+  /** Make a recipe at the open picker's furnace/anvil; quantity null = all. */
+  smith(recipeId: string, quantity: number | null): void;
   buyItem(shopId: string, itemId: string, qty: number): void;
   sellItem(shopId: string, itemId: string, qty: number): void;
   /** Escape key: closes the bank (dialogue and settings close themselves in their own panels). */
@@ -183,6 +193,7 @@ export interface AppState {
   openMenu(menu: MenuState): void;
   closeMenu(): void;
   setBanner(banner: Banner | null): void;
+  setMinimap3d(provider: Minimap3d | null): void;
   /** Merge a partial update into the preferences; an invalid update changes nothing and says why in chat. */
   setPref(update: DeepPartial<Preferences>): void;
   /** Hands the store the audio system the sound actions drive (called once by the runtime). */
@@ -246,6 +257,7 @@ export function createAppStore(
     panelOpen: true,
     menu: null,
     banner: null,
+    minimap3d: null,
     prefs: prefsStore.get(),
     sound: prefsStore.get().sound,
     settingsOpen: false,
@@ -301,6 +313,9 @@ export function createAppStore(
     closeBank: () => set(act((g) => closeBank(g))),
     openShop: (id) => set(act((g) => openShop(g, id))),
     closeShop: () => set(act((g) => closeShop(g))),
+    openSmithingPicker: (id, group) => set(act((g) => openSmithingPicker(g, id, group))),
+    closeSmithingPicker: () => set(act((g) => closeSmithingPicker(g))),
+    smith: (id, q) => set(act((g) => smith(g, content, id, q))),
     buyItem: (shop, id, q) => {
       const out: AppEvent[] = [];
       set(act((g) => buyItem(g, content, shop, id, q, out)));
@@ -314,6 +329,7 @@ export function createAppStore(
     escape: () => {
       if (get().game.bankOpen) get().closeBank();
       if (get().game.openShopId) get().closeShop();
+      if (get().game.smithingPicker) get().closeSmithingPicker();
     },
     bankDeposit: (slot, q) => set(act((g) => bankDeposit(g, content, slot, q))),
     bankWithdraw: (id, q) => set(act((g) => bankWithdraw(g, content, id, q))),
@@ -325,6 +341,7 @@ export function createAppStore(
     openMenu: (menu) => set({ menu }),
     closeMenu: () => set({ menu: null }),
     setBanner: (banner) => set({ banner }),
+    setMinimap3d: (minimap3d) => set({ minimap3d }),
     setPref: (update) => {
       const r = prefsStore.set(update);
       if (!r.ok) {

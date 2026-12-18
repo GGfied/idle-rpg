@@ -6,7 +6,7 @@ import { CONTENT } from '@app/registry';
 import { playerAction } from '@app/game/playerAction';
 import type { GameState } from '@app/game/types';
 
-type AnimGame = Pick<GameState, 'gathering' | 'fishing' | 'firemaking' | 'cooking'>;
+type AnimGame = Pick<GameState, 'gathering' | 'fishing' | 'firemaking' | 'cooking' | 'smithing'>;
 
 /** Moving / gathering / tool kind (gather, fishing method, or lighting/cooking) for the animators. */
 export function playerAnimFor(g: AnimGame, moving: boolean): PlayerAnimInput {

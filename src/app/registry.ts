@@ -2,11 +2,13 @@
  * The one list of what the game loads: content registries, tick systems, events and save slices.
  * Adding a feature is one entry here.
  */
-import type { CollisionGrid, Tile } from '@core/contracts';
+import type { CollisionGrid, GameEvent, Tile } from '@core/contracts';
 import {
   COMBAT_GEAR,
   COMBAT_GEAR_ITEMS,
   EQUIPMENT_SAVE_KEY,
+  HAMMER_ITEMS,
+  SMITHING_TOOLS,
   createEquipment,
   createToolRegistry,
   deserializeEquipment,
@@ -79,6 +81,8 @@ import {
 import { MINING_ITEMS, MINING_NODES, MINING_TOOLS } from '@features/skills/mining';
 import { FISHING_ITEMS, FISHING_TOOLS } from '@features/skills/fishing';
 import { COOKING_ITEMS } from '@features/skills/cooking';
+import { SMITHING_ITEMS } from '@features/skills/smithing';
+import type { SmithingEvent } from '@features/skills/smithing';
 import type { CookingEvent } from '@features/skills/cooking';
 import { FACILITY_ITEMS } from '@features/facilities';
 import type { FireEvent } from '@features/facilities';
@@ -96,6 +100,7 @@ import {
 } from '@features/world';
 import type { FishingSpotSpawn, ObjectSpawn, RockSpawn, TreeSpawn } from '@features/world';
 import { createFishingSystem } from '@app/game/fishing';
+import { createSmithingSystem } from '@app/game/smithing';
 import { createCookingSystem } from '@app/game/cooking';
 import type { ItemCookedEvent } from '@app/game/cooking';
 import { createFiremakingSystem } from '@app/game/firemaking';
@@ -115,6 +120,9 @@ import {
 import type { GameMonsters, GameState, MetaState } from '@app/game/types';
 
 /** Every event a system can emit. Add a feature's event union here. */
+/** A tool strike for sound (smithing emits one per action; mining/chopping derive theirs in the scene). */
+export type SwingImpactEvent = { type: 'swingImpact'; skill?: string } & GameEvent;
+
 export type AppEvent =
   | GatherEvent
   | FishingEvent
@@ -131,7 +139,9 @@ export type AppEvent =
   | FireEvent
   | FireLightStartedEvent
   | FireLitEvent
-  | ItemCookedEvent;
+  | ItemCookedEvent
+  | SmithingEvent
+  | SwingImpactEvent;
 
 export interface Content {
   items: ItemRegistry;
@@ -165,10 +175,12 @@ export const CONTENT: Content = {
     FISHING_ITEMS,
     FACILITY_ITEMS,
     COOKING_ITEMS,
+    SMITHING_ITEMS,
+    HAMMER_ITEMS,
     MONSTER_ITEMS,
     COMBAT_GEAR_ITEMS,
   ),
-  tools: createToolRegistry(WOODCUTTING_TOOLS, MINING_TOOLS, FISHING_TOOLS),
+  tools: createToolRegistry(WOODCUTTING_TOOLS, MINING_TOOLS, FISHING_TOOLS, SMITHING_TOOLS),
   gatherDefs: new Map([...WOODCUTTING_NODES, ...MINING_NODES].map((d) => [d.id, d])),
   grid: createWorldCollisionGrid(WORLD_NPC_SPAWNS),
   trees: new Map(WORLD_TREES.map((t) => [t.nodeId, t])),
@@ -208,6 +220,7 @@ export const SYSTEMS: readonly System<GameState, AppEvent>[] = [
   createNpcSystem(CONTENT),
   createFiremakingSystem(CONTENT),
   createCookingSystem(CONTENT),
+  createSmithingSystem(CONTENT),
   playTimeSystem,
   hpSystem,
   prayerSystem,

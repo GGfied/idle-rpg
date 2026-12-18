@@ -1158,6 +1158,30 @@ def build_gear():
     return out
 
 
+def _rot_rect(cx, cy, ang, length, width):
+    c, s_ = math.cos(ang), math.sin(ang)
+    hl, hw = length / 2, width / 2
+    return [(cx + a * c - b * s_, cy + a * s_ + b * c) for a, b in ((-hl, -hw), (hl, -hw), (hl, hw), (-hl, hw))]
+
+
+def build_smithing():
+    """Bars (classic trapezoid ingot, tier ramps match the gear icons) and the smithing hammer."""
+    out = {}
+    OM = hx('#14161b')
+    ingot = [([(4, 20), (28, 20), (31, 27), (1, 27)], 'm'),   # front face
+             ([(8, 12), (24, 12), (28, 20), (4, 20)], 'h'),   # top face, lit
+             ([(8, 12), (24, 12), (24.6, 13.6), (7.4, 13.6)], 'a'),  # back rim
+             ([(1, 26), (31, 26), (31, 27), (1, 27)], 'a')]    # base shade
+    for i, (name, ramp_c_, gl) in enumerate((('bronze', BRONZE, False), ('iron', IRON, False), ('steel', STEEL, True))):
+        out[f'{name}_bar'] = gear_icon(ingot, ramp_c_, OM, 300 + i, gloss=gl)
+    ang = -math.pi / 4
+    handle = _rot_rect(13.5, 20.5, ang, 20, 3.4)
+    head = _rot_rect(21, 11.5, ang + math.pi / 2, 14, 7)
+    out['hammer'] = gear_icon([(handle, 'g'), (head, 'm'),
+                               (_rot_rect(21, 11.5, ang + math.pi / 2, 14, 1.6), 'h')], IRON, OM, 311, gloss=True)
+    return out
+
+
 # ---------------------------------------------------------------- the registry
 def build():
     O_WOOD = hx('#1c1108')
@@ -1227,6 +1251,7 @@ def build():
     out['fishing_bait'] = bait_icon(hx('#1a0f0a'), 29)
     out.update(build_monster())
     out.update(build_gear())
+    out.update(build_smithing())
     return out
 
 

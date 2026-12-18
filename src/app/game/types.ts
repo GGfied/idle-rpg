@@ -12,6 +12,7 @@ import type { BuryState, PrayerPointsState } from '@features/skills/prayer';
 import type { FishingState } from '@features/skills/fishing';
 import type { CookingState } from '@features/skills/cooking';
 import type { FireState } from '@features/facilities';
+import type { SmithingState } from '@features/skills/smithing';
 
 export interface ChatLine {
   /** Increasing id, so React keys stay stable while old lines scroll off. */
@@ -83,6 +84,10 @@ export interface GameState {
   firemaking: FiremakingState;
   /** Cooking session on a fire (not saved). */
   cooking: CookingState;
+  /** Smithing/smelting session at a furnace or anvil (not saved). */
+  smithing: SmithingState;
+  /** The open furnace/anvil recipe picker (not saved; walking away closes it). */
+  smithingPicker: { objectId: string; group: 'furnace' | 'anvil' } | null;
   /** The fire the player is walking to so they can cook (rawId absent = first cookable item). */
   pendingCook: { fireId: string; rawId?: string } | null;
   /** The tree the player is walking to so they can chop it. */

@@ -24,3 +24,5 @@ export type { GroundItem3d } from './props3d';
 export { MAX_FIRE_LIGHTS } from './fire3d';
 export type { Feedback3d, TextTexture } from './feedback3d';
 export type { GearSet, GearSlot } from './gear3d';
+export { MINIMAP_MAX_PX } from './minimap3d';
+export type { MinimapOptions, MinimapCanvas } from './minimap3d';

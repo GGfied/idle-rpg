@@ -229,6 +229,9 @@ export const WORLD_OBJECT_SPAWNS: readonly ObjectSpawn[] = [
   { objectId: 'bank_booth_5', kind: 'bank_booth', x: 72, y: 52 },
   // Whispering Wood path (y15): chest on the grass just north of it, reached from (48,15).
   { objectId: 'deposit_chest_1', kind: 'deposit_chest', x: 48, y: 14 },
+  // Willowbrook Smithy: on the grass north of the road, beside Brannoc (23,14); stand at (23,12).
+  { objectId: 'village_furnace', kind: 'furnace', x: 22, y: 12 },
+  { objectId: 'village_anvil', kind: 'anvil', x: 24, y: 12 },
 ];
 
 /** NPCs standing on the enclosed staff tiles behind each bank booth (no wandering). */
