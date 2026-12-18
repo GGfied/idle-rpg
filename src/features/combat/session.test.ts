@@ -15,6 +15,7 @@ import {
   rollDrops,
   serializeSession,
   startAttack,
+  stopAttack,
   tickCombat,
 } from './index';
 import type { CombatEvent, CombatState, CombatTickContext } from './index';
@@ -290,5 +291,56 @@ describe('save', () => {
     ]) {
       expect(deserializeSession(bad).ok).toBe(false);
     }
+  });
+});
+
+describe('walking away (playerMoving)', () => {
+  const setup = () => {
+    const hp = { m: 100 };
+    const targets = fakeTargets(hp, { m: { x: 1, y: 0 } }, weak);
+    const s0 = createCombatState(99);
+    const engaged = monsterEngages(s0.session, 'm', 1).session;
+    const walked = stopAttack({ ...engaged, target: 'm' });
+    return { targets, state: { ...s0, session: walked } as CombatState };
+  };
+
+  it('no retarget and no approach while moving, for many ticks', () => {
+    const { targets, state } = setup();
+    let s = state;
+    for (let t = 1; t <= 10; t++) {
+      const r = tickCombat(s, ctxFor({ tick: t, targets, playerMoving: true }));
+      expect(r.state.session.target).toBeNull();
+      expect(r.events.some((e) => e.type === 'needsApproach')).toBe(false);
+      expect(r.events.some((e) => e.type === 'hitLanded' && e.attacker.kind === 'player')).toBe(
+        false,
+      );
+      s = r.state;
+    }
+    expect(Object.keys(s.session.engaged)).toEqual(['m']);
+  });
+
+  it('monsters still swing at the player while walking away', () => {
+    const { targets, state } = setup();
+    const events = Array.from({ length: 12 }, (_, i) => i + 1).flatMap((t) => {
+      const r = tickCombat(state, ctxFor({ tick: t, targets, playerMoving: true }));
+      return r.events;
+    });
+    expect(events.some((e) => 'attacker' in e && e.attacker.kind === 'monster')).toBe(true);
+  });
+
+  it('retaliates once the player has stopped', () => {
+    const { targets, state } = setup();
+    const moving = tickCombat(state, ctxFor({ tick: 1, targets, playerMoving: true }));
+    const r = tickCombat(moving.state, ctxFor({ tick: 2, targets, playerMoving: false }));
+    expect(r.state.session.target).toBe('m');
+  });
+
+  it('explicit attack still targets and approaches while moving', () => {
+    const targets = fakeTargets({ g: 5 }, { g: { x: 4, y: 0 } });
+    const s0 = createCombatState(99);
+    const s = { ...s0, session: startAttack(s0.session, 'g').session };
+    const r = tickCombat(s, ctxFor({ targets, playerMoving: true }));
+    expect(r.state.session.target).toBe('g');
+    expect(r.events.some((e) => e.type === 'needsApproach')).toBe(true);
   });
 });

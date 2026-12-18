@@ -50,6 +50,11 @@ export interface CombatTickContext {
   playerPosition: Point;
   targets: TargetSource;
   respawn: RespawnPoint;
+  /**
+   * True while the player follows a path they chose (walking away, or walking to something else).
+   * Suppresses auto-retaliate; an explicit target (startAttack) still approaches. Default false.
+   */
+  playerMoving?: boolean;
   /** Drops for a monster instance id; absent = no loot event. */
   dropsOf?: (id: string) => MonsterDrops | undefined;
 }

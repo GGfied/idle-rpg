@@ -1,3 +1,4 @@
+import { occupancyFor } from '@app/game/occupancy';
 /** Fishing wiring: the player's click intent, the env the module needs, and applying its events. */
 import type { TickContext, TickResult } from '@core/contracts';
 import type { System } from '@core/engine';
@@ -62,7 +63,9 @@ export function interactSpot(state: GameState, content: Content, spotId: string)
   if (state.fishing.session?.spotId === spotId || state.pendingFishing?.spotId === spotId)
     return state;
   const s = cancelFishing(state);
-  const path = findPathToAdjacent(content.grid, s.movement.position, spotTile(spawn, s.fishing));
+  const path = findPathToAdjacent(content.grid, s.movement.position, spotTile(spawn, s.fishing), {
+    occupied: occupancyFor(s, content),
+  });
   if (path === null)
     return addImportantChat({ ...s, movement: setPath(s.movement, []) }, "I can't reach that.");
   return { ...s, movement: setPath(s.movement, path), pendingFishing: { spotId } };

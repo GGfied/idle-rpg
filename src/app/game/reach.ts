@@ -1,6 +1,7 @@
 /** Where the player may stand to use something: pure geometry over the collision grid. */
 import type { CollisionGrid, Tile } from '@core/contracts';
 import { findPath, isAdjacentTo } from '@features/movement';
+import type { OccupiedFn } from '@features/movement';
 
 /** Whether a tile is a counter (a booth) that people may talk across. */
 export type IsCounter = (tile: Tile) => boolean;
@@ -37,11 +38,12 @@ export function findPathToTalk(
   from: Tile,
   target: Tile,
   isCounter: IsCounter,
+  occupied?: OccupiedFn,
 ): Tile[] | null {
   if (canTalk(from, target, isCounter)) return [];
   let best: Tile[] | null = null;
   for (const t of talkTiles(target, isCounter)) {
-    const path = findPath(grid, from, t);
+    const path = findPath(grid, from, t, { occupied });
     if (path && (best === null || path.length < best.length)) best = path;
   }
   return best;

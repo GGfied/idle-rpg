@@ -119,3 +119,10 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 08:28 graphics R7 painted textures: done, tests/lint/build green, mutant red — next: integrator none needed
 - 08:35 integrator R3: smoothed 3D movement (motion3d.ts) + combat facing + 0-dmg chat — tests/lint/build run; next: report
 - 08:41 integrator C1 combat initiation: done — 3D tapNear fallback + tests; lint/test/build green
+- 08:53 combat C2a walk-away: ctx.playerMoving suppresses auto-retaliate; tests+mutant red, all green — next: integrator wires
+- 08:55 monsters K2 collision: no stacking, orthogonal arrival, ctx.blocked added, tests green — next: integrator passes blocked NPC tiles
+- 08:56 movement K1: occupancy (PathOptions.occupied, tick 4th arg) done, tests+mutant red — next: integrator wires occupied set
+- 08:59 map K3 collision audit: new collisionAudit.test.ts (mutant-proven), 0 data mismatches — next: report
+- 09:03 performance R6 phone perf check: done, report returned (scratch copy /tmp/perf_r6, no src edits) — next: main session dispatches graphics fixes (shadow casters/default, creature mesh merge, stats() autoReset)
+- 09:03 integrator C2b: playerMoving wired (isWalkingAway in combatSystems: no target + path/destination), 2 store tests + mutant red — next: qa
+- 09:07 integrator K4 collision wiring: done — game/occupancy.ts (occupancyFor + npcTiles) used by movement tick, setDestination, approach/gather/facility/NPC/fish/cook paths, monsters blocked; collision.test.ts mutant-red; lint/test/build green

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '@test-utils/index';
 import { CONTENT } from '@app/registry';
+import { findPath } from '@features/movement';
+import { walkTo } from '@app/game/actions';
 import { attackMonster } from '@app/game/combatActions';
 import { newGame } from '@app/game/newGame';
 import { step } from '@app/game/step';
@@ -67,5 +69,70 @@ describe('auto-retaliate', () => {
     }
     expect(attacked).toBeGreaterThan(0);
     expect(failures).toEqual([]);
+  });
+});
+
+describe('walking away while engaged (playerMoving)', () => {
+  const setup = (seed: number) => {
+    const { g, ids } = warm(seed);
+    const id = ids[0]!;
+    const inst = g.monsters.instances[id]!;
+    const s0: GameState = {
+      ...g,
+      movement: { ...g.movement, position: { x: inst.pos.x + 1, y: inst.pos.y }, path: [] },
+    };
+    return { s0, id };
+  };
+  it('tap ground 6 tiles away: reaches it with no player swings, then explicit tap swings', () => {
+    let ok = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const { s0, id } = setup(seed);
+      const rng = seededRng(seed + 7);
+      let s = attackMonster(s0, CONTENT, id);
+      let t = 2;
+      for (; t < 8; t++) s = step(s, { tick: t, rng }).state;
+      const before = s.chat.filter(
+        (l) => l.text.startsWith('You hit') || l.text.startsWith('You miss'),
+      ).length;
+      const from = s.movement.position;
+      const target = [
+        { x: from.x - 6, y: from.y },
+        { x: from.x + 6, y: from.y },
+        { x: from.x, y: from.y - 6 },
+        { x: from.x, y: from.y + 6 },
+      ].find((c) => findPath(CONTENT.grid, from, c)?.length === 6);
+      if (!target) continue;
+      s = walkTo(s, CONTENT, target);
+      expect(s.combat.target).toBeNull();
+      let reached = false;
+      for (let k = 0; k < 12 && !reached; k++, t++) {
+        s = step(s, { tick: t, rng }).state;
+        const here = s.movement.position;
+        if (here.x === target.x && here.y === target.y) reached = true;
+        const now = s.chat.filter(
+          (l) => l.text.startsWith('You hit') || l.text.startsWith('You miss'),
+        ).length;
+        // The arrival tick may already retaliate (accepted); every tick still walking must not.
+        if (!reached) expect(now).toBe(before);
+      }
+      if (!reached) continue;
+      expect(s.movement.position).toEqual(target);
+      ok++;
+    }
+    expect(ok).toBeGreaterThan(0);
+  });
+  it('an explicit tap on a monster still approaches and swings after walking away', () => {
+    const { s0, id } = setup(3);
+    const rng = seededRng(5);
+    let s = walkTo(s0, CONTENT, { x: s0.movement.position.x - 4, y: s0.movement.position.y });
+    s = attackMonster(s, CONTENT, id);
+    let t = 2;
+    for (
+      ;
+      t < 60 && !s.chat.some((l) => l.text.startsWith('You hit') || l.text.startsWith('You miss'));
+      t++
+    )
+      s = step(s, { tick: t, rng }).state;
+    expect(t).toBeLessThan(60);
   });
 });

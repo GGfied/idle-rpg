@@ -1,3 +1,4 @@
+import { occupancyFor } from '@app/game/occupancy';
 import type { TickContext, TickResult } from '@core/contracts';
 import { TICK_MS } from '@core/engine';
 import type { System } from '@core/engine';
@@ -28,7 +29,9 @@ export const OUT_OF_RUN_ENERGY = "You're out of run energy.";
 /** Movement: advance along the path; say so in chat when run energy runs out. */
 export function createMovementSystem(content: Content): System<GameState, AppEvent> {
   return (state, ctx) => {
-    const r = tickMovement(state.movement, ctx, content.grid);
+    const r = tickMovement(state.movement, ctx, content.grid, {
+      occupied: occupancyFor(state, content),
+    });
     let next: GameState = { ...state, movement: r.state };
     if (r.events.some((e) => e.type === 'runDisabled')) {
       next = addImportantChat(next, OUT_OF_RUN_ENERGY);

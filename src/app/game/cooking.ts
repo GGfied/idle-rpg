@@ -1,3 +1,4 @@
+import { occupancyFor } from '@app/game/occupancy';
 /** Cooking wiring: the player's intent (Cook on a fire), the env the module needs, applying its events. */
 import type { GameEvent, Tile, TickContext, TickResult } from '@core/contracts';
 import type { System } from '@core/engine';
@@ -61,7 +62,9 @@ export function interactCook(
   if (state.pendingCook?.fireId === fireId && state.pendingCook.rawId === rawId) return state;
   const s = cancel(state);
   if (!raw) return addImportantChat(s, COOKING_MESSAGES.stopped.noRawFood);
-  const path = findPathToAdjacent(content.grid, s.movement.position, fire.tile);
+  const path = findPathToAdjacent(content.grid, s.movement.position, fire.tile, {
+    occupied: occupancyFor(s, content),
+  });
   if (path === null)
     return addImportantChat({ ...s, movement: setPath(s.movement, []) }, "I can't reach that.");
   return { ...s, movement: setPath(s.movement, path), pendingCook: { fireId, rawId: raw } };

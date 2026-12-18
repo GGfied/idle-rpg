@@ -363,3 +363,91 @@ describe('save slice', () => {
     }
   });
 });
+
+describe('collision', () => {
+  const key = (p: Point) => `${p.x},${p.y}`;
+  const alive = (s: MonstersState) => Object.values(s.instances).filter((m) => m.mode !== 'dead');
+
+  it('never stacks monsters while wandering in a crowded zone', () => {
+    const small = tiles(10, 10, 4, 4);
+    const over = { spawns: one('chicken', 'field', 10), zoneTiles: () => small };
+    let s = tickMonsters(emptyMonstersState(), ctxFor(0, over)).state;
+    expect(new Set(alive(s).map((m) => key(m.pos))).size).toBe(10);
+    for (let t = 1; t < 300; t++) {
+      s = tickMonsters(s, ctxFor(t, over)).state;
+      expect(new Set(alive(s).map((m) => key(m.pos))).size).toBe(alive(s).length);
+    }
+  });
+
+  it('spawns avoid blocked tiles and the player', () => {
+    const blocked = tiles(10, 10, 6, 6).slice(0, 33);
+    const player = { pos: { x: 15, y: 15 }, level: 1 };
+    const over = { spawns: one('chicken', 'field', 2), blocked, player };
+    const s = tickMonsters(emptyMonstersState(), ctxFor(0, over)).state;
+    const keys = alive(s).map((m) => key(m.pos));
+    expect(keys).toHaveLength(2);
+    for (const k of keys) {
+      expect(blocked.map(key)).not.toContain(k);
+      expect(k).not.toBe('15,15');
+    }
+  });
+
+  it('does not spawn when the zone is full', () => {
+    const s = tickMonsters(
+      emptyMonstersState(),
+      ctxFor(0, { spawns: one('chicken'), blocked: tiles(10, 10, 6, 6) }),
+    ).state;
+    expect(Object.keys(s.instances)).toHaveLength(0);
+  });
+
+  it.each([
+    [
+      { x: 14, y: 14 },
+      { x: 15, y: 15 },
+    ],
+    [
+      { x: 10, y: 15 },
+      { x: 15, y: 15 },
+    ],
+    [
+      { x: 12, y: 10 },
+      { x: 13, y: 13 },
+    ],
+  ])('aggro monster from %j ends orthogonally adjacent, never on the player', (start, ppos) => {
+    const { state } = spawnOne('wolf', { zoneTiles: () => [start] });
+    const player = { pos: ppos, level: 1 };
+    let s = state;
+    for (let t = 1; t < 30; t++) {
+      s = tickMonsters(s, ctxFor(t, { player })).state;
+      const m = Object.values(s.instances)[0]!;
+      expect(key(m.pos)).not.toBe(key(ppos));
+    }
+    const m = Object.values(s.instances)[0]!;
+    expect(Math.abs(m.pos.x - ppos.x) + Math.abs(m.pos.y - ppos.y)).toBe(1);
+  });
+
+  it('a diagonal monster steps to an orthogonal tile', () => {
+    const { state } = spawnOne('wolf', { zoneTiles: () => [{ x: 14, y: 14 }] });
+    const player = { pos: { x: 15, y: 15 }, level: 1 };
+    let s = tickMonsters(state, ctxFor(1, { player })).state; // notices
+    s = tickMonsters(s, ctxFor(2, { player })).state;
+    const m = Object.values(s.instances)[0]!;
+    expect(Math.abs(m.pos.x - 15) + Math.abs(m.pos.y - 15)).toBe(1);
+  });
+
+  it('waits when every approach tile is blocked', () => {
+    const { state } = spawnOne('wolf', { zoneTiles: () => [{ x: 12, y: 12 }] });
+    const player = { pos: { x: 15, y: 15 }, level: 1 };
+    const blocked = [
+      { x: 15, y: 14 },
+      { x: 14, y: 15 },
+      { x: 16, y: 15 },
+      { x: 15, y: 16 },
+    ];
+    let s = state;
+    for (let t = 1; t < 15; t++) s = tickMonsters(s, ctxFor(t, { player, blocked })).state;
+    const m = Object.values(s.instances)[0]!;
+    expect(blocked.map(key)).not.toContain(key(m.pos));
+    expect(key(m.pos)).not.toBe('15,15');
+  });
+});

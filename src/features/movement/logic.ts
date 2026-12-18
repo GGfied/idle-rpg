@@ -24,6 +24,25 @@ const DIRS: readonly Tile[] = [
   { x: -1, y: -1 },
 ];
 
+/** Tiles temporarily blocked by entities (monsters, NPCs). Static collision is untouched. */
+export type OccupiedFn = (x: number, y: number) => boolean;
+
+/** Build an occupancy predicate from packed tile keys (y * width + x) in a Set. */
+export const occupiedFromSet =
+  (keys: ReadonlySet<number>, width: number): OccupiedFn =>
+  (x, y) =>
+    keys.has(y * width + x);
+
+/** A grid view where occupied tiles are unwalkable (so A*, canStep and corner checks all respect them). */
+export function withOccupancy(grid: CollisionGrid, occupied?: OccupiedFn): CollisionGrid {
+  if (!occupied) return grid;
+  return {
+    width: grid.width,
+    height: grid.height,
+    isWalkable: (x, y) => grid.isWalkable(x, y) && !occupied(x, y),
+  };
+}
+
 const walkable = (grid: CollisionGrid, t: Tile): boolean => grid.isWalkable(t.x, t.y);
 
 /** True if one step from a to b (8-direction) is legal: b walkable, no diagonal corner cutting. */
@@ -124,8 +143,9 @@ export function findPath(
   to: Tile,
   opts: PathOptions = {},
 ): Tile[] | null {
-  if (!walkable(grid, to)) return null;
-  return search(grid, from, (t) => pointsEqual(t, to), to, cap(opts)).path;
+  const g = withOccupancy(grid, opts.occupied);
+  if (!walkable(g, to)) return null;
+  return search(g, from, (t) => pointsEqual(t, to), to, cap(opts)).path;
 }
 
 /** Like findPath, but if `to` is blocked/unreachable, walk to the reachable tile closest to it. */
@@ -148,7 +168,13 @@ export function planPath(
   to: Tile,
   opts: PathOptions = {},
 ): { path: Tile[]; partial: boolean; expanded: number } {
-  const r = search(grid, from, (t) => pointsEqual(t, to), to, cap(opts));
+  const r = search(
+    withOccupancy(grid, opts.occupied),
+    from,
+    (t) => pointsEqual(t, to),
+    to,
+    cap(opts),
+  );
   return { path: r.path ?? r.closest, partial: r.path === null && r.capped, expanded: r.expanded };
 }
 
@@ -167,7 +193,7 @@ export function findPathToAdjacent(
 ): Tile[] | null {
   if (isAdjacentTo(from, target)) return [];
   const goal = (t: Tile): boolean => isAdjacentTo(t, target);
-  return search(grid, from, goal, target, cap(opts)).path;
+  return search(withOccupancy(grid, opts.occupied), from, goal, target, cap(opts)).path;
 }
 
 export const createMovementState = (spawn: Tile): MovementState => ({
@@ -196,8 +222,9 @@ export const setDestination = (
   state: MovementState,
   grid: CollisionGrid,
   target: Tile,
+  opts: PathOptions = {},
 ): MovementState => {
-  const { path, partial } = planPath(grid, state.position, target);
+  const { path, partial } = planPath(grid, state.position, target, opts);
   const next = setPath(state, path);
   // Cap hit: remember the goal so tickMovement re-paths from the waypoint.
   return partial && path.length > 0 ? { ...next, destination: { ...target } } : next;
@@ -231,8 +258,10 @@ function applyEnergy(
 export function tickMovement(
   state: MovementState,
   _ctx: TickContext,
-  grid: CollisionGrid,
+  staticGrid: CollisionGrid,
+  opts: PathOptions = {},
 ): TickResult<MovementState, MovementEvent> {
+  const grid = withOccupancy(staticGrid, opts.occupied);
   if (state.path.length === 0) {
     if (state.runEnergy >= MAX_RUN_ENERGY) return { state, events: [] };
     const events: MovementEvent[] = [];
@@ -244,9 +273,25 @@ export function tickMovement(
   let i = 0;
   let blocked = false;
   let tilesMoved = 0;
+  let waiting = false;
+  let path: Tile[] | null = null;
+  let detourDest: Tile | undefined;
   for (; i < speed && i < state.path.length; i++) {
     const next = state.path[i] as Tile;
     if (!canStep(grid, position, next)) {
+      if (opts.occupied && canStep(staticGrid, position, next)) {
+        // Only an entity is in the way (or a corner next to one): re-path around it, else wait.
+        const goal = state.destination ?? (state.path[state.path.length - 1] as Tile);
+        const leg = planPath(grid, position, goal);
+        if (leg.path.length > 0 && canStep(grid, position, leg.path[0] as Tile)) {
+          path = leg.path;
+          const dest = state.destination ?? (leg.partial ? goal : undefined);
+          if (dest) detourDest = dest;
+        } else {
+          waiting = true;
+        }
+        break;
+      }
       blocked = true;
       break;
     }
@@ -256,7 +301,33 @@ export function tickMovement(
   if (!pointsEqual(position, state.position)) {
     events.push({ type: 'entityMoved', from: state.position, to: position });
   }
-  let path = blocked ? [] : state.path.slice(i);
+  if (path) {
+    // Detoured around an occupant: keep moving along the new route next tick.
+    const moved = !pointsEqual(position, state.position);
+    if (moved) events.push({ type: 'entityMoved', from: state.position, to: position });
+    const energy = applyEnergy(state, tilesMoved, events);
+    const base = { ...state };
+    delete base.destination;
+    return {
+      state: {
+        ...base,
+        position,
+        path,
+        ...(detourDest ? { destination: detourDest } : {}),
+        ...energy,
+      },
+      events,
+    };
+  }
+  if (waiting) {
+    // No route right now: stay put, keep the path and retry next tick (no event, no jitter).
+    if (!pointsEqual(position, state.position)) {
+      events.push({ type: 'entityMoved', from: state.position, to: position });
+    }
+    const energy = applyEnergy(state, tilesMoved, events);
+    return { state: { ...state, position, path: state.path.slice(i), ...energy }, events };
+  }
+  path = blocked ? [] : state.path.slice(i);
   let destination = blocked ? undefined : state.destination;
   if (!blocked && path.length === 0 && destination && !pointsEqual(position, destination)) {
     // Waypoint reached on a capped long walk: re-path toward the real destination.

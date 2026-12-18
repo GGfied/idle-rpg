@@ -49,4 +49,6 @@ export type MovementEvent =
 export interface PathOptions {
   /** Max nodes expanded before giving up. Default MAX_SEARCH_NODES. */
   maxNodes?: number;
+  /** Tiles held by entities (monsters, NPCs): treated as blocked on top of static collision. */
+  occupied?: (x: number, y: number) => boolean;
 }

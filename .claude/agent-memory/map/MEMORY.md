@@ -1,4 +1,5 @@
 # map memory
+- 2026-12-18: Collision audit (collisionAudit.test.ts): use WORLD_DEF.terrainAt, NOT legacy terrainAt (village-only, returns undefined => vacuous). Every spawn/building edge/fishing tile was already blocked; no data mismatches. Mutants: drop wall from BLOCKING_TERRAIN, unblock spawns.
 - 2026-12-18: New ObjectKind (furnace/anvil) must be added to world types.ts ObjectKind AND the world.test.ts allowed-kinds list. Smithy at (22,12)/(24,12) leaves Brannoc (23,14) 4 free sides (test asserts exactly 4; >=3 let the mutant live); mutant = move anvil onto (23,13).
 - 2026-12-18: NPC spawn for a new npc id: add to WORLD_NPC_SPAWNS only (VILLAGE_NPCS is pinned by bank/world tests); world.test allowlist of npc refs must gain the id. No facing field and no anvil/furnace exist; put on grass beside the road.
 - 2026-12-17: Aggressive zones must sit >= 6 Chebyshev from paths/bridges/facilities (route aggro); spawnZones.test enforces it. Spider Grove now (46,1)-(58,8), north of y15 path (dist 7). Pick zones by dumping terrain, check path column x66 too.
@@ -12,7 +13,6 @@
 - 2026-10-08: Buildings = flood-fill wall components over WORLD_DEF (scratch vitest writing a file), not hand-guessed; rects in BUILDINGS (data.ts), buildingAt in logic.ts; hut has no '=' floor. Labels in MAP_LABELS; bank label tiles sit inside the building rect.
 - 2026-10-08: NEVER have a file and a folder with the same base name in one module (data.ts + data/ broke Vite resolution, white screen). Area row files live in world/areas/.
 - 2026-10-08: MVP world = ASCII rows in data.ts (legend G . ~ s # f); trees block via createCollisionGrid. Generate rows with a scratch script, then embed.
-- 2026-10-08: Run `prettier --write` before sed-based edits on files; prettier reflows imports so sed patterns miss.
 - 2026-10-08: Test helper imports must come from './data' (not index) when needing internals like MAP_ROWS; index exports only the public API.
 - 2026-10-08: Object spawns (ObjectSpawn/OBJECT_SPAWNS) share createCollisionGrid blocking with trees; bank chest at (20,14), 'bank' location (20,15) on the path. Place objects on grass beside the path, never on it.
 - 2026-10-08: Areas = world-coord inclusive rectangles (AREA_ZONES), first match wins, DEFAULT_AREA fallback; chunk-safe, append-only. Repo-wide tsc errors may be other agents' WIP: grep tsc output for features/world.
@@ -20,5 +20,4 @@
 - 2026-10-08: Big world: ESLint forbids '../' imports, so data/ subfolder files must be type-free (ASCII rows only); anything needing ./types stays in data.ts. macOS sed -i needs a suffix arg: edit with python instead.
 - 2026-10-08: Procedural forest rows come from a scratch generator that prunes trees until each has a reachable neighbour (flood from the road); dense random trees otherwise enclose trees/locations. Console.log is hidden in vitest: write debug maps to a file.
 - 2026-10-08: Legacy API (WORLD, TREE_SPAWNS, OBJECT_SPAWNS, NPC_SPAWNS, terrainAt, createCollisionGrid) stays village-only 40x30; world-wide = WORLD_DEF, WORLD_TREES, WORLD_*_SPAWNS, createWorldCollisionGrid. Village lake needed a 5-tile causeway (row 15, x35..39) to reach the forest.
-- 2026-10-08: Region labels/boundaries are DERIVED from AREA_ZONES via the effective areaAt grid (logic.ts: MAP_LABELS, regionEdges, regionBoundaryAt); only FACILITY_LABELS is hand-listed in data.ts. WORLD_DEF.labels is a lazy getter (MAP_LABELS is built after WORLD_DEF). macOS sed rejects `|=` patterns: use python for edits.
 - 2026-10-08: Per-spawn npc variants (banker_f) = change npcId only, keep dialogueVars/pos; update three tests (bank.test index check, world.test snapshot+ref check, data.test). Wait for the npc registry to hold the id before saving.

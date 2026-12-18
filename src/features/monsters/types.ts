@@ -85,6 +85,8 @@ export interface MonstersContext extends TickContext {
   /** One step of a path from `from` toward `to`; null if blocked. */
   step(from: Point, to: Point): Point | null;
   player: PlayerInfo | null;
+  /** Extra tiles monsters may not enter (NPC positions). The player tile and other monsters are implicit. */
+  blocked?: readonly Point[];
   /** Monster ids currently fighting the player (from combat). */
   engaged?: ReadonlySet<string>;
   /** Override the spawn table (tests, other areas). */

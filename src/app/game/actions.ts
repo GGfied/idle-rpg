@@ -1,3 +1,4 @@
+import { occupancyFor } from '@app/game/occupancy';
 /** Player intents as pure state changes. The store calls these; the tick does the rest. */
 import type { Tile } from '@core/contracts';
 import { countItem, deposit, itemIds, swapSlots, withdraw } from '@core/inventory';
@@ -27,7 +28,12 @@ import type { GameState } from '@app/game/types';
 /** Click on ground: stop chopping and walk there. */
 export function walkTo(state: GameState, content: Content, target: Tile): GameState {
   const s = cancelActions(state);
-  return { ...s, movement: setDestination(s.movement, content.grid, target) };
+  return {
+    ...s,
+    movement: setDestination(s.movement, content.grid, target, {
+      occupied: occupancyFor(s, content),
+    }),
+  };
 }
 
 /** Click on a tree: walk next to it, then the gather system starts chopping. */
@@ -44,7 +50,9 @@ export function interactTree(state: GameState, content: Content, nodeId: string)
   const node = s.gathering.nodes[nodeId];
   // A stump: say so now instead of walking all the way there first.
   if (node && isDepleted(node)) return addImportantChat(s, nothingLeft(tree.defId));
-  const path = findPathToAdjacent(content.grid, s.movement.position, tree);
+  const path = findPathToAdjacent(content.grid, s.movement.position, tree, {
+    occupied: occupancyFor(s, content),
+  });
   if (path === null)
     return addImportantChat({ ...s, movement: setPath(s.movement, []) }, "I can't reach that.");
   return { ...s, movement: setPath(s.movement, path), pendingInteraction: { nodeId } };
@@ -148,7 +156,9 @@ export function interactFacility(
   if (requirementsFor(obj.kind, option.id).some((r) => !meets(s, r)))
     return addImportantChat(s, "You can't use that yet.");
   if (reachRuleFor(obj.kind) !== 'adjacent4') return s;
-  const path = findPathToAdjacent(content.grid, s.movement.position, obj);
+  const path = findPathToAdjacent(content.grid, s.movement.position, obj, {
+    occupied: occupancyFor(s, content),
+  });
   if (path === null)
     return addImportantChat({ ...s, movement: setPath(s.movement, []) }, "I can't reach that.");
   return {
@@ -178,7 +188,13 @@ export function interactNpc(
   if (state.pendingNpc?.spawnId === spawnId && state.pendingNpc.optionId === option.id)
     return state;
   const s = cancelActions(state);
-  const path = findPathToTalk(content.grid, s.movement.position, npc, content.isCounter);
+  const path = findPathToTalk(
+    content.grid,
+    s.movement.position,
+    npc,
+    content.isCounter,
+    occupancyFor(s, content),
+  );
   if (path === null)
     return addImportantChat({ ...s, movement: setPath(s.movement, []) }, "I can't reach that.");
   return {

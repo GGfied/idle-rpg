@@ -2,6 +2,20 @@
 
 ## 2026-12-18
 
+### v0.2.11 · 2026-12-18 SGT
+
+**Collision, walking away from fights**
+
+#### Changed
+
+- **No overlapping** - you, monsters and villagers never share a tile: your route goes around them, tapping a monster's
+  tile walks you beside it, you can't cut diagonally past a blocked corner, and if a crowd boxes you in you wait or
+  fight your way out.
+- **Monsters keep their own space** - monsters no longer stack on one tile, spawn only on free tiles, and attack from a
+  tile directly beside you instead of standing diagonally.
+- **Walking away from a fight** - tapping the ground mid-fight walks you away instead of pulling you back to the
+  monster; monsters can still chase and hit you, and once you stop you fight back as before.
+
 ### v0.2.10 · 2026-12-18 SGT
 
 **Smooth 3D movement, combat facing**

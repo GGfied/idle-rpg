@@ -7,6 +7,7 @@ import { combatLevel, getLevel } from '@core/progression';
 import { monsterEngages, playerProfile, tickCombat } from '@features/combat';
 import type { CombatEvent, CombatSession } from '@features/combat';
 import { add } from '@features/economy';
+import { npcTiles, occupancyFor } from '@app/game/occupancy';
 import { MONSTER_BY_ID, createMonsterTargets, tickMonsters } from '@features/monsters';
 import type { MonsterEvent } from '@features/monsters';
 import { clearPath, findPath, findPathToAdjacent, isAdjacentTo, setPath } from '@features/movement';
@@ -64,6 +65,7 @@ export function createMonstersSystem(content: Content): System<GameState, AppEve
       step,
       player: { pos: state.movement.position, level: combatLevel(state.progression), alive: true },
       engaged: engagedIds(state.combat),
+      blocked: npcTiles(content),
     });
     let combat = state.combat;
     let chat = state;
@@ -97,6 +99,7 @@ export function createCombatSystem(content: Content): System<GameState, AppEvent
         rng: ctx.rng,
         player: playerCombatProfile(input),
         playerPosition: input.movement.position,
+        playerMoving: isWalkingAway(input),
         targets,
         respawn: RESPAWN_POINT,
         dropsOf: (id) => {
@@ -112,6 +115,13 @@ export function createCombatSystem(content: Content): System<GameState, AppEvent
     return { state, events: [...r.events, ...out] };
   };
 }
+
+/**
+ * True while the player follows a path they chose: a pending/active path with no combat target.
+ * Combat approach steps always come with a target, so they never count.
+ */
+export const isWalkingAway = (g: Pick<GameState, 'movement' | 'combat'>): boolean =>
+  g.combat.target === null && (g.movement.path.length > 0 || g.movement.destination !== undefined);
 
 /** A monster the player hit wakes up in `combat` mode: make it fight back. */
 function engageRetaliators(state: GameState, tick: number): GameState {
@@ -179,7 +189,9 @@ export function approach(state: GameState, content: Content, target: Tile): Game
   const path = state.movement.path;
   const end = path[path.length - 1];
   if (end && isAdjacentTo(end, target)) return state;
-  const found = findPathToAdjacent(content.grid, state.movement.position, target);
+  const found = findPathToAdjacent(content.grid, state.movement.position, target, {
+    occupied: occupancyFor(state, content),
+  });
   if (found === null)
     return addImportantChat(
       { ...state, combat: { ...state.combat, target: null } },

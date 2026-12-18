@@ -85,8 +85,8 @@ export function tick(
   }
   session = { ...session, engaged };
 
-  // Auto-retaliate when idle.
-  if (session.target === null) {
+  // Auto-retaliate when idle and not walking a player-chosen path (OSRS: walking away is respected).
+  if (session.target === null && !ctx.playerMoving) {
     const first = Object.keys(engaged)[0];
     if (first !== undefined) session = { ...session, target: first };
   }

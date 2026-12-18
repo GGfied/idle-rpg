@@ -7,6 +7,8 @@ export {
   findPathToAdjacent,
   findPathToNearest,
   isAdjacentTo,
+  occupiedFromSet,
+  withOccupancy,
   planPath,
   setDestination,
   serializeMovement,
@@ -14,7 +16,7 @@ export {
   tickMovement,
   toggleRun,
 } from './logic';
-export type { SearchResult } from './logic';
+export type { OccupiedFn, SearchResult } from './logic';
 export {
   MAX_RUN_ENERGY,
   MAX_SEARCH_NODES,

@@ -20,6 +20,58 @@ export const chebyshev = (a: Point, b: Point): number =>
   Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 const samePoint = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
+const key = (p: Point): string => `${p.x},${p.y}`;
+const manhattan = (a: Point, b: Point): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+const ORTHO: readonly Point[] = [
+  { x: 0, y: -1 },
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 },
+];
+const NEIGHBOURS: readonly Point[] = [
+  ...ORTHO,
+  { x: 1, y: -1 },
+  { x: 1, y: 1 },
+  { x: -1, y: 1 },
+  { x: -1, y: -1 },
+];
+
+/** Tiles no monster may enter: other living monsters, the player and `ctx.blocked` (NPCs). */
+type Taken = Set<string>;
+
+/**
+ * One step toward `to` that avoids taken tiles. Tries the pathfinder's step first, then any
+ * free neighbour that gets strictly closer (the pathfinder accepts a neighbour as a target).
+ * Null = wait this tick.
+ */
+function freeStep(from: Point, to: Point, ctx: MonstersContext, taken: Taken): Point | null {
+  const next = ctx.step(from, to);
+  if (next && !taken.has(key(next))) return next;
+  const here = chebyshev(from, to) * 1000 + manhattan(from, to);
+  const options = NEIGHBOURS.map((d) => ({ x: from.x + d.x, y: from.y + d.y }))
+    .filter((p) => !taken.has(key(p)) && chebyshev(p, to) * 1000 + manhattan(p, to) < here)
+    .sort((a, b) => manhattan(a, to) - manhattan(b, to));
+  for (const p of options) {
+    const s = ctx.step(from, p);
+    if (s && samePoint(s, p)) return p;
+  }
+  return null;
+}
+
+/** Melee adjacency, matching combat: orthogonally next to the player. */
+const isArrived = (pos: Point, target: Point): boolean => manhattan(pos, target) === 1;
+
+/** Step toward the nearest free orthogonal neighbour of `target`; never onto `target` itself. */
+function approachStep(from: Point, target: Point, ctx: MonstersContext, taken: Taken) {
+  const spots = ORTHO.map((d) => ({ x: target.x + d.x, y: target.y + d.y }))
+    .filter((p) => samePoint(p, from) || !taken.has(key(p)))
+    .sort((a, b) => manhattan(a, from) - manhattan(b, from));
+  for (const spot of spots) {
+    const next = freeStep(from, spot, ctx, taken);
+    if (next) return next;
+  }
+  return null;
+}
 
 /** OSRS rule: monsters ignore players whose level is above 2x the monster's level. */
 export function isAggressiveTo(def: MonsterDef, playerLevel: number): boolean {
@@ -51,13 +103,19 @@ export function tickMonsters(
   const instances: Record<string, MonsterInstance> = { ...state.instances };
   const pendingDead: Record<string, number> = { ...state.pendingDead };
 
+  const taken: Taken = new Set((ctx.blocked ?? []).map(key));
+  if (ctx.player) taken.add(key(ctx.player.pos));
+  for (const m of Object.values(instances)) if (m.mode !== 'dead') taken.add(key(m.pos));
+
   // Spawn missing slots, only where the zone's tiles are loaded.
   for (const slot of spawnSlots(ctx.spawns ?? SPAWNS)) {
     if (instances[slot.id]) continue;
     const def = MONSTER_BY_ID.get(slot.monsterId);
     const tiles = ctx.zoneTiles(slot.zoneId);
     if (!def || tiles.length === 0) continue;
-    const pos = tiles[ctx.rng.int(0, tiles.length - 1)]!;
+    const free = tiles.filter((t) => !taken.has(key(t)));
+    if (free.length === 0) continue; // zone full: wait
+    const pos = free[ctx.rng.int(0, free.length - 1)]!;
     const base: MonsterInstance = {
       id: slot.id,
       defId: def.id,
@@ -81,12 +139,13 @@ export function tickMonsters(
       };
     } else {
       instances[slot.id] = base;
+      taken.add(key(pos));
       events.push({ type: 'monsterSpawned', id: slot.id, defId: def.id, pos });
     }
   }
 
   for (const id of Object.keys(instances).sort()) {
-    instances[id] = stepInstance(instances[id]!, ctx, events);
+    instances[id] = stepInstance(instances[id]!, ctx, events, taken);
   }
   return { state: { instances, pendingDead }, events };
 }
@@ -95,9 +154,10 @@ function stepInstance(
   inst: MonsterInstance,
   ctx: MonstersContext,
   events: MonsterEvent[],
+  taken: Taken,
 ): MonsterInstance {
   const def = defOf(inst);
-  if (inst.mode === 'dead') return stepDead(inst, def, ctx, events);
+  if (inst.mode === 'dead') return stepDead(inst, def, ctx, events, taken);
 
   const player = ctx.player && ctx.player.alive !== false ? ctx.player : null;
   const engaged = ctx.engaged?.has(inst.id) ?? false;
@@ -106,6 +166,8 @@ function stepInstance(
   const moveTo = (to: Point | null): void => {
     if (to && !samePoint(to, m.pos)) {
       events.push({ type: 'monsterMoved', id: m.id, from: m.pos, to });
+      taken.delete(key(m.pos));
+      taken.add(key(to));
       m = { ...m, pos: to };
     }
   };
@@ -144,7 +206,7 @@ function stepInstance(
       // wander: walk toward dest, never outside the wander radius of home
       const dest = m.dest;
       if (!dest || samePoint(dest, m.pos)) return { ...m, mode: 'idle', dest: null };
-      const next = ctx.step(m.pos, dest);
+      const next = freeStep(m.pos, dest, ctx, taken);
       if (next && chebyshev(next, m.home) <= def.wanderRadius) moveTo(next);
       else return { ...m, mode: 'idle', dest: null };
       return m;
@@ -152,7 +214,7 @@ function stepInstance(
     case 'aggro': {
       if (!player) return { ...m, mode: 'returning' };
       if (engaged) return { ...m, mode: 'combat' };
-      if (chebyshev(m.pos, player.pos) > 1) moveTo(ctx.step(m.pos, player.pos));
+      if (!isArrived(m.pos, player.pos)) moveTo(approachStep(m.pos, player.pos, ctx, taken));
       return m;
     }
     case 'combat': {
@@ -162,7 +224,7 @@ function stepInstance(
         return { ...m, mode: 'flee', fleeUntil: ctx.tick + FLEE_TICKS };
       }
       if (!engaged) return { ...m, mode: 'aggro' };
-      if (chebyshev(m.pos, player.pos) > 1) moveTo(ctx.step(m.pos, player.pos));
+      if (!isArrived(m.pos, player.pos)) moveTo(approachStep(m.pos, player.pos, ctx, taken));
       return m;
     }
     case 'flee': {
@@ -173,14 +235,18 @@ function stepInstance(
         x: m.pos.x + Math.sign(m.pos.x - player.pos.x),
         y: m.pos.y + Math.sign(m.pos.y - player.pos.y),
       };
-      moveTo(ctx.step(m.pos, away));
+      moveTo(freeStep(m.pos, away, ctx, taken));
       return m;
     }
     case 'returning': {
       if (samePoint(m.pos, m.home)) {
         return { ...m, mode: 'idle', hp: def.profile.maxHp, dest: null };
       }
-      moveTo(ctx.step(m.pos, m.home));
+      if (taken.has(key(m.home)) && chebyshev(m.pos, m.home) <= 1) {
+        // Someone stands on home: settle here instead of queueing forever.
+        return { ...m, mode: 'idle', hp: def.profile.maxHp, dest: null, home: m.pos };
+      }
+      moveTo(freeStep(m.pos, m.home, ctx, taken));
       return m;
     }
     default:
@@ -193,6 +259,7 @@ function stepDead(
   def: MonsterDef,
   ctx: MonstersContext,
   events: MonsterEvent[],
+  taken: Taken,
 ): MonsterInstance {
   if (inst.respawnAt === null) {
     // Combat just killed it: announce once, start the respawn timer.
@@ -210,7 +277,10 @@ function stepDead(
   if (!respawned) return inst;
   const tiles = ctx.zoneTiles(inst.zoneId);
   if (tiles.length === 0) return inst; // zone not loaded: wait
-  const pos = tiles[ctx.rng.int(0, tiles.length - 1)]!;
+  const free = tiles.filter((t) => !taken.has(key(t)));
+  if (free.length === 0) return inst; // zone full: wait
+  const pos = free[ctx.rng.int(0, free.length - 1)]!;
+  taken.add(key(pos));
   events.push({ type: 'monsterRespawned', id: inst.id, defId: inst.defId, pos });
   return {
     ...inst,

@@ -9,6 +9,8 @@ import {
   findPathToAdjacent,
   findPathToNearest,
   isAdjacentTo,
+  occupiedFromSet,
+  withOccupancy,
   setDestination,
   setPath,
   tickMovement,
@@ -274,5 +276,60 @@ describe('run energy', () => {
     expect(deserializeMovement({ ...old, runEnergy: 'x' }, grid, t(0, 0)).ok).toBe(false);
     const c = deserializeMovement({ ...old, runEnergy: 99999 }, grid, t(0, 0));
     expect(c.ok && c.value.runEnergy).toBe(10000);
+  });
+});
+
+describe('occupancy', () => {
+  const open = gridFromAscii(['.....', '.....', '.....']);
+  const occ = (...ts: { x: number; y: number }[]) => {
+    const set = new Set(ts.map((p) => p.y * 5 + p.x));
+    return occupiedFromSet(set, 5);
+  };
+
+  it('routes around an occupying monster', () => {
+    const g = gridFromAscii(['.....']);
+    expect(findPath(g, t(0, 0), t(4, 0), { occupied: occ(t(2, 0)) })).toBeNull();
+    const p = findPath(open, t(0, 1), t(4, 1), { occupied: occ(t(2, 1)) }) as {
+      x: number;
+      y: number;
+    }[];
+    expect(p[p.length - 1]).toEqual(t(4, 1));
+    expect(p.some((s) => s.x === 2 && s.y === 1)).toBe(false);
+  });
+
+  it('adjacent approach never enters the target tile', () => {
+    const p = findPathToAdjacent(open, t(0, 1), t(3, 1), { occupied: occ(t(3, 1)) }) as {
+      x: number;
+      y: number;
+    }[];
+    expect(p).toEqual([t(1, 1), t(2, 1)]);
+  });
+
+  it('does not cut a corner past an occupied orthogonal neighbour', () => {
+    const g = withOccupancy(open, occ(t(1, 0)));
+    expect(canStep(g, t(0, 0), t(1, 1))).toBe(false);
+    expect(canStep(open, t(0, 0), t(1, 1))).toBe(true);
+  });
+
+  it('tick re-paths when the next tile becomes occupied', () => {
+    const s = setPath(createMovementState(t(0, 1)), [t(1, 1), t(2, 1), t(3, 1)]);
+    const r = tickMovement(s, makeCtx(), open, { occupied: occ(t(1, 1)) });
+    expect(r.state.position).toEqual(t(0, 1));
+    expect(r.state.path.length).toBeGreaterThan(0);
+    expect(r.state.path.some((p) => p.x === 1 && p.y === 1)).toBe(false);
+    expect(r.state.path[r.state.path.length - 1]).toEqual(t(3, 1));
+  });
+
+  it('tick waits in place when blocked with no route', () => {
+    const g = gridFromAscii(['.....']);
+    const s = setPath(createMovementState(t(0, 0)), [t(1, 0), t(2, 0)]);
+    const r = tickMovement(s, makeCtx(), g, { occupied: occ(t(1, 0)) });
+    expect(r.state.position).toEqual(t(0, 0));
+    expect(r.state.path).toEqual([t(1, 0), t(2, 0)]);
+    expect(r.events.some((e) => e.type === 'entityMoved' || e.type === 'movementBlocked')).toBe(
+      false,
+    );
+    const r2 = tickMovement(r.state, makeCtx(), g);
+    expect(r2.state.position).toEqual(t(1, 0));
   });
 });
