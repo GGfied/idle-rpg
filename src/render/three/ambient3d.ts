@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 
 /** Motion level shared with the rest of the 3D world ('reduced' halves amplitude and speed, 'off' freezes). */
 export type AmbientLevel = 'on' | 'reduced' | 'off';

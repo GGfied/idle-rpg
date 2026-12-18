@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { AMBIENT, AMBIENT_AMP, tickAmbient, ambientVertex } from './ambient3d';
 import { buildGround } from './ground3d';
 import { sharedAtlasMaterial } from './texture3d';
