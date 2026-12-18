@@ -51,32 +51,86 @@ export function cellIndex(atlas: AtlasId, name: string): number {
 
 const cache = new Map<string, THREE.DataTexture>();
 
+interface Pending {
+  atlas: AtlasId;
+  q: TexQuality;
+  tex: THREE.DataTexture;
+  next: number;
+}
+const pending: Pending[] = [];
+let scheduled = false;
+/** Placeholder texel: near-white so the vertex colours carry the hue until the painted cell arrives. */
+const PLACEHOLDER = 235;
+
+function paintCell(p: Pending, ci: number): void {
+  const S = CELL_PX[p.q];
+  const G = GUTTER[p.q];
+  const P = S - 2 * G;
+  const name = ATLAS_CELLS[p.atlas][ci]!;
+  const painters: Record<string, (n: number, seed: number) => Tex> =
+    p.atlas === 'ground' ? GROUND_PAINTERS : OBJECT_PAINTERS;
+  const t = painters[name]!(P, 101 + ci * 17);
+  const data = p.tex.image.data as Uint8Array;
+  const W = p.tex.image.width;
+  const ox = (ci % COLS) * S;
+  const oy = Math.floor(ci / COLS) * S;
+  for (let y = 0; y < S; y++) {
+    const sy = (((y - G) % P) + P) % P;
+    for (let x = 0; x < S; x++) {
+      const sx = (((x - G) % P) + P) % P;
+      const si = (sy * P + sx) * 3;
+      const di = ((oy + y) * W + ox + x) * 4;
+      for (let c = 0; c < 3; c++)
+        data[di + c] = Math.max(0, Math.min(255, Math.round(t.d[si + c]! * 255)));
+    }
+  }
+}
+
+function finish(p: Pending): void {
+  p.tex.needsUpdate = true;
+  const i = pending.indexOf(p);
+  if (i >= 0) pending.splice(i, 1);
+}
+
+function step(): void {
+  scheduled = false;
+  const p = pending[0];
+  if (!p) return;
+  paintCell(p, p.next++);
+  if (p.next >= ATLAS_CELLS[p.atlas].length) finish(p);
+  schedule();
+}
+
+function schedule(): void {
+  if (scheduled || pending.length === 0) return;
+  scheduled = true;
+  const g = globalThis as {
+    requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number;
+  };
+  if (g.requestIdleCallback) g.requestIdleCallback(step, { timeout: 250 });
+  else setTimeout(step, 0);
+}
+
+/** Paint every remaining cell right now (tests, or a caller that needs the final pixels). */
+export function flushBakes(): void {
+  for (const p of [...pending]) {
+    while (p.next < ATLAS_CELLS[p.atlas].length) paintCell(p, p.next++);
+    finish(p);
+  }
+}
+
+/** Number of atlases still being painted. */
+export function pendingBakes(): number {
+  return pending.length;
+}
+
 function bake(atlas: AtlasId, q: TexQuality): THREE.DataTexture {
   const S = CELL_PX[q];
-  const G = GUTTER[q];
-  const P = S - 2 * G;
-  const names = ATLAS_CELLS[atlas];
-  const painters: Record<string, (n: number, seed: number) => Tex> =
-    atlas === 'ground' ? GROUND_PAINTERS : OBJECT_PAINTERS;
-  const rows = Math.ceil(names.length / COLS);
+  const rows = Math.ceil(ATLAS_CELLS[atlas].length / COLS);
   const W = COLS * S;
   const H = rows * S;
-  const data = new Uint8Array(W * H * 4).fill(255);
-  names.forEach((name, ci) => {
-    const t = painters[name]!(P, 101 + ci * 17);
-    const ox = (ci % COLS) * S;
-    const oy = Math.floor(ci / COLS) * S;
-    for (let y = 0; y < S; y++) {
-      const sy = (((y - G) % P) + P) % P;
-      for (let x = 0; x < S; x++) {
-        const sx = (((x - G) % P) + P) % P;
-        const si = (sy * P + sx) * 3;
-        const di = ((oy + y) * W + ox + x) * 4;
-        for (let c = 0; c < 3; c++)
-          data[di + c] = Math.max(0, Math.min(255, Math.round(t.d[si + c]! * 255)));
-      }
-    }
-  });
+  const data = new Uint8Array(W * H * 4).fill(PLACEHOLDER);
+  for (let i = 3; i < data.length; i += 4) data[i] = 255;
   const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.generateMipmaps = true;
@@ -86,10 +140,16 @@ function bake(atlas: AtlasId, q: TexQuality): THREE.DataTexture {
   tex.anisotropy = q === 'desktop' ? 4 : 2;
   tex.name = `atlas_${atlas}_${q}`;
   tex.needsUpdate = true;
+  pending.push({ atlas, q, tex, next: 0 });
+  schedule();
   return tex;
 }
 
-/** The cached atlas texture for the current device class (same object on every call). */
+/**
+ * The atlas texture for the current device class (same object on every call). It is created at once with a
+ * near-white placeholder and painted cell by cell in idle time; the same object (so the same materials) is
+ * re-uploaded when done.
+ */
 export function atlasTexture(atlas: AtlasId): THREE.DataTexture {
   const key = `${atlas}:${quality}`;
   let t = cache.get(key);
@@ -97,8 +157,16 @@ export function atlasTexture(atlas: AtlasId): THREE.DataTexture {
   return t;
 }
 
+/** Start painting both atlases for a device class early (call at app start, before the 3D scene exists). */
+export function prewarmTextures(touch: boolean): void {
+  setTextureQuality(touch);
+  atlasTexture('ground');
+  atlasTexture('object');
+}
+
 /** Test hook: forget baked atlases. */
 export function resetTextureCache(): void {
+  pending.length = 0;
   for (const t of cache.values()) t.dispose();
   cache.clear();
   matCache.clear();

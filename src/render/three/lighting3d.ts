@@ -8,9 +8,11 @@ export interface ShadowPlan {
   size: number;
 }
 /** Half-width of the shadow frustum around the follow target (world units). */
-export const SHADOW_HALF = 20;
+export const SHADOW_HALF = 16;
 export const SHADOW_SIZE_DESKTOP = 1024;
 export const SHADOW_SIZE_TOUCH = 512;
+/** Shadow-casting meshes kept per monster (its biggest parts). */
+export const MONSTER_SHADOW_PARTS = 2;
 export const TONE_EXPOSURE = 1.35;
 
 /**
@@ -47,8 +49,17 @@ export function configureRenderer(r: LightingRenderer, plan: ShadowPlan): void {
   }
 }
 
-/** Flag every mesh below `root` (skips invisible hit boxes and non-opaque helpers). */
-export function markShadows(root: THREE.Object3D, cast: boolean, receive: boolean): void {
+/**
+ * Flag every mesh below `root` (skips invisible hit boxes and non-opaque helpers). `maxCasters` keeps only the
+ * largest N meshes as casters: a many-part creature then costs a few shadow draws instead of one per part.
+ */
+export function markShadows(
+  root: THREE.Object3D,
+  cast: boolean,
+  receive: boolean,
+  maxCasters = Infinity,
+): void {
+  const found: THREE.Mesh[] = [];
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
@@ -57,13 +68,32 @@ export function markShadows(root: THREE.Object3D, cast: boolean, receive: boolea
       return;
     m.castShadow = cast;
     m.receiveShadow = receive;
+    found.push(m);
   });
+  if (!cast || found.length <= maxCasters) return;
+  const size = (m: THREE.Mesh) => {
+    const pos = m.geometry.getAttribute('position');
+    if (!pos) return 0;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < pos.count; i++)
+      for (const v of [pos.getX(i), pos.getY(i), pos.getZ(i)])
+        if (Number.isFinite(v)) {
+          lo = Math.min(lo, v);
+          hi = Math.max(hi, v);
+        }
+    return Math.max(0, hi - lo) * Math.max(m.scale.x, m.scale.y, m.scale.z);
+  };
+  found.sort((a, b) => size(b) - size(a));
+  for (let i = maxCasters; i < found.length; i++) found[i]!.castShadow = false;
 }
 
 export interface Lighting {
   sun: THREE.DirectionalLight;
   sky: THREE.Mesh;
   plan: ShadowPlan;
+  /** Turn the sun's shadow off for good (adaptive 'auto'); frees the shadow map. */
+  disableShadows(): void;
   /** Move the sun and shadow frustum to the follow target (world x,z) and the sky dome to the camera. */
   update(x: number, z: number, camera: THREE.Camera): void;
   dispose(): void;
@@ -125,7 +155,7 @@ export function createLighting(scene: THREE.Scene, plan: ShadowPlan): Lighting {
   const sky = skyDome();
   scene.add(sky);
   const texel = (SHADOW_HALF * 2) / plan.size;
-  return {
+  const lighting: Lighting = {
     sun,
     sky,
     plan,
@@ -138,10 +168,17 @@ export function createLighting(scene: THREE.Scene, plan: ShadowPlan): Lighting {
       sun.target.updateMatrixWorld();
       sky.position.copy(camera.position);
     },
+    disableShadows() {
+      sun.castShadow = false;
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      lighting.plan = { ...plan, enabled: false };
+    },
     dispose() {
       sun.shadow.map?.dispose();
       sky.geometry.dispose();
       (sky.material as THREE.Material).dispose();
     },
   };
+  return lighting;
 }

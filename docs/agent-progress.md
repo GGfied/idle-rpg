@@ -126,3 +126,4 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 09:03 performance R6 phone perf check: done, report returned (scratch copy /tmp/perf_r6, no src edits) — next: main session dispatches graphics fixes (shadow casters/default, creature mesh merge, stats() autoReset)
 - 09:03 integrator C2b: playerMoving wired (isWalkingAway in combatSystems: no target + path/destination), 2 store tests + mutant red — next: qa
 - 09:07 integrator K4 collision wiring: done — game/occupancy.ts (occupancyFor + npcTiles) used by movement tick, setDestination, approach/gather/facility/NPC/fish/cook paths, monsters blocked; collision.test.ts mutant-red; lint/test/build green
+- 09:16 graphics R6b: shadow casters trimmed, adaptive auto, stats split, async atlas bake done; village shadows-on calls 492->51 — next: integrator wires prewarmTextures

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createWorld3d, type RendererLike } from './world3d';
 import { planShadows, SHADOW_SIZE_DESKTOP, SHADOW_SIZE_TOUCH } from './lighting3d';
+import { GOVERNOR, ShadowGovernor } from './shadowGovernor3d';
 import { MAX_SAT, natural, PALETTE_3D, saturationOf, SKY_HORIZON } from './palette3d';
 
 function fake(): RendererLike {
@@ -75,7 +76,7 @@ describe('renderer + scene lighting', () => {
 });
 
 describe('casters and receivers', () => {
-  it('figures, monsters, trees, buildings cast; ground, buildings, facilities receive', () => {
+  it('only figures, monsters and instanced trees/rocks cast; ground, buildings, facilities, props, ground items receive only', () => {
     const { w } = make({});
     w.setGround({ width: 8, height: 4, kindAt: () => 'grass' });
     w.addFigure('p', 'player');
@@ -91,11 +92,96 @@ describe('casters and receivers', () => {
       expect(ms.some((m) => m.castShadow)).toBe(true);
     }
     const b = w.scene.getObjectByName('building_b')!;
-    for (const m of meshesOf(b)) expect([m.castShadow, m.receiveShadow]).toEqual([true, true]);
+    for (const m of meshesOf(b)) expect([m.castShadow, m.receiveShadow]).toEqual([false, true]);
+    for (const m of meshesOf(w.scene.getObjectByName('facility_f') ?? new THREE.Group()))
+      expect(m.castShadow).toBe(false);
     expect(b.matrixAutoUpdate).toBe(false);
     const inst = meshesOf(w.scene).filter((m) => (m as THREE.InstancedMesh).isInstancedMesh);
     expect(inst.length).toBeGreaterThan(0);
     for (const m of inst) expect(m.castShadow).toBe(true);
+  });
+});
+
+describe('adaptive auto shadows', () => {
+  const slow = (g: ShadowGovernor, cpu: number, gap: number, n = 200) => {
+    for (let i = 0; i < n; i++) g.sample(cpu, gap);
+  };
+  it('stays measuring through the settle window and keeps shadows on a fast device', () => {
+    const g = new ShadowGovernor();
+    slow(g, 40, 100, GOVERNOR.settleFrames); // slow warm-up frames are ignored
+    expect(g.state).toBe('measuring');
+    slow(g, 6, 16.7, GOVERNOR.windowFrames);
+    expect(g.state).toBe('kept');
+    slow(g, 50, 80); // never flips afterwards
+    expect(g.state).toBe('kept');
+  });
+  it('turns off above the CPU or interval threshold and stays off', () => {
+    const a = new ShadowGovernor();
+    slow(a, 20, 16, GOVERNOR.settleFrames + GOVERNOR.windowFrames);
+    expect(a.state).toBe('off');
+    slow(a, 1, 16);
+    expect(a.state).toBe('off');
+    const b = new ShadowGovernor();
+    slow(b, 5, 30, GOVERNOR.settleFrames + GOVERNOR.windowFrames);
+    expect(b.state).toBe('off');
+    const c = new ShadowGovernor(); // long pauses (hidden tab) are not slow frames
+    slow(c, 5, 5000, GOVERNOR.settleFrames + GOVERNOR.windowFrames);
+    expect(c.state).toBe('kept');
+  });
+  it('world: touch auto drops shadows after measuring; forced on/off and low-end do not measure', () => {
+    const run = (o: Parameters<typeof make>[0]) => {
+      const { w, r, sun } = make(o);
+      for (let i = 0; i < GOVERNOR.settleFrames + GOVERNOR.windowFrames + 5; i++) {
+        const t = performance.now();
+        while (performance.now() - t < 0.2); // fake renderer is instant, so fake the cost below
+        w.render(0.016);
+      }
+      return { s: w.stats(), r, sun };
+    };
+    const spy = vi.spyOn(performance, 'now');
+    let t = 0;
+    spy.mockImplementation(() => (t += 20)); // every call advances 20 ms: cpu 20 ms per frame
+    const auto = run({ touch: true, lowEnd: false });
+    expect([auto.s.shadows, auto.s.shadowGovernor]).toEqual(['off', 'off']);
+    expect(auto.r.shadowMap!.enabled).toBe(false);
+    expect(auto.sun.castShadow).toBe(false);
+    const forced = run({ touch: true, lowEnd: false, shadows: 'on' });
+    expect([forced.s.shadows, forced.s.shadowGovernor]).toEqual(['on', 'fixed']);
+    const low = run({ touch: true, lowEnd: true });
+    expect([low.s.shadows, low.s.shadowGovernor]).toEqual(['off', 'fixed']);
+    spy.mockRestore();
+  });
+});
+
+describe('stats across passes', () => {
+  it('reports main-pass calls with the shadow pass separate, reset once per frame', () => {
+    const info = {
+      render: { calls: 0, triangles: 0 },
+      autoReset: true,
+      reset: vi.fn(() => {
+        info.render.calls = 0;
+        info.render.triangles = 0;
+      }),
+    };
+    const r = fake() as RendererLike & { shadowMap: { render?: () => void } };
+    r.info = info;
+    r.shadowMap.render = () => {
+      info.render.calls += 30;
+      info.render.triangles += 3000;
+    };
+    r.render = () => {
+      r.shadowMap.render!();
+      info.render.calls += 12;
+      info.render.triangles += 500;
+    };
+    const parent = { clientWidth: 8, clientHeight: 6 } as unknown as HTMLElement;
+    const w = createWorld3d(parent, { renderer: () => r, chunkSize: 4, touch: false });
+    expect(info.autoReset).toBe(false);
+    w.render(0.016);
+    w.render(0.016);
+    expect(info.reset).toHaveBeenCalledTimes(2);
+    const s = w.stats();
+    expect([s.drawCalls, s.triangles, s.shadowDrawCalls]).toEqual([12, 500, 30]);
   });
 });
 

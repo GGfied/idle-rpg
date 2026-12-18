@@ -4,6 +4,9 @@ import {
   ATLAS_CELLS,
   CELL_PX,
   atlasTexture,
+  flushBakes,
+  pendingBakes,
+  prewarmTextures,
   resetTextureCache,
   setTextureQuality,
   sharedAtlasMaterial,
@@ -18,6 +21,29 @@ afterEach(() => {
 });
 
 const kindAt = (x: number) => (x < 4 ? 'grass' : x < 6 ? 'path' : 'water');
+
+describe('async atlas bake', () => {
+  it('returns a placeholder at once, paints in idle time, keeps the same texture and material', async () => {
+    prewarmTextures(true);
+    const t = atlasTexture('ground');
+    const m = sharedAtlasMaterial('ground', false);
+    expect(m.map).toBe(t);
+    expect(pendingBakes()).toBe(2);
+    const d = t.image.data as Uint8Array;
+    const v0 = t.version;
+    const at = (ci: number) => {
+      const S = CELL_PX.touch;
+      return d[((Math.floor(ci / 4) * S + 30) * t.image.width + (ci % 4) * S + 30) * 4 + 1]!;
+    };
+    expect(new Set([at(0), at(1), at(2)]).size).toBe(1); // flat placeholder
+    await new Promise((r) => setTimeout(r, 400));
+    expect(pendingBakes()).toBe(0);
+    expect(t.version).toBeGreaterThan(v0);
+    expect(new Set([at(0), at(1), at(2), at(3)]).size).toBeGreaterThan(1);
+    expect(sharedAtlasMaterial('ground', false)).toBe(m);
+    expect(m.map).toBe(t);
+  });
+});
 
 describe('painted atlases', () => {
   it('returns the same cached texture per atlas and sizes by device class', () => {
@@ -35,6 +61,7 @@ describe('painted atlases', () => {
 
   it('is sRGB, mipmapped and every cell is painted (not flat, not black)', () => {
     const t = atlasTexture('ground');
+    flushBakes();
     expect(t.colorSpace).toBe(THREE.SRGBColorSpace);
     expect(t.generateMipmaps).toBe(true);
     const S = CELL_PX.desktop;
@@ -58,6 +85,7 @@ describe('painted atlases', () => {
 
   it('cells tile seamlessly: gutter copies the opposite edge', () => {
     const t = atlasTexture('object');
+    flushBakes();
     const S = CELL_PX.desktop;
     const W = t.image.width;
     const d = t.image.data as Uint8Array;

@@ -2,6 +2,17 @@
 
 ## 2026-12-18
 
+### v0.2.12 · 2026-12-18 SGT
+
+**Faster 3D on phones**
+
+#### Changed
+
+- **3D performance** - shadows now come only from characters, monsters, trees and rocks, cutting a phone frame from
+  about 490 to about 50 draw calls; on phones the game checks its frame speed for the first few seconds and turns
+  shadows off for the session if your phone is struggling; switching to 3D no longer freezes while textures are
+  painted.
+
 ### v0.2.11 · 2026-12-18 SGT
 
 **Collision, walking away from fights**

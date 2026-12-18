@@ -46,11 +46,13 @@ import {
 } from './minimap3d';
 import { InstancePool, freezeStatic } from './instancing3d';
 import { setTextureQuality } from './texture3d';
+import { ShadowGovernor } from './shadowGovernor3d';
 import {
   configureRenderer,
   createLighting,
   isLowEnd,
   markShadows,
+  MONSTER_SHADOW_PARTS,
   planShadows,
   type LightingRenderer,
   type ShadowMode,
@@ -70,7 +72,7 @@ export interface RendererLike extends LightingRenderer {
   setRenderTarget?(t: THREE.WebGLRenderTarget | null): void;
   readRenderTargetPixels?: MinimapRenderer['readRenderTargetPixels'];
   /** Real WebGLRenderer stats (absent on fakes). */
-  info?: { render: { calls: number; triangles: number } };
+  info?: { render: { calls: number; triangles: number }; autoReset?: boolean; reset?(): void };
 }
 
 /** Pixel ratio cap: 1.5 on touch devices (fill-rate bound phones), 2 on desktop. */
@@ -94,6 +96,11 @@ export interface World3dStats {
   meshes: number;
   /** Instances drawn through InstancedMesh. */
   instanced: number;
+  /** Draw calls the sun shadow pass added to the last main frame (already excluded from drawCalls). */
+  shadowDrawCalls: number;
+  /** Sun shadows currently on, and why ('auto' on touch measures then may switch off for the session). */
+  shadows: 'on' | 'off';
+  shadowGovernor: 'measuring' | 'kept' | 'off' | 'fixed';
 }
 
 export interface World3dOptions {
@@ -217,6 +224,29 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
   const plan = planShadows(opts.shadows ?? 'auto', touch, opts.lowEnd ?? isLowEnd());
   configureRenderer(renderer, plan);
   const lighting = createLighting(scene, plan);
+  // 'auto' on a touch device that passed the core-count check starts with shadows and measures (once).
+  const governor =
+    (opts.shadows ?? 'auto') === 'auto' && touch && plan.enabled ? new ShadowGovernor() : null;
+  const nowMs = () => globalThis.performance?.now() ?? Date.now();
+  let lastFrameAt = 0;
+  // Count main-pass vs shadow-pass work: reset once per main frame, wrap the shadow map render.
+  const info = renderer.info;
+  if (info) info.autoReset = false;
+  const frame = { calls: 0, tris: 0, shadowCalls: 0, valid: false };
+  let shadowCalls0 = 0;
+  let shadowTris0 = 0;
+  const sm = renderer.shadowMap as
+    (LightingRenderer['shadowMap'] & { render?: (...a: unknown[]) => void }) | undefined;
+  if (info && sm?.render) {
+    const orig = sm.render.bind(sm);
+    sm.render = (...a: unknown[]) => {
+      const c0 = info.render.calls;
+      const t0 = info.render.triangles;
+      orig(...a);
+      shadowCalls0 += info.render.calls - c0;
+      shadowTris0 += info.render.triangles - t0;
+    };
+  }
   if (opts.sky !== undefined) {
     scene.background = new THREE.Color(sky);
     scene.fog = new THREE.Fog(sky, 30, 70);
@@ -344,6 +374,9 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
     },
     resize,
     render(dt = 1 / 60) {
+      const t0 = nowMs();
+      const interval = lastFrameAt ? t0 - lastFrameAt : 0;
+      lastFrameAt = t0;
       rig.update(dt);
       clock += dt;
       cullIfNeeded();
@@ -358,7 +391,20 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       fireLights.update(fires.values(), follow.x + 0.5, follow.y + 0.5, clock);
       feedback.update(dt, motion, rig.camera, size().h, size().w);
       lighting.update(follow.x + 0.5, follow.y + 0.5, rig.camera);
+      info?.reset?.();
+      shadowCalls0 = 0;
+      shadowTris0 = 0;
       renderer.render(scene, rig.camera);
+      if (info) {
+        frame.shadowCalls = shadowCalls0;
+        frame.calls = info.render.calls - shadowCalls0;
+        frame.tris = info.render.triangles - shadowTris0;
+        frame.valid = true;
+      }
+      if (governor && governor.sample(nowMs() - t0, interval) === 'off') {
+        lighting.disableShadows();
+        if (renderer.shadowMap) renderer.shadowMap.enabled = false;
+      }
     },
     addFigure(id, look) {
       if (figures.has(id)) return;
@@ -397,7 +443,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       a.rig.group.position.set(x + 0.5, 0, y + 0.5);
       a.rig.group.name = id;
       figures.set(id, a);
-      markShadows(a.rig.group, true, false);
+      markShadows(a.rig.group, true, false, MONSTER_SHADOW_PARTS);
       scene.add(a.rig.group);
       cullDirty = true;
     },
@@ -482,7 +528,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       for (const src of list) {
         const b = buildBuilding(src);
         freezeStatic(b.group);
-        markShadows(b.group, true, true);
+        markShadows(b.group, false, true);
         buildings.set(src.id, b);
         scene.add(b.group);
       }
@@ -492,7 +538,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       const g = buildFacility(id, kind);
       g.position.set(x + 0.5, 0, y + 0.5);
       freezeStatic(g);
-      markShadows(g, true, true);
+      markShadows(g, false, true);
       facilities.set(id, g);
       scene.add(g);
       cullDirty = true;
@@ -596,12 +642,15 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
         const verts = g ? (g.index?.count ?? g.getAttribute('position')?.count ?? 0) : 4;
         triangles += (verts / 3) * n;
       });
-      const info = renderer.info?.render;
+      const real = frame.valid;
       return {
-        drawCalls: info?.calls ?? meshes,
-        triangles: info?.triangles ?? triangles,
+        drawCalls: real ? frame.calls : meshes,
+        triangles: real ? frame.tris : triangles,
         meshes,
         instanced,
+        shadowDrawCalls: frame.shadowCalls,
+        shadows: lighting.plan.enabled ? 'on' : 'off',
+        shadowGovernor: governor ? governor.state : 'fixed',
       };
     },
     dispose() {
