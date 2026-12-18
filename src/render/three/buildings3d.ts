@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { isInside, lookOf, roofStyleOf, type BuildingSource } from '@render/buildingModel';
-import { merge, vertexMat, type Piece } from './nodes3d';
+import { merge, type Piece } from './nodes3d';
+import { patchAtlas, sharedAtlasMaterial } from './texture3d';
 
 /** The building data shape the 2D renderer already uses (features/world BuildingDef satisfies it). */
 export type BuildingLike = BuildingSource;
@@ -73,7 +74,12 @@ export function buildBuilding(b: BuildingLike): BuildingHandle3d {
   const doorH = Math.min(DOOR_H, wallH - 0.2);
   const isDoor = (tx: number, ty: number) => b.doors.some((d) => d.x === tx && d.y === ty);
   const pieces: Piece[] = [
-    { geo: box(w, 0.06, h), color: FLOOR[look.style], pos: [x + w / 2, 0.03, y + h / 2] },
+    {
+      geo: box(w, 0.06, h),
+      color: FLOOR[look.style],
+      pos: [x + w / 2, 0.03, y + h / 2],
+      cell: 'wood',
+    },
   ];
   const x1 = x + w - 1;
   const y1 = y + h - 1;
@@ -83,23 +89,57 @@ export function buildBuilding(b: BuildingLike): BuildingHandle3d {
       const door = isDoor(tx, ty);
       const hh = door ? wallH - doorH : wallH;
       const cy = door ? doorH + hh / 2 : hh / 2;
+      const wc =
+        look.pattern === 'dressed' ? 'stone' : look.pattern === 'planks' ? 'wallplank' : 'plaster';
       const col = look.pattern === 'planks' && (tx + ty) % 2 ? shade(wallColor, 0.92) : wallColor;
+      if (door) {
+        // Open door leaf hinged at one jamb, swung outward.
+        const side = ty === y ? 'N' : ty === y1 ? 'S' : tx === x ? 'W' : 'E';
+        const tan = side === 'N' || side === 'S' ? [1, 0] : [0, 1];
+        const out =
+          side === 'N' ? [0, -1] : side === 'S' ? [0, 1] : side === 'W' ? [-1, 0] : [1, 0];
+        const hx = side === 'W' ? tx + WALL_T / 2 : side === 'E' ? tx + 1 - WALL_T / 2 : tx + 0.06;
+        const hz = side === 'N' ? ty + WALL_T / 2 : side === 'S' ? ty + 1 - WALL_T / 2 : ty + 0.06;
+        const th = 1.25;
+        const dx = tan[0]! * Math.cos(th) + out[0]! * Math.sin(th);
+        const dz = tan[1]! * Math.cos(th) + out[1]! * Math.sin(th);
+        pieces.push({
+          geo: box(0.88, doorH, 0.05),
+          color: 0x8a6038,
+          pos: [hx + dx * 0.44, doorH / 2, hz + dz * 0.44],
+          rotY: Math.atan2(-dz, dx),
+          cell: 'door',
+          fit: true,
+        });
+      }
       // One thin box per outer edge of this perimeter tile; doors keep only a lintel.
       if (ty === y)
-        pieces.push({ geo: box(1, hh, WALL_T), color: col, pos: [tx + 0.5, cy, ty + WALL_T / 2] });
+        pieces.push({
+          geo: box(1, hh, WALL_T),
+          color: col,
+          pos: [tx + 0.5, cy, ty + WALL_T / 2],
+          cell: wc,
+        });
       if (ty === y1)
         pieces.push({
           geo: box(1, hh, WALL_T),
           color: col,
           pos: [tx + 0.5, cy, ty + 1 - WALL_T / 2],
+          cell: wc,
         });
       if (tx === x)
-        pieces.push({ geo: box(WALL_T, hh, 1), color: col, pos: [tx + WALL_T / 2, cy, ty + 0.5] });
+        pieces.push({
+          geo: box(WALL_T, hh, 1),
+          color: col,
+          pos: [tx + WALL_T / 2, cy, ty + 0.5],
+          cell: wc,
+        });
       if (tx === x1)
         pieces.push({
           geo: box(WALL_T, hh, 1),
           color: col,
           pos: [tx + 1 - WALL_T / 2, cy, ty + 0.5],
+          cell: wc,
         });
     }
   }
@@ -107,20 +147,23 @@ export function buildBuilding(b: BuildingLike): BuildingHandle3d {
     for (const d of b.doors)
       pieces.push({ geo: box(1.2, 0.12, 0.5), color: 0xb8b09a, pos: [d.x + 0.5, 0.06, d.y + 1.1] });
 
-  const walls = new THREE.Mesh(merge(pieces), vertexMat());
+  const walls = new THREE.Mesh(merge(pieces), sharedAtlasMaterial('object', true));
   // Roof: gable prism over the footprint plus eaves, ridge along the longer side.
   const along = w >= h;
   const long = (along ? w : h) / 2 + look.eaves;
   const short = (along ? h : w) / 2 + look.eaves;
   const rise = Math.min(1.6, Math.max(0.7, Math.min(w, h) * 0.3));
   const roofMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  patchAtlas(roofMat, 'object');
+  const rc = rs.key === 'slate' ? 'slate' : rs.key === 'thatch' ? 'thatch' : 'tile';
   const roof = new THREE.Mesh(
     merge([
-      { geo: prism(long, short, rise), color: roofColor, pos: [0, 0, 0] },
+      { geo: prism(long, short, rise), color: roofColor, pos: [0, 0, 0], cell: rc },
       {
         geo: box(long * 2 + 0.05, 0.1, 0.16),
         color: shade(roofColor, 0.55),
         pos: [0, rise + 0.03, 0],
+        cell: rc,
       },
     ]),
     roofMat,

@@ -4,7 +4,6 @@ import { CameraRig, MAX_DIST, MAX_PITCH, MIN_DIST, MIN_PITCH } from './cameraRig
 import { buildGround } from './ground3d';
 import * as THREE from 'three';
 import { PALETTE_3D } from './palette3d';
-import { tileColor } from '@render/palette';
 import type { TileSource } from '@render/tilemap';
 
 const W = 800;
@@ -99,11 +98,12 @@ describe('ground3d', () => {
     const g = buildGround(source, { chunkSize: 4 });
     expect(g.land).toHaveLength(2);
     const col = g.land[0]!.geometry.getAttribute('color');
-    // Hex is sRGB, the output is sRGB: vertex colours are stored linear.
-    const lin = new THREE.Color(tileColor('grass', 0, 0, PALETTE_3D));
-    expect(col.getX(0)).toBeCloseTo(lin.r, 5);
-    expect(col.getY(0)).toBeCloseTo(lin.g, 5);
-    expect(col.getZ(0)).toBeCloseTo(lin.b, 5);
+    // Vertex colours are smooth (neighbour average + low-frequency wander) and stored linear: stay near the palette base.
+    const base = new THREE.Color(PALETTE_3D.grass!.base);
+    const near = (v: number, b: number) => expect(Math.abs(v - b)).toBeLessThan(0.1);
+    near(col.getX(0), base.r);
+    near(col.getY(0), base.g);
+    near(col.getZ(0), base.b);
   });
   it('puts water tiles in the water meshes, lowered', () => {
     const g = buildGround(source, { chunkSize: 4 });

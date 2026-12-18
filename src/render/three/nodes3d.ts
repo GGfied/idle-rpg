@@ -1,4 +1,6 @@
 import { natural } from './palette3d';
+import { cellIndex, sharedAtlasMaterial } from './texture3d';
+import { faceUvs } from './uvMap3d';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ROCK_LOOKS } from '@render/rockArt';
@@ -21,12 +23,33 @@ export interface Piece {
   pos: [number, number, number];
   scale?: [number, number, number];
   rotY?: number;
+  /** Object-atlas cell (default 'mottle'). */
+  cell?: string;
+  /** Use the geometry's own 0..1 uv (door leaf) instead of face-aligned world-scale uv. */
+  fit?: boolean;
 }
+
+/** Texture repeats per world unit for each object-atlas cell. */
+export const CELL_REPEAT: Record<string, number> = {
+  bark: 1.2,
+  leaf: 1.5,
+  rock: 1.3,
+  mottle: 1,
+  plaster: 0.5,
+  stone: 0.5,
+  wallplank: 0.5,
+  door: 1,
+  slate: 0.9,
+  thatch: 0.8,
+  tile: 0.8,
+  wood: 1,
+};
 
 /** Merge coloured pieces into ONE non-indexed geometry with vertex colours (1 draw call per node). */
 export function merge(pieces: Piece[]): THREE.BufferGeometry {
   const parts = pieces.map((p) => {
     const g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
+    const ownUv = p.fit ? (g.getAttribute('uv').array as Float32Array).slice() : undefined;
     g.deleteAttribute('uv');
     const m = new THREE.Matrix4().compose(
       new THREE.Vector3(...p.pos),
@@ -39,6 +62,13 @@ export function merge(pieces: Piece[]): THREE.BufferGeometry {
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const cell = p.cell ?? 'mottle';
+    g.setAttribute(
+      'aUv',
+      new THREE.BufferAttribute(ownUv ?? faceUvs(g, CELL_REPEAT[cell] ?? 1), 2),
+    );
+    const ci = cellIndex('object', cell);
+    g.setAttribute('aCell', new THREE.BufferAttribute(new Float32Array(n).fill(ci), 1));
     return g;
   });
   const out = mergeGeometries(parts, false);
@@ -134,7 +164,7 @@ function treeGeometry(look: string, stump: boolean): THREE.BufferGeometry {
         pos: [0, h + 0.005, 0],
       });
     } else pieces.push(...l.canopy(l.leaf));
-    g = merge(pieces);
+    g = merge(pieces.map((p, i) => ({ ...p, cell: i === 0 || stump ? 'bark' : 'leaf' })));
     treeCache.set(key, g);
   }
   return g;
@@ -176,21 +206,15 @@ function rockGeometry(look: string, rubble: boolean): THREE.BufferGeometry {
           { geo: dodeca(0.12), color: l.ore, pos: [0.45, 0.5, -0.35] },
           { geo: dodeca(0.08), color: l.accent, pos: [-0.1, 0.8, -0.1] },
         ];
-    g = merge(pieces);
+    g = merge(pieces.map((p) => ({ ...p, cell: 'rock' })));
     rockCache.set(key, g);
   }
   return g;
 }
 
-const vcMats = new Map<string, THREE.Material>();
+/** Shared painted material for every merged prop, tree, rock and building wall (object atlas). */
 export function vertexMat(): THREE.Material {
-  let m = vcMats.get('vc');
-  if (!m)
-    vcMats.set(
-      'vc',
-      (m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })),
-    );
-  return m;
+  return sharedAtlasMaterial('object', true);
 }
 
 const RING = new THREE.RingGeometry(0.8, 1, 24).rotateX(-Math.PI / 2);
@@ -277,8 +301,6 @@ export function disposeNodeCaches(): void {
     for (const g of c.values()) g.dispose();
     c.clear();
   }
-  for (const m of vcMats.values()) m.dispose();
-  vcMats.clear();
 }
 
 export function disposeNode(n: NodeHandle3d): void {

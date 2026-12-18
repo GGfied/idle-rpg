@@ -2,6 +2,17 @@
 
 ## 2026-12-18
 
+### v0.2.9 · 2026-12-18 SGT
+
+**Painted 3D textures**
+
+#### Changed
+
+- **3D textures** - the world is now painted instead of flat colour: continuous grass with blade strokes and clover (no
+  more tile checkerboard), pebbled dirt and sand paths that fade softly into grass, rippled water, bark and leaf speckle
+  on trees, cracked lichen rocks, timber-and-plaster and stone walls, slate, thatch and clay-tile roofs, plank doors and
+  wood-grain bridges. Phones use smaller textures.
+
 ### v0.2.8 · 2026-12-18 SGT
 
 **Realistic 3D characters**

@@ -240,7 +240,7 @@ export function buildBridges(src: TileSource): THREE.Mesh | null {
     }
   }
   if (!pieces.length) return null;
-  const m = new THREE.Mesh(merge(pieces), vertexMat());
+  const m = new THREE.Mesh(merge(pieces.map((p) => ({ ...p, cell: 'wood' }))), vertexMat());
   m.name = 'bridges';
   return m;
 }

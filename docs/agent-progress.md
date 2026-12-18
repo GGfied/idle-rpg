@@ -116,3 +116,4 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 08:14 graphics three/index exports: walkPlayback, runPlayback, REAL_ONE_SHOT, WALK_GAIT, RUN_GAIT — next: none
 - 08:18 graphics R7 painted textures: starting (paint3d.ts, texture3d.ts atlases + shader patch) — next: painters
 - 08:18 integrator F1: realistic figureStyle + holds 880/530 + walk/run playback speed — done, tests green
+- 08:28 graphics R7 painted textures: done, tests/lint/build green, mutant red — next: integrator none needed
