@@ -7,6 +7,8 @@ import { SLOT_LABELS, SLOT_LAYOUT, bonusRows, speedText } from '@app/ui/gearView
 
 export interface EquipmentViewProps {
   slots: Record<EquipmentSlot, string | null>;
+  /** Stack size of the ammo slot (0 when empty). */
+  ammoCount?: number;
   bonuses: CombatBonuses;
   attackSpeedTicks: number;
   nameOf: (id: string) => string;
@@ -28,6 +30,7 @@ export function EquipmentView(p: EquipmentViewProps) {
               <ItemSlot
                 itemId={id ?? undefined}
                 name={id ? p.nameOf(id) : undefined}
+                quantity={slot === 'ammo' ? p.ammoCount : undefined}
                 onActivate={(e) => p.onRemove(slot, e)}
               />
               <span className="eq-label">{id ? 'Remove' : SLOT_LABELS[slot]}</span>

@@ -60,6 +60,7 @@ export function createPlayer3d(
       neck: e.neck,
       cape: e.cape,
       ring: e.ring,
+      ammo: e.ammo,
     });
   };
   const add = (): void => {

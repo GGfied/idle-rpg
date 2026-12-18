@@ -178,6 +178,11 @@ describe('player3d', () => {
       'player',
       expect.objectContaining({ neck: 'amulet', cape: 'red_cape', ring: 'gold_ring' }),
     );
+    t.game({ equipment: { ...worn, ammo: 'bronze_arrow', ammoCount: 5 } });
+    expect(t.world.setEquipment).toHaveBeenLastCalledWith(
+      'player',
+      expect.objectContaining({ ammo: 'bronze_arrow' }),
+    );
     t.game({ equipment: { ...worn, weapon: null } });
     expect(t.world.setEquipment).toHaveBeenLastCalledWith(
       'player',

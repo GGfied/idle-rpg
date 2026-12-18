@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { EQUIPMENT_SLOTS } from '@core/equipment';
 import type { EquipmentSlot } from '@core/equipment';
+import { SLOT_LABELS } from '@app/ui/gearView';
 import { EquipmentView } from '@app/ui/components/EquipmentView';
 import { ShopView, type ShopViewProps } from '@app/ui/components/ShopView';
 import type { ReactElement } from 'react';
@@ -34,6 +36,7 @@ const emptySlots = (): Record<EquipmentSlot, string | null> => ({
   neck: null,
   ring: null,
   cape: null,
+  ammo: 'bronze_arrow',
 });
 
 describe('EquipmentView', () => {
@@ -77,6 +80,44 @@ const shop = (p: Partial<ShopViewProps> = {}): ShopViewProps => ({
   onSell: () => undefined,
   onClose: () => undefined,
   ...p,
+});
+
+describe('EquipmentView ammo slot', () => {
+  const view = (n: number) =>
+    strip(
+      <EquipmentView
+        slots={emptySlots()}
+        ammoCount={n}
+        bonuses={{ attack: 0, defence: 0, meleeStrength: 0 }}
+        attackSpeedTicks={4}
+        nameOf={(id) => `N:${id}`}
+        onRemove={() => undefined}
+      />,
+    );
+  it('renders the ammo slot with its stack quantity', () => {
+    const h = view(40);
+    expect(h).toContain('data-slot="ammo"');
+    expect(h).toContain('<span class="slot-qty">40</span>');
+  });
+  it('removes ammo on tap and labels every slot', () => {
+    const onRemove = vi.fn();
+    const el = (
+      <EquipmentView
+        slots={emptySlots()}
+        ammoCount={5}
+        bonuses={{ attack: 0, defence: 0, meleeStrength: 0 }}
+        attackSpeedTicks={4}
+        nameOf={(id) => `N:${id}`}
+        onRemove={onRemove}
+      />
+    );
+    const a = clickables(el).find((c) =>
+      c.props['aria-label']?.toString().includes('bronze_arrow'),
+    );
+    (a?.props.onClick as (e: unknown) => void)({});
+    expect(onRemove).toHaveBeenCalledWith('ammo', {});
+    for (const s of EQUIPMENT_SLOTS) expect(SLOT_LABELS[s]).toBeTruthy();
+  });
 });
 
 describe('ShopView', () => {

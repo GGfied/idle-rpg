@@ -3,6 +3,7 @@ import { err, ok } from '@core/utils';
 import { createItemRegistry, type ItemDef } from '@core/items';
 import { deserializeBank, deserializeInventory } from '@core/inventory';
 import { deserializeProgression } from '@core/progression';
+import { COMBAT_GEAR, createEquipment, deserializeEquipment } from '@core/equipment';
 import {
   CURRENT_VERSION,
   createSaveManager,
@@ -481,18 +482,7 @@ describe('save v4 -> v5 migration', () => {
     shops: { ...raw('shops'), defaultValue: () => ({ stock: 'default' }) },
   });
   const v4Data = (JSON.parse(fixtureV4) as { data: Record<string, unknown> }).data;
-  const emptyGear = {
-    weapon: null,
-    shield: null,
-    head: null,
-    body: null,
-    legs: null,
-    hands: null,
-    feet: null,
-    neck: null,
-    ring: null,
-    cape: null,
-  };
+  const emptyGear = createEquipment();
 
   it('loads the v4 fixture: every old value kept, equipment empty, shops default', () => {
     expect(decodeSave(v5Schema, fixtureV4)).toEqual(
@@ -520,5 +510,32 @@ describe('save v4 -> v5 migration', () => {
     const r = decodeSave(v5Schema, fixtureV2);
     expect(r.ok && (r.value as { equipment: unknown }).equipment).toEqual(emptyGear);
     expect(r.ok && (r.value as { wallet: unknown }).wallet).toEqual({ coins: 0 });
+  });
+
+  it('a current-version save written before the ammo slot loads with ammo empty, other gear intact', () => {
+    const old = {
+      weapon: 'bronze_sword',
+      shield: null,
+      head: 'bronze_helm',
+      body: null,
+      legs: null,
+      hands: null,
+      feet: null,
+      neck: null,
+      ring: null,
+      cape: null,
+    };
+    const json = JSON.stringify({
+      version: CURRENT_VERSION,
+      savedAt: 1,
+      data: { ...v4Data, equipment: old, shops: { stock: 'x' } },
+    });
+    const r = decodeSave(v5Schema, json);
+    expect(r.ok).toBe(true);
+    const gear = deserializeEquipment(
+      r.ok ? (r.value as { equipment: unknown }).equipment : null,
+      COMBAT_GEAR,
+    );
+    expect(gear.ok && gear.value).toMatchObject({ ...old, ammo: null, ammoCount: 0 });
   });
 });

@@ -11,11 +11,15 @@ export const EQUIPMENT_SLOTS = [
   'neck',
   'ring',
   'cape',
+  'ammo',
 ] as const;
 export type EquipmentSlot = (typeof EQUIPMENT_SLOTS)[number];
 
-/** What is worn: one item id (or null) per slot. Plain JSON. */
-export type EquipmentState = Record<EquipmentSlot, string | null>;
+/**
+ * What is worn: one item id (or null) per slot. Plain JSON. Ammo is the only stack:
+ * `ammoCount` is its quantity (0 when the ammo slot is empty); every other slot is 1 item.
+ */
+export type EquipmentState = Record<EquipmentSlot, string | null> & { ammoCount: number };
 
 /** Combat gear data, keyed by item id in an EquipmentTable. Never a field on ItemDef. */
 export interface EquippableDef {

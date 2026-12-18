@@ -12,6 +12,7 @@ export function EquipmentPanel() {
   return (
     <EquipmentView
       slots={view.slots}
+      ammoCount={view.slots.ammoCount}
       bonuses={view.bonuses}
       attackSpeedTicks={view.attackSpeedTicks}
       nameOf={nameOf}

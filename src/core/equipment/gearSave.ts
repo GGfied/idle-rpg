@@ -3,7 +3,7 @@ import type { Result } from '@core/utils';
 import { createEquipment } from './gear';
 import { EQUIPMENT_SLOTS, type EquipmentState, type EquipmentTable } from './gearTypes';
 
-/** Save slice `equipment`: `{ [slot]: itemId | null }`. Default: createEquipment(). */
+/** Save slice `equipment`: `{ [slot]: itemId | null, ammoCount }`; old saves lack ammo/ammoCount and load empty. Default: createEquipment(). */
 export function serializeEquipment(state: EquipmentState): unknown {
   return { ...state };
 }
@@ -22,5 +22,8 @@ export function deserializeEquipment(
     const v = (data as Record<string, unknown>)[slot];
     if (typeof v === 'string' && defs.get(v)?.slot === slot) out[slot] = v;
   }
+  const n = (data as Record<string, unknown>).ammoCount;
+  if (out.ammo && typeof n === 'number' && Number.isInteger(n) && n > 0) out.ammoCount = n;
+  else out.ammo = null;
   return ok(out);
 }

@@ -2,6 +2,22 @@
 
 ## 2026-12-18
 
+### v0.2.17 · 2026-12-18 SGT
+
+**Better gear, arrow slot**
+
+#### Added
+
+- **Ammo slot** - the Equipment panel has an Ammo slot (right of the amulet) that holds a whole stack with its count;
+  tap it to take the stack off. Nothing fills it yet - arrows come with ranged combat.
+
+#### Changed
+
+- **Gear looks** - full helms now have a neck guard, cheek plates, brow ridge and a visor with breathing holes; medium
+  helms sit on the head with a rim and nose guard; hoods drape onto the shoulders; platebodies get a shaded breastplate,
+  plate lines and layered shoulder plates; platelegs get thigh plates; kite shields get a rim, stripe and boss; capes
+  get folds. The 2D character gets matching plate lines and helm shapes.
+
 ### v0.2.16 · 2026-12-18 SGT
 
 **Gear on your character**

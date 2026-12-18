@@ -9,7 +9,7 @@ import type { RequirementContext } from '@core/contracts';
 /** Body-shaped rows of the equipment panel; null = a gap. */
 export const SLOT_LAYOUT: readonly (readonly (EquipmentSlot | null)[])[] = [
   [null, 'head', null],
-  ['cape', 'neck', null],
+  ['cape', 'neck', 'ammo'],
   ['weapon', 'body', 'shield'],
   ['hands', 'legs', 'ring'],
   [null, 'feet', null],
@@ -26,6 +26,7 @@ export const SLOT_LABELS: Record<EquipmentSlot, string> = {
   neck: 'Neck',
   ring: 'Ring',
   cape: 'Cape',
+  ammo: 'Ammo',
 };
 
 export const layoutCoversEverySlot = (): boolean =>

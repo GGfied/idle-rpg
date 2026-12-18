@@ -149,3 +149,8 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 13:21 graphics P2b: shared THREE resources disposed on world.dispose via sharedResources3d.ts + test, mutant red — next: none
 - 13:45 graphics E1: shared parseGear in 3D, cape/neck/ring/ammo on realistic rig, helm dome fix — next: integrator sends neck/cape/ring/ammo
 - 13:40 integrator E3: worn gear -> 2D look (syncPlayerLook, identity-gated rebuild) + 3D neck/cape/ring; tests+mutant red, lint/test/build green — next: qa
+- 13:50 equipment A1 ammo slot: code+tests done (ammo.test.ts, mutant red); tsc errors only in hud gearView.ts/EquipmentShop.test.tsx and persistence migrations.test.ts emptyGear — done
+- 13:53 integrator A4: player3d sends ammo + test, mutant red — next: report
+- 13:53 persistence A2: ammo slot, no version bump; migrations tests use createEquipment() + pre-ammo save test; core 549 green, lint 0 — next: none
+- 13:55 hud A3 ammo slot: layout+label+qty badge+tests, mutant red — next: done
+- 13:55 graphics G2: plate gear polish (full/med helm, plate sheen+plate lines, pauldrons, tassets, kite shield, cape folds, 2D parity) — tsc/lint/render tests green, mutant red; next: main session review

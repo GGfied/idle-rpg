@@ -4,6 +4,17 @@ import type { Region } from './humanBody3d';
 import { repaint } from './humanRig3d';
 import type { GearSet, GearSlot } from './gear3d';
 import { trackShared } from './sharedResources3d';
+import {
+  buildBreastplate,
+  buildFullHelm,
+  buildKiteShield,
+  buildMedHelm,
+  buildPauldron,
+  buildTasset,
+  plate,
+  S_BOX,
+  trimOf,
+} from './gearPlate3d';
 
 /**
  * Equipment on the realistic rig. Gear mounts on the rig's attach points / bones (all unscaled pivots, so models keep
@@ -59,10 +70,13 @@ function buildAccessory(rig: Rig, key: GearSlot, id: string, tiers: Record<strin
       mount(rig, key, bones.chest!, (g) => {
         g.position.set(0, 0.23, -0.115);
         g.rotation.x = 0.06;
-        box(g, c, [0.3, 0.38, 0.03], [0, -0.19, -0.015]);
+        plate(g, S_BOX, c, [0.3, 0.38, 0.03], [0, -0.19, -0.015]);
+        for (const x of [-0.07, 0.06]) box(g, trimOf(c), [0.012, 0.36, 0.034], [x, -0.19, -0.016]); // folds
         const low = pivot(g, 'capeLow', [0, -0.38, 0]);
         low.rotation.x = 0.05;
-        box(low, c, [0.34, 0.3, 0.025], [0, -0.15, -0.01]);
+        plate(low, S_BOX, c, [0.34, 0.3, 0.025], [0, -0.15, -0.01]);
+        for (const x of [-0.09, 0.0, 0.09])
+          box(low, trimOf(c), [0.012, 0.28, 0.029], [x, -0.15, -0.01]);
         box(g, 0x3a2418, [0.34, 0.03, 0.04], [0, 0.0, 0.0]);
       });
       break;
@@ -108,8 +122,8 @@ export function applyRealGear(rig: Rig, gear: GearSet, deps: GearDeps): void {
     if (id && (!info || info.slot !== key)) continue;
     rig.gear.get(key)?.removeFromParent();
     rig.gear.delete(key);
-    if (key === 'body') {
-      for (const k of ['shoulderL', 'shoulderR']) {
+    if (key === 'body' || key === 'legs') {
+      for (const k of key === 'body' ? ['shoulderL', 'shoulderR'] : ['tassetL', 'tassetR']) {
         rig.gear.get(k)?.removeFromParent();
         rig.gear.delete(k);
       }
@@ -136,36 +150,37 @@ export function applyRealGear(rig: Rig, gear: GearSet, deps: GearDeps): void {
           // Strapped on the forearm, face out; two leather straps wrap the arm.
           g.position.set(-0.07, -0.08, 0.05);
           g.rotation.y = 0.6;
-          box(g, c!, [0.025, 0.4, 0.28], [-0.01, 0.04, 0]);
-          box(g, c!, [0.025, 0.2, 0.2], [-0.01, -0.2, 0]).rotation.x = Math.PI / 4;
-          ball(g, 0xd8c070, [0.07, 0.09, 0.09], [-0.035, 0.04, 0]);
+          buildKiteShield(g, c!);
           for (const y of [0.1, -0.06]) box(g, 0x4a3020, [0.1, 0.035, 0.1], [0.04, y, 0]);
         });
         break;
       case 'head':
         mount(rig, key, attach.head, (g) => {
-          if (piece === 'helm') {
-            part(g, 'gear', DOME, c!, [0.225, 0.3, 0.27], [0, -0.012, -0.005]);
-            box(g, c!, [0.016, 0.02, 0.15], [0, 0.135, 0]);
-          } else if (piece === 'fullhelm') {
-            ball(g, c!, [0.23, 0.3, 0.29], [0, 0.0, 0.0]);
-            box(g, 0x14181c, [0.11, 0.022, 0.03], [0, 0.03, 0.135]);
-            box(g, c!, [0.016, 0.02, 0.26], [0, 0.148, 0]);
-          } else {
+          if (piece === 'helm') buildMedHelm(g, c!);
+          else if (piece === 'fullhelm') buildFullHelm(g, c!);
+          else {
+            // Hood: cap, back panel and a mantle that drapes over the shoulders.
             part(g, 'gear', DOME, c!, [0.24, 0.32, 0.285], [0, -0.016, -0.008]);
             box(g, c!, [0.19, 0.2, 0.05], [0, -0.07, -0.105]);
+            ball(g, c!, [0.34, 0.09, 0.22], [0, -0.2, -0.025]);
+            box(g, c!, [0.26, 0.14, 0.05], [0, -0.15, -0.11]);
           }
         });
         break;
       case 'body':
         if (piece === 'platebody') {
-          mount(rig, key, bones.chest!, (g) => ball(g, c!, [0.375, 0.34, 0.25], [0, 0.04, 0.0]));
+          mount(rig, key, bones.chest!, (g) => buildBreastplate(g, c!));
           for (const s of ['L', 'R'] as const)
             mount(rig, `shoulder${s}`, bones[`upperArm${s}`]!, (g) => {
               g.position.y = 0.015;
-              ball(g, c!, [0.15, 0.12, 0.15], [0, 0, 0]);
+              buildPauldron(g, c!);
             });
         }
+        break;
+      case 'legs':
+        if (piece === 'platelegs')
+          for (const s of ['L', 'R'] as const)
+            mount(rig, `tasset${s}`, bones[`upperLeg${s}`]!, (g) => buildTasset(g, c!));
         break;
     }
   }

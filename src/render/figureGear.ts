@@ -42,7 +42,7 @@ export function paintHead(g: Grid, h: NonNullable<FigureGear['head']>, view: Fig
     if (!back) for (let y = 6; y <= 12; y++) g.set(14, y, c[0]); // inner shadow
     return;
   }
-  const reach = h.piece === 'helm' ? 7 : 13;
+  const reach = h.piece === 'helm' ? 7 : 14;
   ellipse(g, 18, 8, 6.2, 7, (_x, y, lum) => (y <= reach ? tone(c, lum) : NONE));
   if (h.piece === 'helm') for (let x = 12; x <= 24; x++) set(g, x, 7, c[1], true); // brim
   if (h.piece === 'helm') {
@@ -52,6 +52,12 @@ export function paintHead(g: Grid, h: NonNullable<FigureGear['head']>, view: Fig
     for (let x = 15; x <= 23; x++) g.set(x, 8, mix(DARK, c[0], 0.2)); // eye slit
     for (let x = 17; x <= 22; x += 2) g.set(x, 11, c[0]); // breath holes
     for (let y = 1; y <= 7; y++) set(g, 18, y, c[3], true);
+    for (let x = 14; x <= 22; x++) set(g, x, 6, c[3], true); // brow ridge
+    for (let y = 9; y <= 12; y++) {
+      set(g, 13, y, c[2], true); // cheek guards
+      set(g, 23, y, c[1], true);
+    }
+    for (let x = 13; x <= 23; x++) set(g, x, 14, c[1], true); // neck flare
   }
 }
 
@@ -66,6 +72,11 @@ export function paintBody(g: Grid, b: NonNullable<FigureGear['body']>, view: Fig
     for (const x of [11, 25])
       for (let y = 19; y <= 22; y++) set(g, x, y, x > 18 ? c[1] : c[3], true); // shoulder rivets
     for (let x = 12; x <= 24; x += 4) set(g, x, 27, c[3], true);
+    for (let x = 10; x <= 26; x++) set(g, x, 25, c[0], true); // dark plate line under the chest plate
+    for (let x = 10; x <= 26; x++) set(g, x, 32, c[0], true); // dark plate line over the belly plate
+    for (let y = 20; y <= 36; y++) set(g, 10, y, c[3], true); // lit left edge
+    for (let x = 10; x <= 14; x++) set(g, x, 19, c[3], true); // pauldron top highlights
+    for (let x = 22; x <= 26; x++) set(g, x, 19, c[2], true);
   } else {
     for (let y = 20; y <= 30; y += 2) set(g, 18, y, c[0], true); // lace holes
     for (let y = 21; y <= 29; y += 2) {

@@ -132,3 +132,44 @@ describe('shared parser + accessories on the realistic rig', () => {
     expect(a.rig.gear!.get('head')).toBeTruthy();
   });
 });
+
+describe('plate armour structure (realistic rig)', () => {
+  const real = () => createActor(buildRealisticRig('player'), 'r');
+  const kids = (a: ReturnType<typeof real>, slot: string) => a.rig.gear!.get(slot)!.children;
+  it('full helm has guard parts, med helm a nasal guard on a rim band', () => {
+    const a = real();
+    applyEquipment(a, { head: 'rune_fullhelm' });
+    const full = kids(a, 'head').length;
+    expect(full).toBeGreaterThanOrEqual(12); // skull, flare, cheeks, brow, slit, post, holes, crest
+    applyEquipment(a, { head: 'steel_helm' });
+    const med = kids(a, 'head').length;
+    expect(med).toBeGreaterThanOrEqual(4);
+    expect(full).toBeGreaterThan(med);
+  });
+  it('platebody has pauldrons + plate lines, platelegs have tassets; removed on unequip', () => {
+    const a = real();
+    applyEquipment(a, { body: 'adamant_platebody', legs: 'adamant_platelegs' });
+    expect(a.rig.gear!.has('shoulderL') && a.rig.gear!.has('shoulderR')).toBe(true);
+    expect(a.rig.gear!.has('tassetL') && a.rig.gear!.has('tassetR')).toBe(true);
+    expect(kids(a, 'body').length).toBeGreaterThanOrEqual(5);
+    const mesh = kids(a, 'body')[0] as THREE.Mesh;
+    expect((mesh.material as THREE.MeshLambertMaterial).vertexColors).toBe(true);
+    expect(mesh.geometry.getAttribute('color')).toBeTruthy();
+    applyEquipment(a, { body: null, legs: null });
+    for (const k of ['shoulderL', 'shoulderR', 'tassetL', 'tassetR', 'body'])
+      expect(a.rig.gear!.has(k)).toBe(false);
+  });
+  it('tiers stay distinguishable and the kite shield has rim, field, stripe and boss', () => {
+    const a = real();
+    const cols = new Set<number>();
+    for (const t of ['bronze', 'iron', 'steel', 'mithril', 'adamant', 'rune']) {
+      applyEquipment(a, { body: `${t}_platebody` });
+      cols.add(
+        ((kids(a, 'body')[0] as THREE.Mesh).material as THREE.MeshLambertMaterial).color.getHex(),
+      );
+    }
+    expect(cols.size).toBe(6);
+    applyEquipment(a, { shield: 'iron_kiteshield' });
+    expect(kids(a, 'shield').length).toBeGreaterThanOrEqual(7);
+  });
+});

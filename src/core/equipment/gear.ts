@@ -17,7 +17,10 @@ import {
 } from './gearTypes';
 
 export function createEquipment(): EquipmentState {
-  return Object.fromEntries(EQUIPMENT_SLOTS.map((s) => [s, null])) as EquipmentState;
+  return {
+    ...(Object.fromEntries(EQUIPMENT_SLOTS.map((s) => [s, null])) as Record<EquipmentSlot, null>),
+    ammoCount: 0,
+  };
 }
 
 /** Validates equipment defs at load time. Throws with a clear message. */
@@ -71,22 +74,32 @@ export function equip(
   if (def.requirements.some((r) => !evaluateRequirement(r, ctx).met)) {
     return err('requirementNotMet');
   }
-  const displaced: string[] = [];
+  const displaced: { id: string; qty: number }[] = [];
   const next: EquipmentState = { ...state };
   const take = (slot: EquipmentSlot): void => {
     const id = next[slot];
-    if (id) displaced.push(id);
+    if (id) displaced.push({ id, qty: slot === 'ammo' ? next.ammoCount : 1 });
     next[slot] = null;
+    if (slot === 'ammo') next.ammoCount = 0;
   };
-  take(def.slot);
+  // Ammo moves the whole carried stack; the same id merges into the worn stack.
+  let moveQty = 1;
+  if (def.slot === 'ammo') {
+    moveQty = inventory.slots.reduce((n, s) => (s?.itemId === itemId ? n + s.quantity : n), 0);
+    if (state.ammo === itemId) {
+      next.ammoCount = state.ammoCount;
+      displaced.length = 0;
+    } else take('ammo');
+  } else take(def.slot);
   if (def.twoHanded) take('shield');
   if (def.slot === 'shield' && next.weapon && defs.get(next.weapon)?.twoHanded) take('weapon');
   next[def.slot] = itemId;
-  const removed = removeItem(inventory, itemId, 1);
+  if (def.slot === 'ammo') next.ammoCount += moveQty;
+  const removed = removeItem(inventory, itemId, moveQty);
   if (!removed.ok) return err('notInInventory');
   let inv = removed.value;
-  for (const id of displaced) {
-    const added = addItem(inv, items, id, 1);
+  for (const { id, qty } of displaced) {
+    const added = addItem(inv, items, id, qty);
     if (!added.ok) return err('inventoryFull');
     inv = added.value;
   }
@@ -101,9 +114,12 @@ export function unequip(
 ): Result<EquipResult, UnequipError> {
   const id = state[slot];
   if (!id) return err('emptySlot');
-  const added = addItem(inventory, items, id, 1);
+  const qty = slot === 'ammo' ? state.ammoCount : 1;
+  const added = addItem(inventory, items, id, qty);
   if (!added.ok) return err('inventoryFull');
-  return ok({ state: { ...state, [slot]: null }, inventory: added.value });
+  const next = { ...state, [slot]: null };
+  if (slot === 'ammo') next.ammoCount = 0;
+  return ok({ state: next, inventory: added.value });
 }
 
 /** Sum of every worn item's bonuses. The only thing combat reads. */
