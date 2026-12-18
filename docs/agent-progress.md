@@ -104,3 +104,9 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 03:55 vfx M4: hit splats (hitSplat/missSplat), 'attack' marker, setTargetResolver done; vfx tests green, mutant red — next: integrator wires resolver
 - 03:53 animation M5: 2D player 'attack'+'hit' one-shot acts (blade prop tier-tinted, unarmed punch), tests+mutant red, lint/test/build green — next: integrator swaps meleeUntil stand-in
 - 07:30 integrator M6: wired vfx resolver + attack marker + combat pose (scenes/combatPose.ts), stand-in removed; lint/test/build green — next: qa
+- 07:31 core version-bump: 0.2.4 -> 0.2.5 in package.json + package-lock.json (idle-rpg and /tmp/ckpt3) — next: none
+- 07:38 graphics R1: realistic humanoid rig (19 bones, skinned smooth body, face/hair, gear attach, figureStyle option) — tests+mutant green, turnaround /tmp/shots/rig-turnaround.png — next: R2 animation clips on the rig
+07:47 graphics 3d-splat: floatText opts.splat hit/miss disc + fan-out in feedback3d.ts, tests green, mutant red — next: integrator wires world3d/createGame3d + monsters3d
+- 07:53 graphics R1b: clothing layers, fist hands, AO, head volume, weapon grip done; turnaround v2 rendered; tests+build green — next: main wires bandit extras
+- 07:55 graphics R4 3D creatures: 10 distinct textured models (render/three/creature*3d.ts) lint+test+build green, lineup /tmp/shots/creatures3d.png — next: integrator/qa browser check, split >300-line creature files
+- 07:56 core version: bump 0.2.5 -> 0.2.6 (package.json, package-lock.json) in repo and /tmp/ckpt4 — next: none

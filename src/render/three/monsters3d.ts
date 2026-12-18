@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BALL, BOX, LIMB, buildFigureRig, part, pivot, type Rig } from './figure3d';
+import { CREATURES } from './creatures3d';
 
 export type BodyPlan = 'quadruped' | 'humanoid' | 'blob' | 'bird';
 
@@ -134,8 +135,14 @@ function bird(tint: number): Rig {
   };
 }
 
-/** Build a monster rig from a kind keyword (rat, goblin, green_slime, cave_bat ...). Scaled by size. */
+/** Build a monster rig from a kind keyword. Known modelKeys get their own textured creature; others a generic plan. */
 export function buildMonsterRig(kind: string, size = 1): Rig {
+  const own = Object.hasOwn(CREATURES, kind) ? CREATURES[kind] : undefined;
+  if (own) {
+    const rig = own();
+    rig.group.scale.setScalar(size);
+    return rig;
+  }
   const plan = bodyPlanFor(kind);
   const tint = tintFor(kind);
   const rig =

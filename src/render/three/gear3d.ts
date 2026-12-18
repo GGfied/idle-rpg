@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import { BALL, BOX, mat, part, pivot, type Rig, type V3 } from './figure3d';
 import type { Actor } from './anim3d';
+import { applyRealGear } from './gear3dReal';
 
 export type GearSlot = 'weapon' | 'shield' | 'head' | 'body' | 'legs' | 'hands' | 'feet';
 export type GearSet = Partial<Record<GearSlot, string | null>>;
@@ -141,6 +142,11 @@ export function applyEquipment(a: Actor, gear: GearSet): void {
   const rig = a.rig;
   if (rig.plan !== 'figure' || !rig.hand) return;
   rig.gear ??= new Map();
+  if (rig.real) {
+    applyRealGear(rig, gear, { parseGear, buildWeaponShapes });
+    refreshMeshes(a);
+    return;
+  }
   for (const key of Object.keys(gear) as GearSlot[]) {
     const id = gear[key];
     const info = id ? parseGear(id) : null;

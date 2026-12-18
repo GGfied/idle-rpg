@@ -111,15 +111,15 @@ describe('monsters3d', () => {
     s.emit([{ type: 'hitLanded', attacker: ME, defender: G1, damage: 3 }]);
     expect(s.world.setHealth).toHaveBeenLastCalledWith('mon:g1', 0.4);
     expect(s.world.setAnim).toHaveBeenLastCalledWith('mon:g1', 'hit');
-    expect(s.world.floatText).toHaveBeenCalledWith('mon:g1', '3', SPLAT_HIT);
+    expect(s.world.floatText).toHaveBeenCalledWith('mon:g1', '3', SPLAT_HIT, { splat: 'hit' });
   });
 
   it('a miss splats a blue 0 on the monster and on the player', () => {
     const s = setup();
     s.emit([{ type: 'missed', attacker: ME, defender: G1 }]);
     s.emit([{ type: 'missed', attacker: G1, defender: ME }]);
-    expect(s.world.floatText).toHaveBeenCalledWith('mon:g1', '0', SPLAT_MISS);
-    expect(s.world.floatText).toHaveBeenCalledWith('player', '0', SPLAT_MISS);
+    expect(s.world.floatText).toHaveBeenCalledWith('mon:g1', '0', SPLAT_MISS, { splat: 'miss' });
+    expect(s.world.floatText).toHaveBeenCalledWith('player', '0', SPLAT_MISS, { splat: 'miss' });
   });
 
   it('the monster swinging plays attack, then returns to idle', () => {

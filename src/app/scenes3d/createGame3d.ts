@@ -50,6 +50,10 @@ export interface Debug3d {
   trees(): { id: string; x: number; y: number }[];
   /** Sum of all descendant rotations and body offsets of a figure (id as given to addFigure/addMonster), or null. */
   pose(id: string): number | null;
+  /** Records every world.floatText call (target id, text, colour); returns the live log. */
+  spyFloats(): { id: string; text: string; color?: string }[];
+  /** Feedback sprites now: float stats plus each visible sprite's client position and CSS px height. */
+  sprites(): { stats: unknown; list: { x: number; y: number; hPx: number; visible: boolean }[] };
 }
 
 /** Same contract as createGame: mounts the 3D world in `parent`. */
@@ -157,6 +161,32 @@ export function createGame3d(
           sum += c.rotation.x + c.rotation.y + c.rotation.z + c.position.y + c.position.z;
       });
       return sum;
+    },
+    spyFloats() {
+      const log: { id: string; text: string; color?: string }[] = [];
+      const orig = world.floatText.bind(world);
+      world.floatText = (at, text, color, opts) => {
+        log.push({ id: typeof at === 'string' ? at : JSON.stringify(at), text, color });
+        orig(at, text, color, opts);
+      };
+      return log;
+    },
+    sprites() {
+      const list: { x: number; y: number; hPx: number; visible: boolean }[] = [];
+      const r = parent.querySelector('canvas')?.getBoundingClientRect();
+      world.scene.traverse((o) => {
+        const sp = o as THREE.Sprite;
+        if (!sp.isSprite || !r) return;
+        const v = sp.position.clone().project(world.rig.camera);
+        const p11 = world.rig.camera.projectionMatrix.elements[5] || 1;
+        list.push({
+          x: r.left + ((v.x + 1) / 2) * r.width,
+          y: r.top + ((1 - v.y) / 2) * r.height,
+          hPx: (sp.scale.y * p11 * r.height) / 2,
+          visible: sp.visible,
+        });
+      });
+      return { stats: world.feedback.stats(), list };
     },
     trees: () => [...CONTENT.trees.values()].map((t) => ({ id: t.nodeId, x: t.x, y: t.y })),
     tileToClient(tile, height = 0) {

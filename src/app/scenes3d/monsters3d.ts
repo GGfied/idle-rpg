@@ -149,8 +149,9 @@ export function createMonsters3d(
     const splats = vfxOn(deps.store.getState().prefs);
     const splat = (id: string, damage: number | null): void => {
       if (!splats) return;
-      if (damage !== null && damage > 0) world.floatText(id, String(damage), SPLAT_HIT);
-      else world.floatText(id, '0', SPLAT_MISS);
+      if (damage !== null && damage > 0)
+        world.floatText(id, String(damage), SPLAT_HIT, { splat: 'hit' });
+      else world.floatText(id, '0', SPLAT_MISS, { splat: 'miss' });
     };
     for (const e of events) {
       if (e.type !== 'attackStarted' && e.type !== 'hitLanded' && e.type !== 'missed') continue;

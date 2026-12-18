@@ -112,3 +112,21 @@ describe('ground3d', () => {
     expect(g.group.children).toHaveLength(4);
   });
 });
+
+describe('world3d floatText', () => {
+  it('forwards the splat option to the feedback text texture', async () => {
+    const THREE = await import('three');
+    const calls: Array<string | undefined> = [];
+    const parent = { clientWidth: W, clientHeight: H } as unknown as HTMLElement;
+    const w = createWorld3d(parent, {
+      renderer: fakeRenderer,
+      chunkSize: 4,
+      textTexture: (_t, _c, splat) => {
+        calls.push(splat);
+        return { tex: new THREE.Texture(), w: 8, h: 8 };
+      },
+    });
+    w.floatText({ x: 1, y: 1 }, '5', '#fff', { splat: 'hit' });
+    expect(calls).toContain('hit');
+  });
+});

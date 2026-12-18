@@ -26,3 +26,6 @@ export type { Feedback3d, TextTexture } from './feedback3d';
 export type { GearSet, GearSlot } from './gear3d';
 export { MINIMAP_MAX_PX } from './minimap3d';
 export type { MinimapOptions, MinimapCanvas } from './minimap3d';
+export { buildRealisticRig } from './humanRig3d';
+export type { FigureStyle, RealRig, AttachPoints } from './humanRig3d';
+export { BONE_NAMES, FIGURE_HEIGHT } from './humanSkeleton3d';

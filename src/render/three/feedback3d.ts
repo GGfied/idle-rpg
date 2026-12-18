@@ -5,7 +5,22 @@ import type { MotionLevel3d } from './anim3d';
 export type TextTexture = (
   text: string,
   color: string,
+  splat?: SplatKind,
 ) => { tex: THREE.Texture; w: number; h: number };
+
+/** OSRS-style hit splat: filled disc behind a bold white number. */
+export type SplatKind = 'hit' | 'miss';
+export const SPLAT_FILL = { hit: '#d42a2a', miss: '#2f6fe0' } as const;
+export const SPLAT_RIM = { hit: '#7a1010', miss: '#143a8a' } as const;
+/** Disc diameter in desktop CSS px (scaled like float text on phones). */
+export const SPLAT_DISC_PX = 24;
+export const SPLAT_LIFE = 1.0;
+export const SPLAT_HOLD = 0.6;
+export const SPLAT_POP_TIME = 0.12;
+export const SPLAT_POP_SCALE = 1.3;
+export const SPLAT_RISE = 0.2;
+/** Rapid splats on one target fan out sideways: slot -> CSS px (like 2D SPLAT_STACK_PX). */
+export const SPLAT_FAN_PX = [0, 14, -14, 28, -28, 42, -42] as const;
 
 export const CLICK_LIFE = 0.6;
 export const FLOAT_LIFE = 1.2;
@@ -27,12 +42,16 @@ export const TEXT_CSS_PX = {
   float: { phone: 13, desktop: 15 },
 } as const;
 const CACHE_MAX = 160;
+const PHONE_FAN = 13 / 15;
+const fanPhone = (viewW: number) => viewW <= PHONE_MAX_WIDTH;
 
 export function canvasTextTexture(
   text: string,
   color: string,
   px: number,
+  splat?: SplatKind,
 ): ReturnType<TextTexture> {
+  if (splat) return canvasSplatTexture(text, splat, px);
   const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d')!;
@@ -56,6 +75,36 @@ export function canvasTextTexture(
   return { tex, w: w / dpr, h: h / dpr };
 }
 
+function canvasSplatTexture(text: string, kind: SplatKind, px: number): ReturnType<TextTexture> {
+  const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+  const size = Math.ceil((SPLAT_DISC_PX + 4) * dpr);
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+  const r = (SPLAT_DISC_PX / 2) * dpr;
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, r, 0, Math.PI * 2);
+  ctx.fillStyle = SPLAT_FILL[kind];
+  ctx.fill();
+  ctx.lineWidth = 2 * dpr;
+  ctx.strokeStyle = SPLAT_RIM[kind];
+  ctx.stroke();
+  const fs = Math.round((px - 2) * dpr);
+  ctx.font = `bold ${fs}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 2.5 * dpr;
+  ctx.strokeStyle = '#000000';
+  ctx.lineJoin = 'round';
+  ctx.strokeText(text, size / 2, size / 2 + dpr);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, size / 2, size / 2 + dpr);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return { tex, w: size / dpr, h: size / dpr };
+}
+
 interface Label {
   sprite: THREE.Sprite;
   text: string;
@@ -69,6 +118,8 @@ interface Float {
   base: THREE.Vector3;
   slot: number;
   key: string;
+  splat: boolean;
+  fanPx: number;
 }
 interface Marker {
   mesh: THREE.Mesh;
@@ -86,7 +137,12 @@ interface Burst {
 export interface Feedback3d {
   setLabel(id: string, text: string | null, opts?: { color?: string }): void;
   showClickMarker(x: number, y: number, kind: 'walk' | 'action'): void;
-  floatText(at: string | { x: number; y: number }, text: string, color?: string): void;
+  floatText(
+    at: string | { x: number; y: number },
+    text: string,
+    color?: string,
+    opts?: { splat?: SplatKind },
+  ): void;
   burst(id: string, color: number): void;
   update(
     dt: number,
@@ -104,12 +160,12 @@ export interface Feedback3d {
 export function createFeedback3d(
   scene: THREE.Scene,
   anchor: (id: string, out: THREE.Vector3) => boolean,
-  textTexture: TextTexture = (t, c) => canvasTextTexture(t, c, FLOAT_PX),
+  textTexture: TextTexture = (t, c, sp) => canvasTextTexture(t, c, FLOAT_PX, sp),
   labelTexture: TextTexture = (t, c) => canvasTextTexture(t, c, LABEL_PX),
 ): Feedback3d {
   const cache = new Map<string, ReturnType<TextTexture>>();
-  const cached = (kind: 'l' | 'f', text: string, color: string) => {
-    const k = `${kind}|${color}|${text}`;
+  const cached = (kind: 'l' | 'f', text: string, color: string, splat?: SplatKind) => {
+    const k = `${kind}|${splat ?? ''}|${color}|${text}`;
     let v = cache.get(k);
     if (!v) {
       if (cache.size >= CACHE_MAX) {
@@ -117,7 +173,7 @@ export function createFeedback3d(
         cache.get(first)!.tex.dispose();
         cache.delete(first);
       }
-      v = (kind === 'l' ? labelTexture : textTexture)(text, color);
+      v = (kind === 'l' ? labelTexture : textTexture)(text, color, splat);
       cache.set(k, v);
     }
     return v;
@@ -221,7 +277,8 @@ export function createFeedback3d(
       m.mesh.visible = true;
       markers.push(m);
     },
-    floatText(at, text, color = '#ffffff') {
+    floatText(at, text, color = '#ffffff', opts) {
+      const splat = opts?.splat;
       const key = typeof at === 'string' ? at : `${at.x},${at.y}`;
       if (typeof at === 'string') {
         if (!anchor(at, tmp)) return;
@@ -235,9 +292,12 @@ export function createFeedback3d(
         } else s = newSprite();
       }
       let slot = 0;
-      for (const f of floats) if (f.key === key && f.slot >= slot) slot = f.slot + 1;
-      setSprite(s, cached('f', text, color));
-      floats.push({ sprite: s, age: 0, base: tmp.clone(), slot, key });
+      for (const f of floats) {
+        if (f.key === key && !!f.splat === !!splat && f.slot >= slot) slot = f.slot + 1;
+      }
+      setSprite(s, cached('f', text, color, splat));
+      const fanPx = splat ? SPLAT_FAN_PX[slot % SPLAT_FAN_PX.length]! : 0;
+      floats.push({ sprite: s, age: 0, base: tmp.clone(), slot, key, splat: !!splat, fanPx });
     },
     burst(id, color) {
       if (!anchor(id, tmp)) return;
@@ -299,7 +359,7 @@ export function createFeedback3d(
       for (let i = floats.length - 1; i >= 0; i--) {
         const f = floats[i]!;
         f.age += dt;
-        const t = f.age / FLOAT_LIFE;
+        const t = f.age / (f.splat ? SPLAT_LIFE : FLOAT_LIFE);
         const s = f.sprite;
         if (t >= 1) {
           s.visible = false;
@@ -307,10 +367,33 @@ export function createFeedback3d(
           floatPool.push(s);
           continue;
         }
-        const rise = motion === 'off' ? 0 : t * FLOAT_RISE * (motion === 'reduced' ? 0.5 : 1);
-        s.position.set(f.base.x, f.base.y + rise + f.slot * FLOAT_STACK_STEP, f.base.z);
-        (s.material as THREE.SpriteMaterial).opacity = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
-        fit(s, viewW, viewH, p11, false);
+        const mot = motion === 'off' ? 0 : motion === 'reduced' ? 0.5 : 1;
+        if (f.splat) {
+          const hold = SPLAT_HOLD / SPLAT_LIFE;
+          s.position.set(f.base.x, f.base.y + t * SPLAT_RISE * mot, f.base.z);
+          if (f.fanPx !== 0) {
+            // sideways along the camera's right vector; px -> world at the splat's depth
+            const e = camera.matrixWorld.elements;
+            const d = camera.position.distanceTo(f.base);
+            const wpp = (2 * d) / (Math.max(1, viewH) * p11);
+            const sh = f.fanPx * wpp * (fanPhone(viewW) ? PHONE_FAN : 1);
+            s.position.x += e[0]! * sh;
+            s.position.y += e[1]! * sh;
+            s.position.z += e[2]! * sh;
+          }
+          (s.material as THREE.SpriteMaterial).opacity = t < hold ? 1 : 1 - (t - hold) / (1 - hold);
+          fit(s, viewW, viewH, p11, false);
+          if (motion !== 'off' && f.age < SPLAT_POP_TIME) {
+            const pop = 1 + (SPLAT_POP_SCALE - 1) * (1 - f.age / SPLAT_POP_TIME);
+            s.scale.x *= pop;
+            s.scale.y *= pop;
+          }
+        } else {
+          const rise = t * FLOAT_RISE * mot;
+          s.position.set(f.base.x, f.base.y + rise + f.slot * FLOAT_STACK_STEP, f.base.z);
+          (s.material as THREE.SpriteMaterial).opacity = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
+          fit(s, viewW, viewH, p11, false);
+        }
         s.visible = onScreen(camera, s.position);
       }
       for (let i = bursts.length - 1; i >= 0; i--) {

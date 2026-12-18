@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { NPC_LOOKS, PLAYER_LOOK, PLAYER_LOOKS } from '@render/figureLooks';
 import type { FigureLook } from '@render/figureArt';
+import type { RealRig } from './humanRig3d';
 
 /**
  * A 2D figure look, a look id (player 'player'/'player_f' or NPC spriteKey 'banker', 'villager_f'...),
@@ -21,6 +22,8 @@ export interface Rig {
   tool: { axe: THREE.Object3D; pick: THREE.Object3D; rod: THREE.Object3D } | null;
   /** Unscaled right-hand pivot (weapons attach here, like tools). Figures only. */
   hand?: THREE.Object3D;
+  /** Realistic-style extras (skeleton, attach points, palette); absent on classic figures. */
+  real?: RealRig;
   /** Worn gear objects by slot, owned by gear3d. */
   gear?: Map<string, THREE.Object3D>;
   /** Top of the head in group units (HP bar height). */
@@ -81,10 +84,18 @@ const LOOKS_3D: Record<string, { look: FigureLook; apron?: number }> = {
       pants: 0x3a3430,
       boots: 0x2a2420,
       belt: 0x5a3a1e,
+      beard: 0x2a2018,
     },
     apron: 0x7a4e2a,
   },
 };
+
+/** Leather apron colour of a 3D-only look id (arms_trader), else undefined. */
+export function apronOf(look: FigureLookLike): number | undefined {
+  return typeof look === 'string' && Object.hasOwn(LOOKS_3D, look)
+    ? LOOKS_3D[look]!.apron
+    : undefined;
+}
 
 export function resolveLook(look: FigureLookLike): FigureLook {
   if (typeof look === 'string' && Object.hasOwn(LOOKS_3D, look)) return LOOKS_3D[look]!.look;
@@ -98,7 +109,7 @@ export function resolveLook(look: FigureLookLike): FigureLook {
 }
 
 /** Held tools, hidden until a gathering pose shows one. */
-function addTools(hand: THREE.Object3D): NonNullable<Rig['tool']> {
+export function addTools(hand: THREE.Object3D): NonNullable<Rig['tool']> {
   const axe = pivot(hand, 'axe', [0, 0, 0.08]);
   part(axe, 'toolHandle', BOX, 0x6b4a2a, [0.05, 0.05, 0.6], [0, 0, 0.2]);
   part(axe, 'toolHead', BOX, 0xaab0b8, [0.05, 0.28, 0.16], [0, 0.1, 0.5]);

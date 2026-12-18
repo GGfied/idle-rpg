@@ -16,6 +16,9 @@ export const HIT_COLOR = '#ff4040';
 /** Nameplates follow "Show HUD" (the only on-screen label toggle). Same text/colour as 2D: 'You' + NPC names, white. */
 export const nameplatesOn = (p: Preferences): boolean => !p.hud.hidden;
 /** Same gate as 2D vfx: 'off' plays nothing. */
+/** XP can be fractional (hitpoints 1.33): show at most one decimal, never a long float. */
+export const xpText = (amount: number): string =>
+  `+${Number.isInteger(amount) ? amount : Math.max(0.1, Math.round(amount * 10) / 10)}`;
 export const vfxOn = (p: Preferences): boolean => p.visuals.vfx !== 'off';
 
 export interface Feedback3dWiring {
@@ -48,12 +51,12 @@ export function createFeedbackWiring(world: Feedback3dWorld, deps: SceneDeps): F
       if (e.type === 'hpChanged') {
         const hp = (e as { current: number }).current;
         if (lastHp !== null && hp < lastHp && vfxOn(p))
-          world.floatText(PLAYER_FIGURE, String(lastHp - hp), HIT_COLOR);
+          world.floatText(PLAYER_FIGURE, String(lastHp - hp), HIT_COLOR, { splat: 'hit' });
         lastHp = hp;
       } else if (!vfxOn(p)) continue;
       else if (e.type === 'xpGained' && p.notifications.xpDrops) {
         const x = e as { skill: string; amount: number };
-        world.floatText(PLAYER_FIGURE, `+${x.amount}`, skillColor(x.skill));
+        world.floatText(PLAYER_FIGURE, xpText(x.amount), skillColor(x.skill));
       } else if (e.type === 'levelUp') world.burst(PLAYER_FIGURE, LEVEL_UP_COLOR);
     }
   });

@@ -2,6 +2,29 @@
 
 ## 2026-12-18
 
+### v0.2.6 · 2026-12-18 SGT
+
+**3D hit splats**
+
+#### Changed
+
+- **3D damage numbers** - hits now show OSRS-style red discs with the damage number (blue "0" for misses) that pop in,
+  hold and fade, and fan out sideways when hits come fast, like 2D; your own damage taken uses them too.
+
+- **3D monsters** - each of the 10 monsters is now its own textured model instead of 4 shared shapes: feathered
+  chicken with comb, rat with a long tail, patched cow with horns, green big-eared goblin with a cleaver, 8-legged
+  spider with a red mark, tusked boar, membrane-winged bat, grey wolf, bandit with bandana and scarf, and a bony
+  skeleton; attack, hit and death animations work on them.
+
+#### Fixed
+
+- **XP drop text** - "+1.3299999999999272" style numbers now show as "+1.3".
+
+#### Added (not visible yet)
+
+- Groundwork for semi-realistic 3D people: a skinned body with clothing (tunics, belts, boots, coats, apron), muscle
+  shape, hands, fuller heads and hair; behind a switch until their animations are ready.
+
 ### v0.2.5 · 2026-12-18 SGT
 
 **2D combat feedback**

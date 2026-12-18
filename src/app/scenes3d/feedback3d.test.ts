@@ -80,6 +80,12 @@ describe('feedback3d wiring', () => {
     expect(off.world.floatText).not.toHaveBeenCalled();
   });
 
+  it('fractional xp floats with at most one decimal (not +1.3299999999999272)', () => {
+    const s = setup();
+    s.emit([{ type: 'xpGained', skill: 'hitpoints', amount: 1.3299999999999272 }]);
+    expect(s.world.floatText).toHaveBeenCalledWith('player', '+1.3', skillColor('hitpoints'));
+  });
+
   it('levelUp bursts around the player', () => {
     const s = setup();
     s.emit([{ type: 'levelUp', skill: 'woodcutting', level: 2 }]);
@@ -90,6 +96,6 @@ describe('feedback3d wiring', () => {
     const s = setup();
     s.emit([{ type: 'hpChanged', current: 10, max: 10 }]);
     s.emit([{ type: 'hpChanged', current: 7, max: 10 }]);
-    expect(s.world.floatText).toHaveBeenCalledWith('player', '3', '#ff4040');
+    expect(s.world.floatText).toHaveBeenCalledWith('player', '3', '#ff4040', { splat: 'hit' });
   });
 });

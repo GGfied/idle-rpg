@@ -7,6 +7,7 @@ import { buildGround, type Ground3d } from './ground3d';
 import { MAX_PILE } from '@render/groundItemModel';
 import { applyEquipment, type GearSet } from './gear3d';
 import { buildFigureRig, type FigureLookLike } from './figure3d';
+import { buildRealisticRig, type FigureStyle } from './humanRig3d';
 import { buildMonsterRig } from './monsters3d';
 import {
   createActor,
@@ -36,7 +37,7 @@ import {
   type BuildingLike,
 } from './buildings3d';
 import { animateFire, buildFire, createFireLights, type FireHandle3d } from './fire3d';
-import { createFeedback3d, type Feedback3d, type TextTexture } from './feedback3d';
+import { createFeedback3d, type Feedback3d, type SplatKind, type TextTexture } from './feedback3d';
 import {
   createMinimapPass,
   type MinimapCanvas,
@@ -96,6 +97,8 @@ export interface World3dOptions {
   /** Override detection (tests): touch/coarse-pointer device, and window.devicePixelRatio. */
   touch?: boolean;
   devicePixelRatio?: number;
+  /** Figure rig: 'classic' boxy figures (default until R2 animates the skinned rig) or 'realistic' skinned bodies. */
+  figureStyle?: FigureStyle;
 }
 
 export interface World3d {
@@ -150,7 +153,12 @@ export interface World3d {
   /** Ground ring at tile (x, y): yellow walk, red action; fades in ~0.6 s. */
   showClickMarker(x: number, y: number, kind: 'walk' | 'action'): void;
   /** XP drop / hit splat that rises and fades (~1.2 s) over an id or a tile; stacks without overlap. */
-  floatText(at: string | { x: number; y: number }, text: string, color?: string): void;
+  floatText(
+    at: string | { x: number; y: number },
+    text: string,
+    color?: string,
+    opts?: { splat?: SplatKind },
+  ): void;
   /** Level-up particle ring around an id (hex colour); skipped when motion is 'off'. */
   burst(id: string, color: number): void;
   readonly feedback: Feedback3d;
@@ -336,7 +344,10 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
     },
     addFigure(id, look) {
       if (figures.has(id)) return;
-      const a = createActor(buildFigureRig(look), id);
+      const a = createActor(
+        opts.figureStyle === 'realistic' ? buildRealisticRig(look) : buildFigureRig(look),
+        id,
+      );
       a.rig.group.name = id;
       figures.set(id, a);
       scene.add(a.rig.group);
@@ -515,7 +526,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
     },
     setLabel: (id, text, o) => feedback.setLabel(id, text, o),
     showClickMarker: (x, y, k) => feedback.showClickMarker(x, y, k),
-    floatText: (at, text, color) => feedback.floatText(at, text, color),
+    floatText: (at, text, color, opts) => feedback.floatText(at, text, color, opts),
     burst(id, color) {
       if (motion !== 'off') feedback.burst(id, color);
     },

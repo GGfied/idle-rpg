@@ -78,7 +78,12 @@ describe('monsters', () => {
     w.rig.update(10);
     w.addMonster('rat1', 'rat', 4, 4, 3);
     w.render(0.016);
-    expect(w.pickObject(W / 2, H / 2)).toBe('rat1');
+    // The rat's body floats above its tile, so probe a small patch around the tile centre.
+    const hits = new Set<string | null>();
+    for (let dx = -60; dx <= 60; dx += 10)
+      for (let dy = -60; dy <= 60; dy += 10) hits.add(w.pickObject(W / 2 + dx, H / 2 + dy));
+    expect(hits.has('rat1')).toBe(true);
+    expect(w.pickObject(5, 5)).not.toBe('rat1');
   });
 });
 
