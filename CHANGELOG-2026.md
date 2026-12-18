@@ -2,6 +2,16 @@
 
 ## 2026-12-18
 
+### v0.2.13 · 2026-12-18 SGT
+
+**Living 3D world**
+
+#### Added
+
+- **3D ambient animation** - water now flows with drifting ripples, glints and a gentle bob, wind gusts ripple across
+  the grass, and tree canopies sway in the breeze, like in 2D; it follows the Animations setting (reduced halves it,
+  off stops it) and adds no extra draw work.
+
 ### v0.2.12 · 2026-12-18 SGT
 
 **Faster 3D on phones**

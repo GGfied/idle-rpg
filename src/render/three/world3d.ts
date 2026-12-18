@@ -45,6 +45,7 @@ import {
   type MinimapRenderer,
 } from './minimap3d';
 import { InstancePool, freezeStatic } from './instancing3d';
+import { tickAmbient } from './ambient3d';
 import { setTextureQuality } from './texture3d';
 import { ShadowGovernor } from './shadowGovernor3d';
 import {
@@ -379,6 +380,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       lastFrameAt = t0;
       rig.update(dt);
       clock += dt;
+      tickAmbient(dt, motion);
       cullIfNeeded();
       pool.flush();
       for (const n of nodes.values()) {

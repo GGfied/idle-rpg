@@ -98,8 +98,8 @@ export function buildGround(src: TileSource, opts: GroundOptions): Ground3d {
     opacity: WATER_OPACITY_3D,
     depthWrite: false,
   });
-  patchAtlas(landMat, 'ground', true);
-  patchAtlas(waterMat, 'ground', true);
+  patchAtlas(landMat, 'ground', true, 'land');
+  patchAtlas(waterMat, 'ground', true, 'water');
   const group = new THREE.Group();
   const land: THREE.Mesh[] = [];
   const water: THREE.Mesh[] = [];

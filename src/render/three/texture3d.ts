@@ -1,5 +1,13 @@
 import * as THREE from 'three';
 import type { Tex } from './paint3d';
+import {
+  AMBIENT_FRAG_PARS,
+  AMBIENT_VERT_PARS,
+  ambientFragment,
+  ambientVertex,
+  shareAmbientUniforms,
+  type AmbientKind,
+} from './ambient3d';
 import { GROUND_PAINTERS } from './paintGround3d';
 import { OBJECT_PAINTERS } from './paintObjects3d';
 
@@ -200,7 +208,7 @@ vec3 atlasTexel(sampler2D tex, float cell, vec2 uv, vec2 gx, vec2 gy) {
   return textureGrad(tex, px / uAtlas.xy, gx * g, gy * g).rgb;
 }
 `;
-const FRAG_MAP = `
+const fragMap = (ambient: string) => `
   vec3 aTexel = atlasTexel(map, vACell, vAUv, dFdx(vAUv), dFdy(vAUv));
   #ifdef ATLAS_BLEND
   if (vAMix > 0.01) {
@@ -209,6 +217,7 @@ const FRAG_MAP = `
     aTexel = mix(aTexel, aTexel2, aW);
   }
   #endif
+  ${ambient}
   diffuseColor.rgb *= aTexel * ${TEX_GAIN.toFixed(2)};
 `;
 
@@ -216,11 +225,16 @@ const FRAG_MAP = `
  * Patch a Lambert material to sample the atlas per aUv (tile units) + aCell attributes. `blend` adds a second
  * cell (aCell2) mixed in by the per-vertex weight aMix, noise-edged: soft painted terrain transitions.
  */
-export function patchAtlas(mat: THREE.MeshLambertMaterial, atlas: AtlasId, blend = false): void {
+export function patchAtlas(
+  mat: THREE.MeshLambertMaterial,
+  atlas: AtlasId,
+  blend = false,
+  ambient?: AmbientKind,
+): void {
   const tex = atlasTexture(atlas);
   mat.map = tex;
   if (blend) mat.defines = { ...mat.defines, ATLAS_BLEND: '' };
-  mat.customProgramCacheKey = () => (blend ? 'atlas3d_blend' : 'atlas3d');
+  mat.customProgramCacheKey = () => `${blend ? 'atlas3d_blend' : 'atlas3d'}_${ambient ?? 'still'}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uAtlas = {
       value: new THREE.Vector4(
@@ -230,15 +244,27 @@ export function patchAtlas(mat: THREE.MeshLambertMaterial, atlas: AtlasId, blend
         GUTTER[quality],
       ),
     };
+    if (ambient) shareAmbientUniforms(shader);
+    const vAmb = ambient ? ambientVertex(ambient, cellIndex('object', 'leaf')) : '';
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
+      .replace(
+        '#include <common>',
+        `#include <common>\n${VERT_PARS}${ambient ? AMBIENT_VERT_PARS : ''}`,
+      )
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvAUv = aUv;\nvACell = aCell;\n#ifdef ATLAS_BLEND\nvACell2 = aCell2;\nvAMix = aMix;\n#endif',
+        '#include <begin_vertex>\nvAUv = aUv;\nvACell = aCell;\n#ifdef ATLAS_BLEND\nvACell2 = aCell2;\nvAMix = aMix;\n#endif\n' +
+          vAmb,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
-      .replace('#include <map_fragment>', FRAG_MAP);
+      .replace(
+        '#include <common>',
+        `#include <common>\n${FRAG_PARS}${ambient ? AMBIENT_FRAG_PARS : ''}`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        fragMap(ambient ? ambientFragment(ambient, cellIndex('ground', 'grass')) : ''),
+      );
   };
 }
 
@@ -252,7 +278,7 @@ export function sharedAtlasMaterial(
   let m = matCache.get(key);
   if (!m) {
     m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading });
-    patchAtlas(m, atlas);
+    patchAtlas(m, atlas, false, atlas === 'object' ? 'objects' : undefined);
     matCache.set(key, m);
   }
   return m;

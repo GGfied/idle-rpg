@@ -34,7 +34,7 @@ function legacyPalette(): TilePalette {
   return p;
 }
 
-function render(look: string, w: number, h: number, view: number, touch: boolean): string {
+function render(look: string, w: number, h: number, view: number, touch: boolean, gap = 0): string {
   const before = look === 'before';
   const parent = document.createElement('div');
   parent.style.cssText = `width:${w}px;height:${h}px;position:absolute;left:0;top:0`;
@@ -102,6 +102,12 @@ function render(look: string, w: number, h: number, view: number, touch: boolean
   }
   (window as unknown as { frameMs: number }).frameMs = (performance.now() - t0) / N;
   const url = parent.querySelector('canvas')!.toDataURL('image/png');
+  const win = window as unknown as { shot2?: string; drawStats?: unknown };
+  win.drawStats = world.stats();
+  if (gap > 0) {
+    for (let i = 0; i < Math.round(gap / 0.1); i++) world.render(0.1);
+    win.shot2 = parent.querySelector('canvas')!.toDataURL('image/png');
+  }
   world.dispose();
   parent.remove();
   return url;
