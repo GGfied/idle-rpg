@@ -26,6 +26,7 @@ import {
   stackOffset,
   stackSlot,
 } from './logic';
+import { createPrayerFx, type PrayerFxTarget } from './prayerFx';
 import type {
   BlockedTextEffect,
   BurstEffect,
@@ -55,6 +56,11 @@ export interface Vfx {
    * hit splats on `hitLanded` / `missed` events; without it those events draw nothing.
    */
   setTargetResolver(resolve: TargetResolver | undefined): void;
+  /**
+   * Show these active prayers on a figure (PlayerView / NpcView): icons above the nameplate, a feet glow,
+   * and a burst for ids newly added since the last call. Replaces the set; [] clears.
+   */
+  setPrayerFx(target: PrayerFxTarget, ids: readonly string[]): void;
   destroy(): void;
 }
 
@@ -464,6 +470,15 @@ export function createVfx(
     });
   }
 
+  const prayerFx = createPrayerFx(scene, {
+    iconPx: limits.prayerIconPx,
+    mode: () => opts.mode,
+    burst: (x, y, tint) => {
+      const def = resolveEffect('prayerFlash', opts.mode);
+      if (def?.kind === 'burst') burst(def, x, y - (def.lift ?? 0), LAYERS.VFX, tint);
+    },
+  });
+
   const clearAll = (): void => {
     fires.stopAll();
     for (const t of timers) t.remove(false);
@@ -500,9 +515,11 @@ export function createVfx(
     clickMarker,
     setMode(next) {
       opts.mode = next;
+      prayerFx.refresh();
       if (next === 'off') clearAll();
       else if (next === 'reduced') fires.stopAll();
     },
+    setPrayerFx: (target, ids) => prayerFx.set(target, ids),
     setTargetResolver(resolve) {
       resolver = resolve;
     },
@@ -513,6 +530,7 @@ export function createVfx(
       }
     },
     destroy() {
+      prayerFx.destroy();
       clearAll();
       particles.destroy();
       rings.destroy();

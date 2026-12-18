@@ -165,6 +165,34 @@ describe('EVENT_SOUNDS mapping', () => {
     expect(resolveEventSounds(event)).toEqual(expected);
   });
 
+  const prayerQuest: [Record<string, unknown> & { type: string }, SoundId[]][] = [
+    [{ type: 'prayerActivated', id: 'thick_skin' }, ['prayerOn']],
+    [{ type: 'prayerDeactivated', id: 'thick_skin' }, ['prayerOff']],
+    [{ type: 'prayersDepleted' }, ['prayersDepleted']],
+    [{ type: 'prayerRecharged', current: 10 }, ['prayerRecharged']],
+    [{ type: 'questStarted', questId: 'q' }, ['questStarted']],
+    [{ type: 'questCompleted', questId: 'q', reward: {} }, ['questCompleted']],
+    [{ type: 'prayerChanged' }, []],
+  ];
+  it.each(prayerQuest)('prayer/quest %j -> %j', (event, expected) => {
+    expect(resolveEventSounds(event)).toEqual(expected);
+  });
+
+  it('prayer toggles are rate limited and the quest jingle stays short', () => {
+    const { audio, f } = setup();
+    audio.unlock();
+    for (let i = 0; i < 5; i++) audio.handleEvent({ type: 'prayerActivated', id: 'a' });
+    expect(f.starts).toHaveLength(SOUND_DEFS.prayerOn.layers.length);
+    expect(SOUND_DEFS.prayerOn.minGapMs).toBe(100);
+    const end = Math.max(
+      ...SOUND_DEFS.questCompleted.layers.map((l) => (l.delay ?? 0) + l.duration),
+    );
+    expect(end).toBeLessThanOrEqual(1.5);
+    expect(end).toBeGreaterThan(
+      SOUND_DEFS.levelUp.layers.reduce((m, l) => Math.max(m, (l.delay ?? 0) + l.duration), 0),
+    );
+  });
+
   it('a crowd fight is rate limited per sound', () => {
     const { audio, f, advance } = setup();
     audio.unlock();

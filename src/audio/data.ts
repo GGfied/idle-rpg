@@ -330,6 +330,70 @@ export const SOUND_DEFS: Record<SoundId, SoundDef> = {
       { kind: 'noise', from: 400, duration: 0.3, gain: 0.1, filter: 'lowpass', delay: 0.3 },
     ],
   },
+  // Prayer toggled on: soft rising two-note sine chime.
+  prayerOn: {
+    channel: 'sfx',
+    minGapMs: 100,
+    pitchVariance: 0.02,
+    layers: [
+      { kind: 'tone', wave: 'sine', from: 523, to: 560, duration: 0.14, gain: 0.35 },
+      { kind: 'tone', wave: 'sine', from: 784, to: 830, duration: 0.2, gain: 0.35, delay: 0.07 },
+    ],
+  },
+  // Prayer toggled off: the same chime falling.
+  prayerOff: {
+    channel: 'sfx',
+    minGapMs: 100,
+    pitchVariance: 0.02,
+    layers: [
+      { kind: 'tone', wave: 'sine', from: 784, to: 740, duration: 0.14, gain: 0.35 },
+      { kind: 'tone', wave: 'sine', from: 523, to: 480, duration: 0.2, gain: 0.35, delay: 0.07 },
+    ],
+  },
+  // Prayer points ran out: hollow low tone sinking away.
+  prayersDepleted: {
+    channel: 'sfx',
+    minGapMs: 500,
+    layers: [
+      { kind: 'tone', wave: 'triangle', from: 196, to: 130, duration: 0.5, gain: 0.5 },
+      { kind: 'tone', wave: 'sine', from: 98, to: 65, duration: 0.6, gain: 0.5 },
+      { kind: 'noise', from: 300, duration: 0.3, gain: 0.1, filter: 'lowpass' },
+    ],
+  },
+  // Recharged at the altar: warm shimmering swell (detuned sines, rising, then a high sparkle).
+  prayerRecharged: {
+    channel: 'sfx',
+    minGapMs: 500,
+    layers: [
+      { kind: 'tone', wave: 'sine', from: 261, to: 392, duration: 0.9, gain: 0.3 },
+      { kind: 'tone', wave: 'sine', from: 266, to: 399, duration: 0.9, gain: 0.3 },
+      { kind: 'tone', wave: 'sine', from: 523, to: 784, duration: 0.9, gain: 0.2, delay: 0.1 },
+      { kind: 'tone', wave: 'sine', from: 1568, duration: 0.5, gain: 0.15, delay: 0.5 },
+    ],
+  },
+  // Quest accepted: short pleasant two-note motif (rising fifth, triangle).
+  questStarted: {
+    channel: 'sfx',
+    minGapMs: 300,
+    layers: [
+      { kind: 'tone', wave: 'triangle', from: 392, duration: 0.14, gain: 0.5 },
+      { kind: 'tone', wave: 'triangle', from: 587, duration: 0.28, gain: 0.5, delay: 0.14 },
+    ],
+  },
+  // Quest done: ~1.3 s fanfare, arpeggio up then a held bright major chord.
+  questCompleted: {
+    channel: 'sfx',
+    minGapMs: 1000,
+    layers: [
+      { kind: 'tone', wave: 'square', from: 392, duration: 0.12, gain: 0.2 },
+      { kind: 'tone', wave: 'square', from: 523, duration: 0.12, gain: 0.2, delay: 0.12 },
+      { kind: 'tone', wave: 'square', from: 659, duration: 0.12, gain: 0.2, delay: 0.24 },
+      { kind: 'tone', wave: 'square', from: 784, duration: 0.14, gain: 0.2, delay: 0.36 },
+      { kind: 'tone', wave: 'triangle', from: 523, duration: 0.8, gain: 0.3, delay: 0.52 },
+      { kind: 'tone', wave: 'triangle', from: 659, duration: 0.8, gain: 0.3, delay: 0.52 },
+      { kind: 'tone', wave: 'triangle', from: 1047, duration: 0.8, gain: 0.3, delay: 0.52 },
+    ],
+  },
 };
 
 /**
@@ -380,6 +444,13 @@ export const EVENT_SOUNDS: readonly EventSoundEntry[] = [
   { type: 'targetDied', sounds: ['monsterDeath'] },
   { type: 'playerDied', sounds: ['playerDeath'] },
   { type: 'levelUp', sounds: ['levelUp'] },
+  // Prayer toggling emits no engine event; the app emits prayerActivated/prayerDeactivated {id}.
+  { type: 'prayerActivated', sounds: ['prayerOn'] },
+  { type: 'prayerDeactivated', sounds: ['prayerOff'] },
+  { type: 'prayersDepleted', sounds: ['prayersDepleted'] },
+  { type: 'prayerRecharged', sounds: ['prayerRecharged'] },
+  { type: 'questStarted', sounds: ['questStarted'] },
+  { type: 'questCompleted', sounds: ['questCompleted'] },
   { type: 'gatherStopped', reason: 'inventoryFull', sounds: ['inventoryFull'] },
   { type: 'gatherStopped', reason: 'levelTooLow', sounds: ['error'] },
   { type: 'gatherStopped', reason: 'noTool', sounds: ['error'] },

@@ -3,12 +3,12 @@ import type { EquipmentState } from '@core/equipment';
 import type { BankState, InventoryState } from '@core/inventory';
 import type { ProgressionState } from '@core/progression';
 import type { GatheringState } from '@core/skills';
-import type { DialogueState } from '@features/story';
+import type { DialogueState, QuestsState } from '@features/story';
 import type { CombatSession, PlayerHpState } from '@features/combat';
 import type { MonstersState } from '@features/monsters';
 import type { ShopsState, WalletState } from '@features/economy';
 import type { MovementState } from '@features/movement';
-import type { BuryState, PrayerPointsState } from '@features/skills/prayer';
+import type { ActivePrayersState, BuryState, PrayerPointsState } from '@features/skills/prayer';
 import type { FishingState } from '@features/skills/fishing';
 import type { CookingState } from '@features/skills/cooking';
 import type { FireState } from '@features/facilities';
@@ -74,6 +74,12 @@ export interface GameState {
   shops: ShopsState;
   /** Coins balance (never an item). */
   wallet: WalletState;
+  /** Quest progress and quest points (saved). */
+  quests: QuestsState;
+  /** Story flags set by dialogue (e.g. a hand-in); not saved, quests act on them the moment they are set. */
+  flags: readonly string[];
+  /** Prayers switched on (not saved: a reload starts with none). */
+  activePrayers: ActivePrayersState;
   /** Bone-burying cooldown (not saved). */
   bury: BuryState;
   movement: MovementState;
@@ -131,4 +137,5 @@ export type SavedGame = Pick<
   | 'equipment'
   | 'shops'
   | 'wallet'
+  | 'quests'
 >;

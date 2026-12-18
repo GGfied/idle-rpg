@@ -3,6 +3,7 @@ export type {
   GameEvent,
   Point,
   Requirement,
+  QuestStatus,
   Rng,
   System,
   Tile,
@@ -24,3 +25,5 @@ export type {
   RespawnPoint,
   TargetSource,
 } from './combat';
+export { combineModifiers } from './modifiers';
+export type { CombatModifier, CombinedModifiers } from './modifiers';

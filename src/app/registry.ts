@@ -65,6 +65,8 @@ import {
   serializeMonsters,
 } from '@features/monsters';
 import type { MonsterEvent } from '@features/monsters';
+import { QUESTS, createQuests, deserializeQuests, serializeQuests } from '@features/story';
+import type { QuestEvent } from '@features/story';
 import { deserializeMovement, serializeMovement } from '@features/movement';
 import type { PrayerEvent } from '@features/skills/prayer';
 import {
@@ -106,6 +108,7 @@ import type { ItemCookedEvent } from '@app/game/cooking';
 import { createFiremakingSystem } from '@app/game/firemaking';
 import type { FireLightStartedEvent, FireLitEvent } from '@app/game/firemaking';
 import { createGroundSystem } from '@app/game/ground';
+import type { PrayerToggleEvent } from '@app/game/prayer';
 import { createCombatSystem, createMonstersSystem } from '@app/game/combatSystems';
 import {
   createFacilitySystem,
@@ -141,6 +144,8 @@ export type AppEvent =
   | FireLitEvent
   | ItemCookedEvent
   | SmithingEvent
+  | QuestEvent
+  | PrayerToggleEvent
   | SwingImpactEvent;
 
 export interface Content {
@@ -251,7 +256,7 @@ export const metaSlice: SaveSlice<MetaState> = {
   },
 };
 
-/** Save schema v5: inventory + progression + movement + meta + bank + hp + prayer + combat + monsters + equipment + shops + wallet
+/** Save schema v6: inventory + progression + movement + meta + bank + hp + prayer + combat + monsters + equipment + shops + wallet + quests
  * (hp/prayer read progression, so they come after it in key order; bank/hp/prayer/combat/monsters/wallet default when absent). */
 export const SAVE_SCHEMA = createSaveSchema({
   inventory: {
@@ -322,5 +327,18 @@ export const SAVE_SCHEMA = createSaveSchema({
     serialize: serializeWallet,
     deserialize: (d: unknown) => ok(deserializeWallet(d)),
     defaultValue: defaultWallet,
+  },
+  // Last in key order. A bad quests slice must never fail the whole load: always ok.
+  quests: {
+    key: 'quests',
+    serialize: serializeQuests,
+    deserialize: (d: unknown) => {
+      try {
+        return ok(deserializeQuests(d, QUESTS));
+      } catch {
+        return ok(createQuests());
+      }
+    },
+    defaultValue: () => createQuests(),
   },
 });

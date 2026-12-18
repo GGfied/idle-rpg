@@ -2,7 +2,10 @@ import type { GameEvent, Requirement, Tile } from '@core/contracts';
 
 /** What choosing an option asks the integrator to do. Ids are plain strings owned by other modules. */
 export type FacilityIntent =
-  { type: 'openPanel'; panel: string } | { type: 'startRecipe'; recipeGroup: string };
+  | { type: 'openPanel'; panel: string }
+  | { type: 'startRecipe'; recipeGroup: string }
+  /** App routes this to prayer's rechargeAtAltar. `facilityId` is the facility kind. */
+  | { type: 'prayAtAltar'; facilityId: string };
 
 /** Where the player may stand to use a facility. `adjacent4` = any walkable 4-adjacent tile. */
 export type ReachRule = 'adjacent4';
@@ -77,4 +80,9 @@ export interface FireDrop {
   itemId: string;
   quantity: number;
   tile: Tile;
+}
+
+export interface AltarMessages {
+  recharged: string;
+  alreadyFull: string;
 }

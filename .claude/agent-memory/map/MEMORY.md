@@ -1,4 +1,5 @@
 # map memory
+- 2026-12-18: New ObjectKind (altar) also breaks app/scenes/chunkViews.ts tsc (render/views ObjectKind copy): tell graphics/integrator. Mutant that moves the object itself stays green when blocking is generic; mutate the location tile instead. Lint runs >120s: background it. Prettier-check edited type/test files.
 - 2026-12-18: Collision audit (collisionAudit.test.ts): use WORLD_DEF.terrainAt, NOT legacy terrainAt (village-only, returns undefined => vacuous). Every spawn/building edge/fishing tile was already blocked; no data mismatches. Mutants: drop wall from BLOCKING_TERRAIN, unblock spawns.
 - 2026-12-18: New ObjectKind (furnace/anvil) must be added to world types.ts ObjectKind AND the world.test.ts allowed-kinds list. Smithy at (22,12)/(24,12) leaves Brannoc (23,14) 4 free sides (test asserts exactly 4; >=3 let the mutant live); mutant = move anvil onto (23,13).
 - 2026-12-18: NPC spawn for a new npc id: add to WORLD_NPC_SPAWNS only (VILLAGE_NPCS is pinned by bank/world tests); world.test allowlist of npc refs must gain the id. No facing field and no anvil/furnace exist; put on grass beside the road.

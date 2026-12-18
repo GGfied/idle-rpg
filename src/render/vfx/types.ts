@@ -237,4 +237,6 @@ export interface VfxLimits {
   fireParticles: number;
   rings: number;
   markers: number;
+  /** Overhead prayer icon edge in CSS px at any zoom (22 desktop / 20 phone). */
+  prayerIconPx: number;
 }

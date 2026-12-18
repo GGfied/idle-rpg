@@ -26,6 +26,32 @@ const WOOD = 0x7a5530;
 const GOLD = 0xd9b340;
 const IRON = 0x4a4d55;
 
+const CLOTH = 0x7a2fa8;
+const CANDLE = 0xf4efe0;
+const FLAME = 0xffd23a;
+const sc = (c: number): Pick<Piece, 'cell'> & { color: number } => ({ color: c, cell: 'stone' });
+/**
+ * Weathered stone shrine altar (front = +z): stepped plinth, carved panelled body with a raised
+ * rune cross, a slab top, a purple cloth runner draping down the front and two candles.
+ * The flames are bright merged cones (one draw call, no per-frame cost).
+ */
+const ALTAR_PIECES: Piece[] = [
+  { geo: box(1, 0.14, 0.76), ...sc(lighten(STONE, 0.9)), pos: [0, 0.07, 0] },
+  { geo: box(0.86, 0.46, 0.56), ...sc(lighten(STONE, 1.15)), pos: [0, 0.37, 0] },
+  { geo: box(0.2, 0.3, 0.04), ...sc(lighten(STONE, 0.7)), pos: [-0.3, 0.38, 0.29] }, // carved panels
+  { geo: box(0.2, 0.3, 0.04), ...sc(lighten(STONE, 0.7)), pos: [0.3, 0.38, 0.29] },
+  { geo: box(0.05, 0.26, 0.05), ...sc(lighten(STONE, 1.4)), pos: [0, 0.38, 0.29] }, // rune cross
+  { geo: box(0.2, 0.05, 0.05), ...sc(lighten(STONE, 1.4)), pos: [0, 0.42, 0.29] },
+  { geo: box(0.96, 0.1, 0.68), ...sc(lighten(STONE, 1.3)), pos: [0, 0.65, 0] }, // slab top
+  { geo: box(0.4, 0.02, 0.62), color: CLOTH, cell: 'plaster', pos: [0, 0.71, 0] }, // runner
+  { geo: box(0.4, 0.26, 0.02), color: CLOTH, cell: 'plaster', pos: [0, 0.56, 0.35] }, // drape
+  { geo: box(0.4, 0.03, 0.03), color: GOLD, pos: [0, 0.43, 0.365] }, // drape hem
+  { geo: cyl(0.045, 0.045, 0.2, 8), color: CANDLE, pos: [-0.34, 0.82, -0.1] },
+  { geo: cyl(0.045, 0.045, 0.2, 8), color: CANDLE, pos: [0.34, 0.82, -0.1] },
+  { geo: new THREE.ConeGeometry(0.035, 0.1, 6), color: FLAME, pos: [-0.34, 0.97, -0.1] },
+  { geo: new THREE.ConeGeometry(0.035, 0.1, 6), color: FLAME, pos: [0.34, 0.97, -0.1] },
+];
+
 const FACILITY_PIECES: Record<string, Piece[]> = {
   bank_chest: [
     { geo: box(0.8, 0.45, 0.55), color: WOOD, pos: [0, 0.225, 0] },
@@ -70,13 +96,7 @@ const FACILITY_PIECES: Record<string, Piece[]> = {
       pos: [0.5, 0.58, 0],
     },
   ],
-  altar: [
-    { geo: box(1, 0.2, 0.7), color: lighten(STONE, 1.1), pos: [0, 0.1, 0] },
-    { geo: box(0.8, 0.5, 0.5), color: lighten(STONE, 1.25), pos: [0, 0.45, 0] },
-    { geo: box(0.7, 0.05, 0.55), color: 0x7a2fa8, pos: [0, 0.72, 0] },
-    { geo: cyl(0.04, 0.04, 0.25), color: 0xf4efe0, pos: [-0.28, 0.85, 0] },
-    { geo: cyl(0.04, 0.04, 0.25), color: 0xf4efe0, pos: [0.28, 0.85, 0] },
-  ],
+  altar: ALTAR_PIECES,
   crate: [
     { geo: box(0.7, 0.7, 0.7), color: 0x9a7444, pos: [0, 0.35, 0] },
     { geo: box(0.74, 0.08, 0.74), color: WOOD, pos: [0, 0.1, 0] },

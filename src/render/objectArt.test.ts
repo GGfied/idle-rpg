@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OBJECT_ART } from './objectArt';
-import { ART_SCALE, OBJECT_FOOTPRINTS, VIEW_HIT_BOUNDS } from './views';
+import { createObjectView, ART_SCALE, OBJECT_FOOTPRINTS, VIEW_HIT_BOUNDS } from './views';
 import type { ObjectKind } from './views';
 
 const KINDS = Object.keys(OBJECT_ART) as ObjectKind[];
@@ -11,7 +11,14 @@ function topOf(kind: ObjectKind): number {
 
 describe('object art', () => {
   it('has art, a footprint and hit bounds for every ObjectKind', () => {
-    expect(KINDS.sort()).toEqual(['anvil', 'bank_booth', 'bank_chest', 'deposit_chest', 'furnace']);
+    expect(KINDS.sort()).toEqual([
+      'altar',
+      'anvil',
+      'bank_booth',
+      'bank_chest',
+      'deposit_chest',
+      'furnace',
+    ]);
     for (const k of KINDS) {
       expect(OBJECT_ART[k].rects.length).toBeGreaterThan(3);
       expect(OBJECT_FOOTPRINTS[k]).toEqual({ w: 1, h: 1, blocking: true });
@@ -43,5 +50,35 @@ describe('object art', () => {
     expect(slot!.y).toBeLessThan(-16); // on the lid, not the body
     // no keyhole / lock plate like the bank chest's
     expect(OBJECT_ART.deposit_chest.rects.some((r) => r.color === 0x3a2412)).toBe(false);
+  });
+});
+
+describe('altar view', () => {
+  it('createObjectView builds the altar from its art rects', () => {
+    const calls = { rects: 0, added: 0 };
+    const g: Record<string, unknown> = {};
+    g.fillStyle = () => g;
+    g.fillEllipse = () => g;
+    g.fillRect = () => {
+      calls.rects++;
+      return g;
+    };
+    g.setScale = () => g;
+    const container = {
+      add: () => calls.added++,
+      once() {},
+      setPosition() {},
+      setDepth() {},
+      destroy() {},
+    };
+    const scene = {
+      add: { container: () => container, graphics: () => g },
+      events: { on() {}, off() {}, once() {} },
+      cameras: { main: {} },
+    };
+    const v = createObjectView(scene as never, 'altar');
+    expect(calls.rects).toBe(OBJECT_ART.altar.rects.length);
+    expect(calls.added).toBe(1);
+    expect(v.container).toBe(container);
   });
 });

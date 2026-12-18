@@ -1,5 +1,6 @@
 import type {
   CombatantRef,
+  CombatModifier,
   CombatProfile,
   DropResult,
   GameEvent,
@@ -55,6 +56,13 @@ export interface CombatTickContext {
    * Suppresses auto-retaliate; an explicit target (startAttack) still approaches. Default false.
    */
   playerMoving?: boolean;
+  /**
+   * Active player modifiers (prayers, later potions), supplied by the integrator from the registry.
+   * Combined with `combineModifiers`; attack/strength apply to the player's swings, defence to
+   * monster swings at the player. `protectItems` is accepted and ignored (no death item loss yet).
+   * Default none.
+   */
+  playerModifiers?: readonly CombatModifier[];
   /** Drops for a monster instance id; absent = no loot event. */
   dropsOf?: (id: string) => MonsterDrops | undefined;
 }

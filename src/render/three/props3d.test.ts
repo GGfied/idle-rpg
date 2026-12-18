@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createWorld3d, type RendererLike, type World3d } from './world3d';
+import { FACILITY_KINDS, facilityKey } from './props3d';
 import { MAX_FIRE_LIGHTS } from './fire3d';
 import { itemIconSource } from '@render/itemIcons';
 import { groundSpriteMaterial } from './groundSprites3d';
@@ -107,6 +108,23 @@ describe('facilities3d', () => {
     expect(w.pickObject(s.cx, s.cy)).toBe('f1');
     w.removeFacility('f1');
     expect(w.pickObject(s.cx, s.cy)).toBeNull();
+  });
+});
+
+describe('altar3d', () => {
+  it('has its own model (not the crate fallback), is pickable and one draw call', () => {
+    expect(FACILITY_KINDS).toContain('altar');
+    expect(facilityKey('altar')).toBe('altar');
+    const w = makeWorld();
+    w.addFacility('a1', 'altar', 12, 12);
+    const g = byPick(w, 'a1') as THREE.Group;
+    expect(g.userData.kind).toBe('altar');
+    expect(g.children.length).toBe(1);
+    expect((g.children[0] as THREE.Mesh).geometry.getAttribute('position').count).toBeGreaterThan(
+      300,
+    );
+    const s = screenOf(w, 12, 12, 0.45);
+    expect(w.pickObject(s.cx, s.cy)).toBe('a1');
   });
 });
 

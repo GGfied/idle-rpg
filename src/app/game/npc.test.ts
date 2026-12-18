@@ -41,7 +41,7 @@ describe('talk -> dialogue -> bank', () => {
     expect(s.talk?.spawnId).toBe('banker_1');
     expect(currentView(s.talk!.dialogue)?.text).toContain('Welcome to Willowbrook Bank');
     s = advanceTalk(s, CONTENT); // say -> choice
-    expect(currentView(s.talk!.dialogue)?.choices).toHaveLength(3);
+    expect(currentView(s.talk!.dialogue)?.choices).toHaveLength(4);
     s = advanceTalk(s, CONTENT, 1); // "What is this place?"
     s = advanceTalk(s, CONTENT); // back to the menu
     expect(s.bankOpen).toBe(false);
@@ -60,7 +60,7 @@ describe('talk -> dialogue -> bank', () => {
     let s = run(interactNpc(newGame(CONTENT), CONTENT, 'banker_1'), 30);
     expect(s.talk).not.toBeNull();
     expect(walkTo(s, CONTENT, { x: 18, y: 16 }).talk).toBeNull();
-    s = advanceTalk(advanceTalk(s, CONTENT), CONTENT, 2);
+    s = advanceTalk(advanceTalk(s, CONTENT), CONTENT, 3);
     expect(s.talk).toBeNull();
     expect(s.bankOpen).toBe(false);
   });

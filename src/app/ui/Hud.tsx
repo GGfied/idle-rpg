@@ -17,6 +17,8 @@ import { InventoryPanel } from '@app/ui/panels/InventoryPanel';
 import { SkillsPanel } from '@app/ui/panels/SkillsPanel';
 import { useHud, useSetPref } from '@app/ui/prefs';
 import { useFold } from '@app/ui/hudFold';
+import { QuestCompletePopup, QuestPanel } from '@app/ui/panels/QuestPanel';
+import { PrayerPanel } from '@app/ui/panels/PrayerPanel';
 import { selectTab } from '@app/ui/tabSelect';
 import { useHudInset } from '@app/ui/useHudInset';
 import { SettingsButton, SettingsPanel, useSettingsOpen } from '@app/ui/panels/SettingsPanel';
@@ -25,6 +27,8 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'inventory', label: 'Inventory' },
   { id: 'equipment', label: 'Equipment' },
   { id: 'skills', label: 'Skills' },
+  { id: 'quests', label: 'Quests' },
+  { id: 'prayer', label: 'Prayer' },
 ];
 
 function Banner() {
@@ -91,6 +95,7 @@ export function Hud() {
       <UseHint />
       <DialoguePanel />
       <LevelUpPopup />
+      <QuestCompletePopup />
       <aside
         className="hud"
         data-open={open}
@@ -132,6 +137,8 @@ export function Hud() {
           {!settings && tab === 'inventory' ? <InventoryPanel /> : null}
           {!settings && tab === 'equipment' ? <EquipmentPanel /> : null}
           {!settings && tab === 'skills' ? <SkillsPanel /> : null}
+          {!settings && tab === 'quests' ? <QuestPanel /> : null}
+          {!settings && tab === 'prayer' ? <PrayerPanel /> : null}
         </div>
       </aside>
       <BankPanel />

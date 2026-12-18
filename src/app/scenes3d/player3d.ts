@@ -14,7 +14,13 @@ const TICK_S = 0.6;
 
 type Player3dWorld = Pick<
   World3d,
-  'addFigure' | 'removeFigure' | 'setEquipment' | 'setAnim' | 'setHealth' | 'setMotionLevel'
+  | 'addFigure'
+  | 'removeFigure'
+  | 'setEquipment'
+  | 'setAnim'
+  | 'setHealth'
+  | 'setMotionLevel'
+  | 'setPrayers'
 >;
 
 /** Tool kind (gather, fishing method, lighting/cooking) -> the 3D work pose. */
@@ -63,9 +69,20 @@ export function createPlayer3d(
       ammo: e.ammo,
     });
   };
+  let shownPrayers: readonly string[] = [];
+  const sendPrayers = (): void => {
+    if (shownPrayers.length > 0) world.setPrayers(PLAYER_FIGURE, shownPrayers);
+  };
+  const syncPrayers = (): void => {
+    const ids = deps.store.getState().game.activePrayers.active;
+    if (ids === shownPrayers) return;
+    shownPrayers = ids;
+    world.setPrayers(PLAYER_FIGURE, ids);
+  };
   const add = (): void => {
     world.addFigure(PLAYER_FIGURE, lookId);
     sendGear();
+    sendPrayers();
     current = null;
   };
   const syncGear = (): void => {
@@ -91,9 +108,11 @@ export function createPlayer3d(
   };
   add();
   syncPrefs();
+  syncPrayers();
   const unsub = deps.store.subscribe(() => {
     syncPrefs();
     syncGear();
+    syncPrayers();
   });
 
   let lastHp: number | null = null;

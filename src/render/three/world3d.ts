@@ -37,6 +37,8 @@ import {
   type BuildingLike,
 } from './buildings3d';
 import { animateFire, buildFire, createFireLights, type FireHandle3d } from './fire3d';
+import { prayerIconSource } from '@render/prayerIcons';
+import { createPrayerFx3d, type IconTexture } from './prayerFx3d';
 import { createFeedback3d, type Feedback3d, type SplatKind, type TextTexture } from './feedback3d';
 import {
   createMinimapPass,
@@ -114,6 +116,8 @@ export interface World3dOptions {
   sky?: number;
   /** Inject text textures (tests/headless; default draws on a canvas). */
   textTexture?: TextTexture;
+  /** Test hook: builds the texture of a prayer icon id (default paints the shared icon source). */
+  prayerTexture?: IconTexture;
   /** Override detection (tests): touch/coarse-pointer device, and window.devicePixelRatio. */
   touch?: boolean;
   devicePixelRatio?: number;
@@ -185,6 +189,12 @@ export interface World3d {
   ): void;
   /** Level-up particle ring around an id (hex colour); skipped when motion is 'off'. */
   burst(id: string, color: number): void;
+  /**
+   * Active prayers on a figure: overhead icons (side by side above the nameplate), a soft additive aura on the
+   * ground and a short flash when one switches on. Ids = prayer ids (`prayerIconSource` has art for them);
+   * unknown ids are ignored, [] clears.
+   */
+  setPrayers(id: string, ids: readonly string[]): void;
   readonly feedback: Feedback3d;
   /**
    * Live top-down snapshot of the 3D world (trees, roofs, water) into a 2D canvas: orthographic camera over the
@@ -324,6 +334,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
     return true;
   };
   const feedback = createFeedback3d(scene, anchorOf, opts.textTexture, opts.textTexture);
+  const prayerFx = createPrayerFx3d(scene, anchorOf, opts.prayerTexture);
   let ground: Ground3d | null = null;
   let bounds: Bounds = { width: 0, height: 0 };
 
@@ -398,6 +409,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       for (const f of fires.values()) animateFire(f, clock);
       fireLights.update(fires.values(), follow.x + 0.5, follow.y + 0.5, clock);
       feedback.update(dt, motion, rig.camera, size().h, size().w);
+      prayerFx.update(dt, motion, rig.camera, size().h, size().w);
       lighting.update(follow.x + 0.5, follow.y + 0.5, rig.camera);
       info?.reset?.();
       shadowCalls0 = 0;
@@ -442,6 +454,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
     removeFigure(id) {
       const f = figures.get(id);
       if (!f) return;
+      prayerFx.clear(id);
       scene.remove(f.rig.group);
       figures.delete(id);
     },
@@ -611,6 +624,10 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
     burst(id, color) {
       if (motion !== 'off') feedback.burst(id, color);
     },
+    setPrayers(id, ids) {
+      const added = prayerFx.set(id, ids, figures.get(id)?.rig.group ?? null);
+      if (added.length && motion !== 'off') feedback.burst(id, prayerIconSource(added[0]!)!.color);
+    },
     feedback,
     renderMinimap(target, o) {
       minimapYawValue = minimap.render(
@@ -675,6 +692,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
         }
       });
       feedback.dispose();
+      prayerFx.dispose();
       minimap.dispose();
       lighting.dispose();
       for (const id of [...nodes.keys()]) world.removeNode(id);

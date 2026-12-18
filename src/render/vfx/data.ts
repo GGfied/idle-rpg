@@ -127,6 +127,23 @@ export const ITEM_TINT: Readonly<Record<string, number>> = {
 const WATER = [0x9fd4f0, 0xd6eefb, 0x6fb6e0] as const;
 
 export const EFFECTS: Readonly<Record<string, EffectDef>> = {
+  // Tinted with the prayer's colour by the runner (setPrayerFx).
+  prayerFlash: {
+    kind: 'burst',
+    layer: 'overhead',
+    lift: 24,
+    decorative: true,
+    count: 10,
+    colors: [0xffffff],
+    size: [3, 5],
+    spread: 18,
+    rise: 22,
+    fall: -6,
+    lifeMs: 600,
+    jitter: 6,
+    round: true,
+    additive: true,
+  },
   woodChips: {
     kind: 'burst',
     layer: 'world',
@@ -656,6 +673,7 @@ export const LIMITS_DESKTOP: VfxLimits = {
   fireParticles: 14,
   rings: 24,
   markers: 4,
+  prayerIconPx: 22,
 };
 export const LIMITS_MOBILE: VfxLimits = {
   texts: 12,
@@ -665,6 +683,7 @@ export const LIMITS_MOBILE: VfxLimits = {
   fireParticles: 6,
   rings: 16,
   markers: 3,
+  prayerIconPx: 20,
 };
 
 /** Drops spawned within this window stack upward instead of overlapping. */
@@ -682,3 +701,12 @@ export const SPLAT_EVENTS: Readonly<
 /** Rapid splats on one spot fan out sideways by this many px per stacked splat. */
 export const SPLAT_STACK_PX = 14;
 export const SPLAT_STACK_WINDOW_MS = 400;
+
+/** Overhead prayer icon layout (world px at zoom 1; kept in CSS px by dividing by camera zoom). */
+export const PRAYER_FX = {
+  /** Top of the nameplate above the feet: ART_SCALE 1.5 x 40 plus a 13px label line. */
+  plateTopY: 40 * 1.5 + 15,
+  iconGap: 3,
+  gapAbovePlate: 3,
+  glow: { w: 54, h: 24, alpha: 0.35, swing: 0.15, periodMs: 1400 },
+} as const;

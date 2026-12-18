@@ -1,3 +1,4 @@
+import { combineModifiers } from '@core/contracts';
 import type { CombatantRef, Point } from '@core/contracts';
 import { err, ok } from '@core/utils';
 import type { Result } from '@core/utils';
@@ -68,6 +69,7 @@ export function tick(
   const events: CombatEvent[] = [];
   let { session, hp } = state;
   const { targets, player, rng } = ctx;
+  const mods = combineModifiers(ctx.playerModifiers ?? []);
 
   const die = (): { state: CombatState; events: CombatEvent[] } => {
     events.push({ type: 'playerDied' }, { type: 'playerRespawned', position: ctx.respawn });
@@ -103,7 +105,7 @@ export function tick(
       events.push({ type: 'needsApproach', target: tid, position: pos });
     } else if (ctx.tick >= session.playerNextAttack) {
       session = { ...session, playerNextAttack: ctx.tick + player.attackSpeedTicks };
-      const swing = rollSwing(rng, player, profile);
+      const swing = rollSwing(rng, player, profile, mods);
       if (!swing.hit) {
         events.push({ type: 'missed', attacker: PLAYER, defender: monster(tid) });
       } else {
@@ -148,7 +150,7 @@ export function tick(
       ...session,
       engaged: { ...session.engaged, [id]: ctx.tick + profile.attackSpeedTicks },
     };
-    const swing = rollSwing(rng, profile, player);
+    const swing = rollSwing(rng, profile, player, undefined, mods);
     if (!swing.hit) {
       events.push({ type: 'missed', attacker: monster(id), defender: PLAYER });
       continue;

@@ -7,6 +7,8 @@ import type { TreeShape } from './treeArt';
 import {
   ANVIL_HALF_W,
   ANVIL_TOP,
+  ALTAR_HALF_W,
+  ALTAR_TOP,
   BOOTH_HALF_W,
   BOOTH_SIGN_TOP,
   CHEST_HALF_W,
@@ -31,7 +33,8 @@ export type TreeKind = 'tree' | 'oak_tree';
 export type RockKind = 'copper_rock' | 'tin_rock' | 'iron_rock' | 'coal_rock';
 export type SpotKind = 'net_spot' | 'bait_spot';
 export type NodeKind = RockKind | SpotKind;
-export type ObjectKind = 'bank_chest' | 'bank_booth' | 'deposit_chest' | 'furnace' | 'anvil';
+export type ObjectKind =
+  'bank_chest' | 'bank_booth' | 'deposit_chest' | 'furnace' | 'anvil' | 'altar';
 
 /** Footprint in tiles. Render only declares it; `map` owns the collision grid and must block these tiles. */
 export const OBJECT_FOOTPRINTS: Record<ObjectKind, { w: number; h: number; blocking: boolean }> = {
@@ -40,6 +43,7 @@ export const OBJECT_FOOTPRINTS: Record<ObjectKind, { w: number; h: number; block
   deposit_chest: { w: 1, h: 1, blocking: true },
   furnace: { w: 1, h: 1, blocking: true },
   anvil: { w: 1, h: 1, blocking: true },
+  altar: { w: 1, h: 1, blocking: true },
 };
 
 /**
@@ -132,6 +136,7 @@ export const VIEW_HIT_BOUNDS: Record<HitKind, { up: number; radius: number }> = 
   deposit_chest: scaled(CHEST_TOP, CHEST_HALF_W),
   furnace: scaled(FURNACE_TOP, FURNACE_HALF_W),
   anvil: scaled(ANVIL_TOP, ANVIL_HALF_W),
+  altar: scaled(ALTAR_TOP, ALTAR_HALF_W),
   copper_rock: scaled(ROCK_TOP, ROCK_HALF_W),
   tin_rock: scaled(ROCK_TOP, ROCK_HALF_W),
   iron_rock: scaled(ROCK_TOP, ROCK_HALF_W),

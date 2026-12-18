@@ -109,7 +109,7 @@ describe('banker_greeting bank name', () => {
 });
 
 describe('banker_greeting', () => {
-  it('greets, then offers three choices', () => {
+  it('greets, then offers four choices', () => {
     let s = startDialogue('banker_greeting', allow);
     const hello = currentView(s);
     expect(hello?.speaker).toBe('banker');
@@ -118,6 +118,7 @@ describe('banker_greeting', () => {
     expect(currentView(s)?.choices.map((c) => c.text)).toEqual([
       "I'd like to access my bank.",
       'What is this place?',
+      'Any odd jobs going?',
       'Nothing, thanks.',
     ]);
   });
@@ -135,12 +136,12 @@ describe('banker_greeting', () => {
     s = advance(s, 1).state;
     expect(currentView(s)?.choices).toEqual([]);
     s = advance(s).state;
-    expect(currentView(s)?.choices).toHaveLength(3);
+    expect(currentView(s)?.choices).toHaveLength(4);
   });
 
   it('"Nothing, thanks." ends with no intents', () => {
     const s = advance(startDialogue('banker_greeting', allow)).state;
-    const r = advance(s, 2);
+    const r = advance(s, 3);
     expect(r.done).toBe(true);
     expect(r.intents).toEqual([]);
   });

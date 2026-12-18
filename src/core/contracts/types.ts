@@ -50,12 +50,15 @@ export interface CollisionGrid {
   isWalkable(x: number, y: number): boolean;
 }
 
+export type QuestStatus = 'notStarted' | 'inProgress' | 'complete';
+
 /** A prerequisite, checked by whoever owns the data it refers to (ids are plain strings). */
 export type Requirement = (
   | { type: 'skillLevel'; skill: string; level: number }
   | { type: 'item'; itemId: string; count?: number }
   | { type: 'quest'; questId: string }
   | { type: 'flag'; flag: string }
+  | { type: 'questStatus'; questId: string; status: QuestStatus; label?: string }
 ) & {
   /** Secret: while unmet, the text is "???" (or `hint`) and the current value is withheld. */
   hidden?: boolean;

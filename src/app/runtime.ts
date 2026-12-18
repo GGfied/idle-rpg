@@ -54,6 +54,14 @@ const browserEnv: RuntimeEnv = {
   onVisible: onAppVisible,
 };
 
+/** Event types that actions (not ticks) emit and audio should hear. */
+const ACTION_AUDIO_EVENTS: ReadonlySet<string> = new Set([
+  'prayerActivated',
+  'prayerDeactivated',
+  'questStarted',
+  'questCompleted',
+]);
+
 /** globalThis key holding the disposer of the page's live audio system. */
 const AUDIO_SLOT = '__idleRpgAudioDispose';
 
@@ -159,6 +167,13 @@ export function createRuntime(
   };
   followArea(false);
 
+  // Events from actions (prayer toggles, dialogue quest start/finish) reach audio here; tick events already did.
+  let ticking = false;
+  store.getState().onEvents((events) => {
+    if (ticking) return;
+    for (const e of events) if (ACTION_AUDIO_EVENTS.has(e.type)) audio.handleEvent({ ...e });
+  });
+
   const rng = createRng(Date.now() >>> 0);
   const ticker = createRetimeTicker({
     tickMs: TICK_MS,
@@ -167,7 +182,12 @@ export function createRuntime(
       store.getState().setGame(next.state);
       followArea(true);
       for (const e of next.events) audio.handleEvent({ ...e });
-      store.getState().noteEvents(next.events);
+      ticking = true;
+      try {
+        store.getState().noteEvents(next.events);
+      } finally {
+        ticking = false;
+      }
     },
   });
   const autosave = createAutosave({ save, intervalMs: AUTOSAVE_MS });

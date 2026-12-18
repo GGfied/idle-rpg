@@ -16,7 +16,6 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 - Fakes: Pick<> structural fakes cast via unknown; injected fn default params fire on undefined, so test "missing" with null.
 - `import x from '@app/ui/Hud.tsx?raw'` works; `.css?raw` is empty in vitest -> verify CSS in e2e.
 - e2e: open overlays via `window.__idleRpg.store.setState` + tests/e2e/lib.mjs withGame/forEachViewport. store.setTab on the active tab TOGGLES panelOpen (guard s.tab!==x). Phone sheet is folded by default: click [aria-label="Expand panel"]. Harness rect() returns centre x,y.
-- Mutants: scratch rsync copy; CSS mutant = inject old CSS via <style> in a temp e2e copy inside tests/e2e.
 - Run build separately from `a && b`; failures outside app/ui: report, don't fix.
 
 ## CSS / layout
@@ -29,12 +28,11 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 - Unlock tree is a SIBLING of .skill-detail; columns repeat(var(--n),minmax(0,1fr)). .slot outside a grid needs explicit width/height.
 
 ## Components / patterns
+- Prayer (2026-12-18): PrayerView (pure) + guarded PrayerPanel slice; orb quick-toggle = pure quickPrayerTap + useRef of last set; orb tests via ?raw of Minimap.tsx (no jsdom); new tab = TabId edit in store.ts (reported). Use useRuntime().store.getState() in handlers (useApp has no getState). Test array indexing needs `!` (noUncheckedIndexedAccess).
+- Quests (2026-12-18): build UI against guarded `slice(s) as QuestSlice` selectors with a TODO naming the expected store fields; pure view helpers in ui/questView.ts, colours as --quest-* CSS vars (tests assert var names). Run prettier --write on new files before lint. Mutants: tar copy to /tmp, not rsync.
 - 3D minimap (2026-12-18): keep throttle/yaw logic in a pure timer-free feed (ui/minimap3dFeed.ts) called from the existing rAF, so unmount = cancelAnimationFrame and it is unit-testable without jsdom; style overlay canvas via a class swap, not inline.
 - Gear/shop (2026-12-18): keep menu entries in pure helpers (equipMenuOptions) so the menu order/locked state is unit-testable; read game state at tap time via runtime.store.getState() instead of subscribing; a new tab needs TabId in store.ts (integrator-owned, I made the 1-line edit and reported it); shop/bank overlays reuse .bank-overlay; test click handlers by expanding function components and calling props.onClick on aria-label (no jsdom).
 - One-tap actions: pure `slotTap(selected,slot,itemId)` in slotDrag.ts (use-mode first, then data-driven itemOptions), panel only dispatches; menu stays for long-press (2026-12-18).
-- Rejected actions: aria-disabled + dim + store `say(text)`, never native disabled.
-- Phone fold = 3-state pref (auto/collapsed/expanded) + pure isFolded(mode, phone); bottom inset published as px CSS var on :root via ResizeObserver + bottomInset().
-- Pan/zoom: ONE pure clampView(view) for every path; native canvas listeners (wheel passive:false); portal overlays to body.
 - Every setting row's description comes from ui/settingDescriptions.ts (exhaustiveness test).
 - Inventory drag: window pointer listeners after 8px + swallowClick; slots touch-action:none.
 - ChatLine has only `important`; new kinds need a `kind` field from integrator.
@@ -48,5 +46,4 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 ## Tooling
 - Headless CDP: launchChrome from tests/e2e/cdp.mjs, `node --experimental-websocket`; own vite port via tests/e2e/vite.frozen.config.mjs. dist preview: npm run build + python http.server.
 - Theme (2026-12-18): bevel/stone theme is an appended override block at the END of styles.css with :root vars (--stone-*, --bevel-*, --gold); restyle shared classes there, never per panel. Style-contract test = renderToStaticMarkup of Panel/ItemSlot asserts class names. Cloud: E2E_CPU_SHARE=8 E2E_NO_SPLIT=1 SHOTS_DIR=... works; shop needs player proximity (store openShop alone didn't show it).
-- 2026-12-18 Closures in one React render share a scope: a captured prop (e.g. 3D provider) is pinned by every handler in the alternate fiber. Read such props via a cell (ui/providerCell.ts) and use a generation counter as effect dep.
 - 2026-12-18 New equipment slot: add to SLOT_LAYOUT+SLOT_LABELS; per-slot extras (ammoCount) go as an optional View prop passed from the Panel, not by widening the slots Record.

@@ -2,6 +2,28 @@
 
 ## 2026-12-18
 
+### v0.3.0 · 2026-12-19 SGT
+
+**Prayer and quests**
+
+#### Added
+
+- **Prayer book** - a Prayer tab with 8 prayers unlocked by Prayer level: Stone Ward, Iron Ward (defence), Oak Arm,
+  Ironbark Arm (strength), Keen Edge, Razor Edge (attack), Quick Mend (faster healing) and Keepsake (for later). Points
+  drain while prayers are on and everything switches off at 0; one prayer per kind at a time. The prayer orb glows when
+  a prayer is on and taps all prayers off and back on.
+- **Willowbrook Shrine** - a stone altar south of the village green; Pray-at refills your prayer points.
+- **Prayer on your character** - active prayers show as icons above your head with a soft glow and a flash when switched
+  on, in 2D and 3D.
+- **Quests** - a Quests tab (journal) with quest points, colour-coded status and step-by-step progress, and a "Quest
+  complete!" popup with your rewards. Three quests: Quills for the Clerk, Rats in the Strongroom and A Blade for Brannoc
+  (needs Smithing 5). Hand-ins unlock only once a quest is started.
+- **Sounds** - prayer on/off, running out of prayer, recharging at the altar, starting and completing a quest.
+
+#### Changed
+
+- **Saves** - save version 6 adds quest progress; older saves load with no quests started.
+
 ### v0.2.17 · 2026-12-18 SGT
 
 **Better gear, arrow slot**

@@ -8,3 +8,4 @@
 - 2026-10-08: macOS BSD sed has no `0,/re/` or multiline; use `perl -0pi -e` for "prove it fails in a copy" mutations (copy to src/features/npc_copy_tmp, delete after).
 - 2026-10-08: Banker slice: NpcDef/behaviour as data; behaviour handlers keyed by `kind` in logic.ts (extension point); no save slice (instances rebuilt from spawns).
 - 2026-10-08: Parallel agents share the repo root: NEVER write to root and mv. `mkdir -p` the absolute module path first and write files there by absolute path (a facilities mv once swept my files).
+- 2026-12-18: Per-NPC dialogue: `bankerOptions(dialogueId)` factory replaces shared const; new dialogue id goes in REFERENCED_DIALOGUE_IDS + test KNOWN list. No rsync on this box: mutants via `cp -r src/. $M/src` + config files + node_modules symlink.

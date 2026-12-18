@@ -1,5 +1,5 @@
 import { defineItems } from '@core/items';
-import type { FacilityDef, FireMessages, LightableLogDef } from './types';
+import type { AltarMessages, FacilityDef, FireMessages, LightableLogDef } from './types';
 
 export const FACILITIES: FacilityDef[] = [
   {
@@ -52,7 +52,25 @@ export const FACILITIES: FacilityDef[] = [
       { id: 'smith', label: 'Smith', intent: { type: 'startRecipe', recipeGroup: 'anvil' } },
     ],
   },
+  {
+    kind: 'altar',
+    name: 'Village shrine altar',
+    examine: 'A worn stone altar. Pilgrims kneel here to restore their prayer.',
+    reach: 'adjacent4',
+    options: [
+      {
+        id: 'pray_at',
+        label: 'Pray-at',
+        intent: { type: 'prayAtAltar', facilityId: 'altar' },
+      },
+    ],
+  },
 ];
+
+export const ALTAR_MESSAGES: AltarMessages = {
+  recharged: 'You recharge your prayer points at the altar.',
+  alreadyFull: 'You already have full prayer points.',
+};
 
 export const FACILITY_ITEMS = defineItems([
   {

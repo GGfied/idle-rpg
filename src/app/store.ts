@@ -43,7 +43,11 @@ import type { EquipmentSlot } from '@core/equipment';
 import { getNpcDef } from '@features/npc';
 import { advanceTalk, closeTalk } from '@app/game/dialogue';
 import type { GameState } from '@app/game/types';
-import type { DialogueState } from '@features/story';
+import { QUESTS, questJournal } from '@features/story';
+import type { DialogueState, QuestJournalEntry, QuestReward } from '@features/story';
+import { questContext } from '@app/game/quests';
+import { setPrayersIntent, togglePrayerIntent } from '@app/game/prayer';
+import type { QuestCompleteNotice } from '@app/ui/questView';
 import { SOUND_CHANNELS, applyChannel, clampVolume } from '@app/game/soundSettings';
 import type { AudioControl, SoundChannel, SoundSettings } from '@app/game/soundSettings';
 
@@ -52,7 +56,7 @@ export interface UseSelection {
   slot: number;
   itemId: string;
 }
-export type TabId = 'inventory' | 'equipment' | 'skills';
+export type TabId = 'inventory' | 'equipment' | 'skills' | 'quests' | 'prayer';
 
 export interface MenuOption {
   label: string;
@@ -129,6 +133,11 @@ export interface AppState {
   useSelection: UseSelection | null;
   /** Bumped when the camera should snap back to following the player. */
   recentre: number;
+  /** Quest list for the journal; recomputed only when quests, bag or skills change. */
+  questJournal: { entries: QuestJournalEntry[]; questPoints: number };
+  /** Finished quests waiting for their popup. */
+  questCompleteQueue: QuestCompleteNotice[];
+  dismissQuestComplete(): void;
   // Intents (they call pure game actions; nothing here runs game logic itself).
   setGame(game: GameState): void;
   walkTo(tile: Tile): void;
@@ -141,6 +150,10 @@ export interface AppState {
   examineMonster(id: string): void;
   /** Bury one bone of this item id from the bag (Prayer xp). */
   buryItem(itemId: string): void;
+  /** Switch a prayer on/off; a refusal is also said in chat and returned as `text`. */
+  togglePrayer(id: string): { ok: boolean; text?: string };
+  /** Replace the active prayers ([] = all off); locked or unaffordable ids are skipped with a chat line. */
+  setPrayers(ids: readonly string[]): void;
   /** Wield or wear an inventory item (requirement and bag-space errors go to chat). */
   equipItem(itemId: string): void;
   /** Take the worn item in a slot back into the bag. */
@@ -232,11 +245,21 @@ export function createAppStore(
     const inst = g.talk ? content.npcs.get(g.talk.spawnId) : undefined;
     return (inst && getNpcDef(inst.npcId)?.spriteKey) ?? null;
   };
+  const journalOf = (g: GameState) => ({
+    entries: questJournal(QUESTS, g.quests, questContext(g, content)),
+    questPoints: g.quests.questPoints,
+  });
   const joined = (s: AppState, next: GameState) => {
     const game = filterNewChat(s.game, next, s.prefs.notifications.gameMessages);
     const sel = s.useSelection;
     const keep = sel !== null && game.inventory.slots[sel.slot]?.itemId === sel.itemId;
+    const journalStale =
+      game.quests !== s.game.quests ||
+      game.inventory !== s.game.inventory ||
+      game.progression !== s.game.progression ||
+      game.flags !== s.game.flags;
     return {
+      ...(journalStale ? { questJournal: journalOf(game) } : {}),
       game,
       dialogue: game.talk?.dialogue ?? null,
       speakerLook: lookOf(game),
@@ -267,6 +290,9 @@ export function createAppStore(
     skillDetail: null,
     useSelection: null,
     recentre: 0,
+    questJournal: journalOf(initial),
+    questCompleteQueue: [],
+    dismissQuestComplete: () => set((s) => ({ questCompleteQueue: s.questCompleteQueue.slice(1) })),
     setGame: (game) => set((s) => joined(s, game)),
     toggleRun: () => set((s) => ({ game: { ...s.game, movement: toggleRun(s.game.movement) } })),
     walkTo: (tile) => set(follow(act((g) => walkTo(g, content, tile)))),
@@ -277,6 +303,24 @@ export function createAppStore(
       const out: AppEvent[] = [];
       set(act((g) => buryItem(g, content, itemId, out)));
       get().noteEvents(out);
+    },
+    togglePrayer: (id) => {
+      const out: AppEvent[] = [];
+      let res: { ok: boolean; text?: string } = { ok: false };
+      set(
+        act((g) => {
+          const r = togglePrayerIntent(g, id, out);
+          res = r.text === undefined ? { ok: r.ok } : { ok: r.ok, text: r.text };
+          return r.state;
+        }),
+      );
+      if (out.length > 0) get().noteEvents(out);
+      return res;
+    },
+    setPrayers: (ids) => {
+      const out: AppEvent[] = [];
+      set(act((g) => setPrayersIntent(g, ids, out)));
+      if (out.length > 0) get().noteEvents(out);
     },
     equipItem: (itemId) => set(act((g) => equipItem(g, content, itemId))),
     unequipSlot: (slot) => set(act((g) => unequipSlot(g, content, slot))),
@@ -308,7 +352,11 @@ export function createAppStore(
     examineFacility: (id) => set(act((g) => examineFacility(g, content, id))),
     interactNpc: (id, opt) => set(follow(act((g) => interactNpc(g, content, id, opt)))),
     examineNpc: (id) => set(act((g) => examineNpc(g, content, id))),
-    advanceDialogue: (i) => set(act((g) => advanceTalk(g, content, i))),
+    advanceDialogue: (i) => {
+      const out: AppEvent[] = [];
+      set(act((g) => advanceTalk(g, content, i, out)));
+      if (out.length > 0) get().noteEvents(out);
+    },
     closeDialogue: () => set(act((g) => closeTalk(g))),
     closeBank: () => set(act((g) => closeBank(g))),
     openShop: (id) => set(act((g) => openShop(g, id))),
@@ -374,6 +422,21 @@ export function createAppStore(
         } else if (e.type === 'levelUp' && popups) {
           levelUp = { id: ++noticeId, skill: e.skill, level: e.level };
         }
+      }
+      const done = events.filter((e) => e.type === 'questCompleted');
+      if (done.length > 0) {
+        const added = done.map((e) => {
+          const q = e as unknown as { questId: string; reward: QuestReward };
+          const def = QUESTS.find((d) => d.id === q.questId);
+          return {
+            id: ++noticeId,
+            questId: q.questId,
+            name: def?.name ?? q.questId,
+            questPoints: def?.questPoints ?? 0,
+            reward: q.reward,
+          };
+        });
+        set((s) => ({ questCompleteQueue: [...s.questCompleteQueue, ...added] }));
       }
       if (tracker !== get().tracker || levelUp !== get().levelUp) set({ tracker, levelUp });
     },

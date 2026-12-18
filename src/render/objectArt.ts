@@ -20,6 +20,8 @@ export const FURNACE_HALF_W = 14;
 export const FURNACE_TOP = 32;
 export const ANVIL_HALF_W = 14;
 export const ANVIL_TOP = 24;
+export const ALTAR_HALF_W = 14;
+export const ALTAR_TOP = 30;
 
 const r = (color: number, x: number, y: number, w: number, h: number): ObjectRect => ({
   color,
@@ -104,10 +106,33 @@ const ANVIL: ObjectRect[] = [
   r(0x1f2227, -10, -19, 20, 1), // under-shade
 ];
 
+/** Stone altar: worn grey plinth, carved panels, purple runner and two lit candles. */
+const ALTAR: ObjectRect[] = [
+  r(0x5a5e65, -14, -5, 28, 4), // plinth
+  r(0x6f737a, -12, -19, 24, 15), // body
+  r(0x4b4f56, -12, -7, 24, 2), // shaded base
+  r(0x585c63, -10, -17, 6, 10), // carved panels
+  r(0x585c63, 4, -17, 6, 10),
+  r(0xa4a9b0, -1, -17, 2, 9), // rune cross
+  r(0xa4a9b0, -3, -15, 6, 2),
+  r(0x9a9fa6, -13, -22, 26, 4), // slab top
+  r(0xb4b9c0, -13, -22, 26, 1), // lit top edge
+  r(0x7a2fa8, -5, -22, 10, 3), // runner on top
+  r(0x7a2fa8, -5, -19, 10, 8), // runner drape
+  r(0xe0b84a, -5, -12, 10, 1), // gold hem
+  r(0xf4efe0, -11, -27, 3, 5), // candles
+  r(0xf4efe0, 8, -27, 3, 5),
+  r(0xffd24a, -10, -30, 1, 3), // flames
+  r(0xffd24a, 9, -30, 1, 3),
+  r(0xfff2a8, -10, -29, 1, 1),
+  r(0xfff2a8, 9, -29, 1, 1),
+];
+
 export const OBJECT_ART = {
   bank_chest: { halfW: CHEST_HALF_W, rects: BANK_CHEST },
   deposit_chest: { halfW: CHEST_HALF_W, rects: DEPOSIT_CHEST },
   bank_booth: { halfW: BOOTH_HALF_W, rects: BANK_BOOTH },
   furnace: { halfW: FURNACE_HALF_W, rects: FURNACE },
   anvil: { halfW: ANVIL_HALF_W, rects: ANVIL },
+  altar: { halfW: ALTAR_HALF_W, rects: ALTAR },
 } as const;

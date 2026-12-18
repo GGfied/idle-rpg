@@ -1,8 +1,8 @@
 import type { NpcDef, NpcOption } from './types';
 
-/** Both bankers offer the same options; only the look and examine line differ. */
-const BANKER_OPTIONS: NpcOption[] = [
-  { id: 'talk_to', label: 'Talk-to', intent: { type: 'talk', dialogueId: 'banker_greeting' } },
+/** Bankers offer the same option labels; only the look, examine line and greeting differ. */
+const bankerOptions = (dialogueId: string): NpcOption[] => [
+  { id: 'talk_to', label: 'Talk-to', intent: { type: 'talk', dialogueId } },
   { id: 'bank', label: 'Bank', intent: { type: 'openPanel', panel: 'bankPanel' } },
 ];
 
@@ -13,7 +13,7 @@ export const NPC_DEFS: NpcDef[] = [
     examine: 'A calm clerk who guards the village strongbox and never loses a coin.',
     spriteKey: 'banker',
     size: 1,
-    options: BANKER_OPTIONS,
+    options: bankerOptions('banker_greeting'),
     behaviour: { kind: 'idle' },
   },
   {
@@ -22,7 +22,7 @@ export const NPC_DEFS: NpcDef[] = [
     examine: 'A sharp-eyed clerk who keeps the ledgers balanced to the last coin.',
     spriteKey: 'banker_f',
     size: 1,
-    options: BANKER_OPTIONS,
+    options: bankerOptions('banker_f_greeting'),
     behaviour: { kind: 'idle' },
   },
   {
@@ -45,7 +45,11 @@ export const NPC_DEFS: NpcDef[] = [
 ];
 
 /** Dialogue ids this module references; `story` must provide them. */
-export const REFERENCED_DIALOGUE_IDS: string[] = ['banker_greeting', 'arms_trader_greeting'];
+export const REFERENCED_DIALOGUE_IDS: string[] = [
+  'banker_greeting',
+  'banker_f_greeting',
+  'arms_trader_greeting',
+];
 /** Panel ids this module references; `app/ui` must provide them. */
 export const REFERENCED_PANEL_IDS: string[] = ['bankPanel'];
 /** Shop ids this module references; `economy` must provide them. */

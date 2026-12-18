@@ -138,6 +138,7 @@ export const VILLAGE_LOCATIONS: Readonly<Record<string, NamedLocation>> = {
   oak_grove: { id: 'oak_grove', name: 'Oak Grove', tile: { x: 24, y: 21 } },
   hut_door: { id: 'hut_door', name: 'Old Hut', tile: { x: 27, y: 9 } },
   bank: { id: 'bank', name: 'Willowbrook Bank', tile: { x: 12, y: 10 } },
+  shrine: { id: 'shrine', name: 'Willowbrook Shrine', tile: { x: 19, y: 17 } },
   lakeshore: { id: 'lakeshore', name: 'Lakeshore', tile: { x: 34, y: 15 } },
 };
 
@@ -232,6 +233,8 @@ export const WORLD_OBJECT_SPAWNS: readonly ObjectSpawn[] = [
   // Willowbrook Smithy: on the grass north of the road, beside Brannoc (23,14); stand at (23,12).
   { objectId: 'village_furnace', kind: 'furnace', x: 22, y: 12 },
   { objectId: 'village_anvil', kind: 'anvil', x: 24, y: 12 },
+  // Willowbrook Shrine: on the grass just east of the south road (x18), south of the green.
+  { objectId: 'village_altar', kind: 'altar', x: 20, y: 17 },
 ];
 
 /** NPCs standing on the enclosed staff tiles behind each bank booth (no wandering). */

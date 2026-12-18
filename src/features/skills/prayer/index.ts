@@ -1,5 +1,14 @@
 export { BONE_XP, BURY_DELAY_TICKS, BURY_OPTION, PRAYERS } from './data';
 export {
+  activeModifiers,
+  createActivePrayers,
+  getPrayer,
+  prayerRequirement,
+  rechargeAtAltar,
+  tickActivePrayers,
+  togglePrayer,
+} from './active';
+export {
   buryBones,
   createBuryState,
   createPrayerPoints,
@@ -12,6 +21,12 @@ export {
   tickPrayer,
 } from './logic';
 export type {
+  ActivePrayersState,
+  PrayerContext,
+  PrayerRechargedEvent,
+  PrayersDepletedEvent,
+  ToggleError,
+  ToggleFailure,
   BonesBuriedEvent,
   BuryError,
   BuryResult,

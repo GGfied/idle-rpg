@@ -5,6 +5,8 @@ import { COMBAT_GEAR, totalBonuses, weaponSpeed } from '@core/equipment';
 import { dropGroundItem } from '@core/items';
 import { combatLevel, getLevel } from '@core/progression';
 import { monsterEngages, playerProfile, tickCombat } from '@features/combat';
+import { activeModifiers } from '@features/skills/prayer';
+import { clearPrayers } from '@app/game/prayer';
 import type { CombatEvent, CombatSession } from '@features/combat';
 import { add } from '@features/economy';
 import { npcTiles, occupancyFor } from '@app/game/occupancy';
@@ -98,6 +100,7 @@ export function createCombatSystem(content: Content): System<GameState, AppEvent
         tick: ctx.tick,
         rng: ctx.rng,
         player: playerCombatProfile(input),
+        playerModifiers: activeModifiers(input.activePrayers),
         playerPosition: input.movement.position,
         playerMoving: isWalkingAway(input),
         targets,
@@ -170,9 +173,9 @@ function applyCombatEvent(
     case 'needsApproach':
       return approach(state, content, e.position);
     case 'playerDied':
-      return addImportantChat(state, 'Oh dear, you are dead!');
+      return addImportantChat(clearPrayers(state, out), 'Oh dear, you are dead!');
     case 'playerRespawned': {
-      const s = cancelActions(state);
+      const s = clearPrayers(cancelActions(state), out);
       return {
         ...disengageAll(s, out),
         movement: { ...clearPath(s.movement), position: { ...e.position }, destination: undefined },

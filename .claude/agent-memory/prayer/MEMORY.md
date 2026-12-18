@@ -1,3 +1,4 @@
+- 2026-12-18: CombatModifier + combineModifiers now exist in core/contracts. Prayer runtime state = ActivePrayersState beside PrayerPointsState (save unchanged, active resets on load). Kept old tickPrayer(state,ctx,max) because app/game/systems.ts uses it; new drain is tickActivePrayers. Fractional drain: round acc to 1e-6 to avoid 0.9999 float drift. Mutant via cp (no rsync) worked.
 - 2026-10-08: `CombatModifier` does NOT exist in core/contracts yet (only TickContext/TickResult/System/GameEvent/Rng/Requirement). Check before assuming; propose it to main session.
 - 2026-10-08: Pure helpers available: `clamp`, `ok`/`err`/`Result` from `@core/utils`; `makeCtx` in `@test-utils/index`. No tick-timer helper exists in core/utils yet.
 - 2026-10-08: Use absolute paths and `mkdir -p`; run tsc, `npx eslint <dir>`, `npx prettier --check <dir>`, `npx vitest run <dir>` for verification.

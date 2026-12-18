@@ -1,4 +1,5 @@
 import type { DialogueDef } from './types';
+import { ARMS_QUEST_NODES, BANKER_QUEST_NODES, QUEST_DIALOGUES } from './questDialogues';
 
 export const DIALOGUES: DialogueDef[] = [
   {
@@ -19,6 +20,16 @@ export const DIALOGUES: DialogueDef[] = [
         options: [
           { text: "I'd like to access my bank.", next: 'open' },
           { text: 'What is this place?', next: 'about' },
+          {
+            text: 'Any odd jobs going?',
+            next: 'rats_job',
+            requirement: {
+              type: 'questStatus',
+              questId: 'rats_in_the_strongroom',
+              status: 'notStarted',
+              label: 'Rats in the Strongroom',
+            },
+          },
           { text: 'Nothing, thanks.', next: 'bye' },
         ],
       },
@@ -29,6 +40,7 @@ export const DIALOGUES: DialogueDef[] = [
         text: 'We keep your things safe, so your pack stays light.',
         next: 'menu',
       },
+      ...BANKER_QUEST_NODES,
       bye: { type: 'end' },
     },
   },
@@ -54,6 +66,26 @@ export const DIALOGUES: DialogueDef[] = [
         type: 'choice',
         options: [
           { text: "Let's trade.", next: 'open' },
+          {
+            text: 'Need a hand with any work?',
+            next: 'blade_job',
+            requirement: {
+              type: 'questStatus',
+              questId: 'a_blade_for_brannoc',
+              status: 'notStarted',
+              label: 'A Blade for Brannoc',
+            },
+          },
+          {
+            text: 'I have your order.',
+            next: 'blade_sword',
+            requirement: {
+              type: 'questStatus',
+              questId: 'a_blade_for_brannoc',
+              status: 'inProgress',
+              label: 'A Blade for Brannoc',
+            },
+          },
           { text: 'Goodbye.', next: 'bye' },
         ],
       },
@@ -62,7 +94,9 @@ export const DIALOGUES: DialogueDef[] = [
         intent: { type: 'openPanel', panel: 'shop:village_arms' },
         next: 'bye',
       },
+      ...ARMS_QUEST_NODES,
       bye: { type: 'end' },
     },
   },
+  ...QUEST_DIALOGUES,
 ];

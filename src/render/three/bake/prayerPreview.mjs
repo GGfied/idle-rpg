@@ -1,0 +1,63 @@
+/* global console, fetch */
+// Renders the prayer overhead icons + aura preview. Run: E2E_CPU_SHARE=8 E2E_NO_SPLIT=1 node src/render/three/bake/prayerPreview.mjs [out.png] [w] [h]
+import { writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import process from 'node:process';
+import { Buffer } from 'node:buffer';
+import { launchChrome, killChild, spawnTracked, sleep } from '../../../../tests/e2e/cdp.mjs';
+
+const ROOT = resolve(fileURLToPath(import.meta.url), '../../../../..');
+const out = process.argv[2] ?? '/tmp/shots/rig-turnaround.png';
+const W = Number(process.argv[3] ?? 390);
+const H = Number(process.argv[4] ?? 700);
+const port = await new Promise((res) => {
+  const s = createServer().listen(0, '127.0.0.1', () => {
+    const p = s.address().port;
+    s.close(() => res(p));
+  });
+});
+const vite = spawnTracked(
+  resolve(ROOT, 'node_modules/.bin/vite'),
+  [
+    '--config',
+    resolve(ROOT, 'tests/e2e/vite.frozen.config.mjs'),
+    '--port',
+    String(port),
+    '--strictPort',
+    '--host',
+    '127.0.0.1',
+  ],
+  { cwd: ROOT, stdio: 'ignore' },
+);
+let chrome;
+try {
+  const url = `http://127.0.0.1:${port}/src/render/three/bake/prayerPreview.html`;
+  for (let i = 0; i < 300; i++) {
+    try {
+      if ((await fetch(url)).ok) break;
+    } catch {
+      /* not up */
+    }
+    await sleep(200);
+  }
+  chrome = await launchChrome({ width: 1000, height: 800 });
+  await chrome.send('Page.enable');
+  await chrome.send('Page.navigate', { url });
+  for (
+    let i = 0;
+    i < 300 && !(await chrome.eval('window.prayerReady === true').catch(() => false));
+    i++
+  )
+    await sleep(200);
+  const data = await chrome.eval(`window.renderPrayers(${W}, ${H})`, {
+    timeoutMs: 120e3,
+  });
+  writeFileSync(out, Buffer.from(data.split(',')[1], 'base64'));
+  console.log('wrote', out);
+} finally {
+  await chrome?.close();
+  killChild(vite);
+}
+process.exit(0);

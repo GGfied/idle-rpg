@@ -124,6 +124,32 @@ const cases: [
     'Requires Seen king (you: yes)',
     'yes',
   ],
+  ...(['notStarted', 'inProgress', 'complete'] as const).flatMap((have) =>
+    (['notStarted', 'inProgress', 'complete'] as const).map((want): (typeof cases)[number] => [
+      `questStatus have ${have} want ${want}`,
+      { type: 'questStatus', questId: 'cooks_help', status: want, label: "Cook's Help" },
+      { ...ctx, questStatus: () => have },
+      have === want,
+      `Requires the quest Cook's Help to be ${{ notStarted: 'not started', inProgress: 'started', complete: 'complete' }[want]}`,
+      have,
+    ]),
+  ),
+  [
+    'questStatus no hook, not done, id fallback',
+    { type: 'questStatus', questId: 'cooks_help', status: 'inProgress' },
+    ctx,
+    false,
+    'Requires the quest Cooks help to be started',
+    'notStarted',
+  ],
+  [
+    'questStatus no hook, done',
+    { type: 'questStatus', questId: 'done_quest', status: 'complete' },
+    ctx,
+    true,
+    'Requires the quest Done quest to be complete',
+    'complete',
+  ],
 ];
 
 describe('evaluateRequirement', () => {

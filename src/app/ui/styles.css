@@ -1869,3 +1869,164 @@ button {
   position: relative;
   background: transparent;
 }
+
+/* Quest journal + quest-complete popup */
+:root {
+  --quest-todo: #ff4a3d;
+  --quest-doing: #ffe066;
+  --quest-done: #4ade50;
+  --quest-locked: #8a8a8a;
+}
+.quest-points {
+  margin: 0 0 8px;
+  font-weight: bold;
+}
+.quest-group-title {
+  margin: 8px 0 4px;
+  font-size: 0.9em;
+  opacity: 0.8;
+}
+.quest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.quest-entry,
+.quest-back,
+.quest-dismiss {
+  min-height: 44px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.quest-entry[data-status='locked'] {
+  opacity: 0.7;
+}
+.quest-req {
+  color: var(--quest-locked);
+  margin: 2px 0;
+}
+.quest-meta {
+  opacity: 0.8;
+  margin: 2px 0 8px;
+}
+.quest-step {
+  margin-top: 8px;
+  color: var(--quest-doing);
+}
+.quest-complete {
+  position: fixed;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  width: min(320px, 90vw);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 18px;
+  background: #2b2316;
+  color: #ffe066;
+  border: 2px solid var(--quest-done);
+  border-radius: 8px;
+  text-align: center;
+  touch-action: pan-y;
+}
+.quest-complete-title {
+  font-size: 1.2em;
+  color: var(--quest-done);
+}
+.quest-rewards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+.quest-rewards li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quest-rewards .slot {
+  width: 44px;
+  height: 44px;
+}
+.quest-dismiss {
+  align-items: center;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+}
+
+/* Prayer panel + orb glow */
+:root {
+  --prayer-active: #4aa3ff;
+}
+.prayer-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.prayer-points {
+  font-weight: 700;
+}
+.prayer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
+}
+.prayer-btn {
+  min-height: 64px;
+  min-width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  touch-action: manipulation;
+}
+.prayer-btn[data-active='true'] {
+  border-color: var(--prayer-active);
+  box-shadow:
+    0 0 8px var(--prayer-active),
+    inset 0 0 6px var(--prayer-active);
+}
+.prayer-btn[data-locked='true'] {
+  opacity: 0.55;
+}
+.prayer-icon {
+  image-rendering: pixelated;
+}
+.prayer-name {
+  font-size: 0.8em;
+  text-align: center;
+}
+.prayer-lock,
+.prayer-req {
+  font-size: 0.72em;
+  opacity: 0.85;
+}
+.prayer-detail {
+  min-height: 3em;
+  font-size: 0.85em;
+}
+.prayer-flash {
+  color: #ff8a7a;
+}
+.orb[data-glow='true'] {
+  box-shadow:
+    0 0 10px 2px var(--prayer-active),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.5);
+}

@@ -193,3 +193,5 @@ export { lookWithGear } from './gearLook';
 export type { WornGear } from './gearLook';
 export { parseGear, TIER_COLORS } from './gearParse';
 export type { GearSlot, GearPiece, ParsedGear } from './gearParse';
+export { prayerIconSource, prayerIconSvg, prayerIconIds, PRAYER_ART } from './prayerIcons';
+export type { PrayerIconSource, PrayerArt } from './prayerIcons';

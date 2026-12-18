@@ -26,6 +26,7 @@ function setup(animations: 'on' | 'reduced' | 'off' = 'on') {
     setHealth: vi.fn(),
     setMotionLevel: vi.fn(),
     setEquipment: vi.fn(),
+    setPrayers: vi.fn(),
   };
   let t = 0;
   const player = createPlayer3d(world, deps, () => t);
@@ -188,5 +189,22 @@ describe('player3d', () => {
       'player',
       expect.objectContaining({ weapon: null }),
     );
+  });
+});
+
+describe('player3d prayers', () => {
+  it('sends the active set to the world when it changes, and again after a look rebuild', () => {
+    const { world, game, set, g } = setup();
+    world.setPrayers.mockClear();
+    game({ activePrayers: { active: ['oak_arm', 'stone_ward'], drainAcc: 0 } });
+    expect(world.setPrayers).toHaveBeenLastCalledWith('player', ['oak_arm', 'stone_ward']);
+    const calls = world.setPrayers.mock.calls.length;
+    game({ chat: [] });
+    expect(world.setPrayers.mock.calls.length).toBe(calls);
+    set({ prefs: { playerLook: 'player_f', visuals: { vfx: 'on', animations: 'on' } } });
+    expect(world.addFigure).toHaveBeenLastCalledWith('player', 'player_f');
+    expect(world.setPrayers).toHaveBeenLastCalledWith('player', ['oak_arm', 'stone_ward']);
+    game({ activePrayers: g.activePrayers });
+    expect(world.setPrayers).toHaveBeenLastCalledWith('player', []);
   });
 });

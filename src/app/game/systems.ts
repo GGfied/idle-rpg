@@ -4,11 +4,10 @@ import { TICK_MS } from '@core/engine';
 import type { System } from '@core/engine';
 import { bestTool } from '@core/equipment';
 import { addItem, canAdd, itemIds } from '@core/inventory';
-import { SKILLS, applyXpGranted, getLevel, isSkillId } from '@core/progression';
+import { getLevel, isSkillId } from '@core/progression';
 import { SHOPS, tickShops } from '@features/economy';
 import { tickPlayerHp } from '@features/combat';
-import { tickPrayer } from '@features/skills/prayer';
-import type { ProgressionEvent } from '@core/progression';
+import { activeModifiers, createActivePrayers, tickActivePrayers } from '@features/skills/prayer';
 import { gatherStoppedEvent, startGather, tickGathering } from '@core/skills';
 import type { GatherEnv, GatherEvent, GatheringState } from '@core/skills';
 import { NOTHING_TO_CHOP, gatheredLine, nothingLeft, stoppedLine } from '@app/game/gatherMessages';
@@ -21,7 +20,11 @@ import { addChat, addImportantChat } from '@app/game/chat';
 import { closeTalk, startTalk } from '@app/game/dialogue';
 import { applyIntent } from '@app/game/intents';
 import { canTalk } from '@app/game/reach';
+import { grantXp } from '@app/game/xp';
+import { OUT_OF_PRAYER, toggleEvents } from '@app/game/prayer';
 import type { GameState } from '@app/game/types';
+
+export { grantXp };
 
 /** Chat line when run energy hits 0 and running switches itself off. */
 export const OUT_OF_RUN_ENERGY = "You're out of run energy.";
@@ -84,8 +87,6 @@ export function gatherEnv(state: GameState, content: Content): GatherEnv {
 
 export { NOTHING_TO_CHOP };
 
-const skillName = (id: string): string => SKILLS.find((s) => s.id === id)?.name ?? id;
-
 /** Apply one gather event to the game: inventory, xp, chat. */
 function applyGatherEvent(
   state: GameState,
@@ -108,27 +109,6 @@ function applyGatherEvent(
     default:
       return state;
   }
-}
-
-/** Add xp to a skill; level-ups become events and chat lines. Shared by every skill's event applier. */
-export function grantXp(
-  state: GameState,
-  skill: string,
-  amount: number,
-  out: AppEvent[],
-): GameState {
-  const r = applyXpGranted(state.progression, skill, amount);
-  out.push(...r.events);
-  const next: GameState = { ...state, progression: r.state };
-  return addImportantChat(next, ...r.events.flatMap((p) => levelUpLine(p)));
-}
-
-function levelUpLine(p: ProgressionEvent): string[] {
-  return p.type === 'levelUp'
-    ? [
-        `Congratulations, you've just advanced your ${skillName(p.skill)} level. You are now level ${p.level}.`,
-      ]
-    : [];
 }
 
 /**
@@ -204,17 +184,32 @@ export const shopsSystem: System<GameState, AppEvent> = (state) => ({
 
 /** Hit points regenerate towards the Hitpoints level. */
 export const hpSystem: System<GameState, AppEvent> = (state, ctx) => {
-  const r = tickPlayerHp(state.hp, ctx, getLevel(state.progression, 'hitpoints'));
+  const r = tickPlayerHp(
+    state.hp,
+    ctx,
+    getLevel(state.progression, 'hitpoints'),
+    activeModifiers(state.activePrayers),
+  );
   return { state: r.state === state.hp ? state : { ...state, hp: r.state }, events: r.events };
 };
 
-/** Prayer points are kept within the Prayer level. */
+/** Active prayers drain points; at 0 points they all switch off (chat + one off-event each). */
 export const prayerSystem: System<GameState, AppEvent> = (state, ctx) => {
-  const r = tickPrayer(state.prayer, ctx, getLevel(state.progression, 'prayer'));
-  return {
-    state: r.state === state.prayer ? state : { ...state, prayer: r.state },
-    events: r.events,
-  };
+  const r = tickActivePrayers(
+    state.prayer,
+    state.activePrayers,
+    ctx,
+    getLevel(state.progression, 'prayer'),
+  );
+  if (r.state.points === state.prayer && r.state.prayers === state.activePrayers)
+    return { state, events: r.events };
+  const events: AppEvent[] = [...r.events];
+  let next: GameState = { ...state, prayer: r.state.points, activePrayers: r.state.prayers };
+  if (r.events.some((e) => e.type === 'prayersDepleted')) {
+    events.push(...toggleEvents(state.activePrayers.active, createActivePrayers().active));
+    next = addImportantChat(next, OUT_OF_PRAYER);
+  }
+  return { state: next, events };
 };
 
 /** Runs the chosen facility option's intent once the player stands beside the facility. */
@@ -222,13 +217,16 @@ export function createFacilitySystem(content: Content): System<GameState, AppEve
   return (state) => {
     const p = state.pendingFacility;
     if (p === null || state.movement.path.length > 0) return { state, events: [] };
+    const events: AppEvent[] = [];
     const obj = content.objects.get(p.objectId);
     const next = { ...state, pendingFacility: null };
     const here = obj !== undefined && isAdjacentTo(state.movement.position, obj);
     const intent = here ? interactionFor(p.kind, p.optionId) : undefined;
     return {
-      state: intent?.ok ? applyIntent(next, { ...intent.value, objectId: p.objectId }) : next,
-      events: [],
+      state: intent?.ok
+        ? applyIntent(next, { ...intent.value, objectId: p.objectId }, events)
+        : next,
+      events,
     };
   };
 }

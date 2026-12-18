@@ -11,7 +11,7 @@ import {
   requirementsFor,
   tickFires,
 } from './logic';
-import { FACILITY_ITEMS, LIGHTABLE_LOGS, LIGHT_TICKS, STEP_ASIDE } from './data';
+import { ALTAR_MESSAGES, FACILITY_ITEMS, LIGHTABLE_LOGS, LIGHT_TICKS, STEP_ASIDE } from './data';
 import type { FireState, LightInput } from './types';
 
 const PANELS = ['bankPanel', 'depositPanel'];
@@ -33,6 +33,8 @@ describe('facility data', () => {
       expect(o.label).toBeTruthy();
       const i = o.intent;
       if (i.type === 'openPanel') expect(PANELS).toContain(i.panel);
+      else if (i.type === 'prayAtAltar')
+        expect(FACILITIES.map((f) => f.kind)).toContain(i.facilityId);
       else expect(RECIPE_GROUPS).toContain(i.recipeGroup);
     }
   });
@@ -238,5 +240,24 @@ describe('furnace and anvil', () => {
       expect(reachRuleFor(k)).toBe('adjacent4');
       expect(facilityDef(k)?.examine.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('altar', () => {
+  it('has Pray-at as the primary option with no requirements', () => {
+    expect(facilityDef('altar')?.name).toBe('Village shrine altar');
+    expect(optionsFor('altar').map((o) => o.label)).toEqual(['Pray-at']);
+    expect(requirementsFor('altar')).toEqual([]);
+    expect(reachRuleFor('altar')).toBe('adjacent4');
+  });
+  it('resolves to the prayAtAltar intent', () => {
+    const r = interactionFor('altar');
+    expect(r.ok && r.value).toEqual({ type: 'prayAtAltar', facilityId: 'altar' });
+    expect(interactionFor('altar', 'pray_at').ok).toBe(true);
+    expect(interactionFor('altar', 'nope').ok).toBe(false);
+  });
+  it('has chat messages', () => {
+    expect(ALTAR_MESSAGES.recharged).toContain('recharge');
+    expect(ALTAR_MESSAGES.alreadyFull).toContain('full');
   });
 });

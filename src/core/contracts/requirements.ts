@@ -1,4 +1,4 @@
-import type { Requirement } from './types';
+import type { QuestStatus, Requirement } from './types';
 
 /** Narrow read-only view of the game that requirements are checked against. */
 export interface RequirementContext {
@@ -6,6 +6,8 @@ export interface RequirementContext {
   itemCount(itemId: string): number;
   questDone(questId: string): boolean;
   flag(flagId: string): boolean;
+  /** Optional; when missing, `questDone` decides: complete or notStarted. */
+  questStatus?(questId: string): QuestStatus;
   /** Display name for an id; defaults to the id in Title case ("oak_logs" -> "Oak logs"). */
   name?(kind: 'skill' | 'item' | 'quest' | 'flag', id: string): string;
 }
@@ -48,6 +50,18 @@ export function evaluateRequirement(req: Requirement, ctx: RequirementContext): 
       current = met ? 'complete' : 'not complete';
       text = `Requires ${name('quest', req.questId)} (you: ${current})`;
       break;
+    case 'questStatus': {
+      const status: QuestStatus =
+        ctx.questStatus?.(req.questId) ?? (ctx.questDone(req.questId) ? 'complete' : 'notStarted');
+      const label = req.label ?? name('quest', req.questId);
+      met = status === req.status;
+      current = status;
+      const want = { notStarted: 'not started', inProgress: 'started', complete: 'complete' }[
+        req.status
+      ];
+      text = `Requires the quest ${label} to be ${want}`;
+      break;
+    }
     case 'flag':
       met = ctx.flag(req.flag);
       current = met ? 'yes' : 'no';

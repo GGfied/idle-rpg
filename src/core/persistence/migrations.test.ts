@@ -19,6 +19,7 @@ import fixtureV1 from './fixtures/save-v1.json?raw';
 import fixtureV2 from './fixtures/save-v2.json?raw';
 import fixtureV3 from './fixtures/save-v3.json?raw';
 import fixtureV4 from './fixtures/save-v4.json?raw';
+import fixtureV5 from './fixtures/save-v5.json?raw';
 
 /** Pass-through slice: the shape is each feature's concern; here we check what the codec hands over. */
 const raw = (key: string): SaveSlice<unknown> => ({
@@ -58,9 +59,9 @@ interface V1Data {
 const v1Data = (JSON.parse(fixtureV1) as { data: V1Data }).data;
 
 describe('save v1 -> v2 migration', () => {
-  it('is at version 5 with migrations for 1 to 4', () => {
-    expect(CURRENT_VERSION).toBe(5);
-    expect(Object.keys(migrations)).toEqual(['1', '2', '3', '4']);
+  it('is at version 6 with migrations for 1 to 5', () => {
+    expect(CURRENT_VERSION).toBe(6);
+    expect(Object.keys(migrations)).toEqual(['1', '2', '3', '4', '5']);
   });
 
   it('migrates the v1 fixture: empty bank, everything else intact', () => {
@@ -537,5 +538,100 @@ describe('save v4 -> v5 migration', () => {
       COMBAT_GEAR,
     );
     expect(gear.ok && gear.value).toMatchObject({ ...old, ammo: null, ammoCount: 0 });
+  });
+});
+
+describe('save v5 -> v6 migration', () => {
+  /** Tolerant quests slice like the app's: garbage -> default, never an error. */
+  const tolerantQuests: SaveSlice<{ quests: Record<string, unknown>; questPoints: number }> = {
+    key: 'quests',
+    serialize: (s) => s,
+    deserialize: (d) => {
+      const q = (d as { quests?: unknown } | null)?.quests;
+      const p = (d as { questPoints?: unknown } | null)?.questPoints;
+      if (typeof q !== 'object' || q === null || typeof p !== 'number') {
+        return ok({ quests: {}, questPoints: 0 });
+      }
+      return ok({ quests: q as Record<string, unknown>, questPoints: p });
+    },
+    defaultValue: () => ({ quests: {}, questPoints: 0 }),
+  };
+  const v6Schema = createSaveSchema({
+    inventory: raw('inventory'),
+    progression: raw('progression'),
+    movement: raw('movement'),
+    meta: raw('meta'),
+    bank: raw('bank'),
+    hp: raw('hp'),
+    prayer: raw('prayer'),
+    combat: { ...raw('combat'), defaultValue: () => ({ target: null }) },
+    monsters: raw('monsters'),
+    wallet: raw('wallet'),
+    equipment: raw('equipment'),
+    shops: { ...raw('shops'), defaultValue: () => ({ stock: 'default' }) },
+    quests: tolerantQuests,
+  });
+  const v5Data = (JSON.parse(fixtureV5) as { data: Record<string, unknown> }).data;
+  const emptyQuests = { quests: {}, questPoints: 0 };
+
+  it('loads the v5 fixture: every old value kept, quests empty', () => {
+    expect(decodeSave(v6Schema, fixtureV5)).toEqual(ok({ ...v5Data, quests: emptyQuests }));
+  });
+
+  it('keeps existing quests (never overwrites)', () => {
+    const quests = {
+      quests: { q1: { status: 'complete', step: 2, counters: {} } },
+      questPoints: 1,
+    };
+    const json = JSON.stringify({ version: 5, savedAt: 1, data: { ...v5Data, quests } });
+    expect(decodeSave(v6Schema, json)).toEqual(ok({ ...v5Data, quests }));
+  });
+
+  it.each([
+    ['a string', 'junk'],
+    ['null', null],
+    ['an array', []],
+    ['wrong field types', { quests: 5, questPoints: 'x' }],
+  ])('a garbage quests slice (%s) falls back to default, other slices intact', (_n, bad) => {
+    const json = JSON.stringify({ version: 6, savedAt: 1, data: { ...v5Data, quests: bad } });
+    expect(decodeSave(v6Schema, json)).toEqual(ok({ ...v5Data, quests: emptyQuests }));
+  });
+
+  it('migration returns a fresh object, known keys only, does not mutate', () => {
+    const input = Object.freeze({ ...v5Data, junk: 1 });
+    const out = migrations[5]!(input);
+    expect(out).not.toBe(input);
+    expect('quests' in input).toBe(false);
+    expect(out.junk).toBeUndefined();
+    expect(out.quests).toEqual(emptyQuests);
+  });
+
+  it('v5 fixture is realistic: combat/equipment/shops use the current serialized shapes', () => {
+    const r = decodeSave(v6Schema, fixtureV5);
+    expect(r.ok).toBe(true);
+    const v = (r.ok ? r.value : {}) as Record<string, unknown>;
+    expect(v.combat).toEqual({ target: null, playerNextAttack: 0, engaged: {} });
+    expect(v.equipment).toMatchObject({ ammo: null, ammoCount: 0 });
+    expect(v.shops).toEqual({ stock: {}, tick: 0 });
+    expect(v.quests).toEqual(emptyQuests);
+    for (const k of [
+      'inventory',
+      'progression',
+      'movement',
+      'meta',
+      'bank',
+      'hp',
+      'prayer',
+      'monsters',
+      'wallet',
+    ]) {
+      expect(typeof v[k]).toBe('object');
+      expect(v[k]).not.toBeNull();
+    }
+  });
+
+  it('v2 fixture chains through to v6 quests default', () => {
+    const r = decodeSave(v6Schema, fixtureV2);
+    expect(r.ok && (r.value as { quests: unknown }).quests).toEqual(emptyQuests);
   });
 });

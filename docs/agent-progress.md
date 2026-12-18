@@ -154,3 +154,23 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 13:53 persistence A2: ammo slot, no version bump; migrations tests use createEquipment() + pre-ammo save test; core 549 green, lint 0 — next: none
 - 13:55 hud A3 ammo slot: layout+label+qty badge+tests, mutant red — next: done
 - 13:55 graphics G2: plate gear polish (full/med helm, plate sheen+plate lines, pauldrons, tassets, kite shield, cape folds, 2D parity) — tsc/lint/render tests green, mutant red; next: main session review
+- 14:09 core PR0: CombatModifier + combineModifiers in core/contracts/modifiers.ts — next: prayer/combat consume
+- 14:15 story Q1: quest system (questTypes/quests + tests), mutant red, tsc/lint/build green — next: Q2 content
+- 14:13 combat PR2: playerModifiers in ctx, formulas mult, regen override, tests green, mutant red — next: integrator wires ctx.playerModifiers
+- 14:14 prayer PR1: 8 prayers, toggle/conflict/drain/altar/modifiers done, tests+lint+build green — next: integrator wiring
+- 14:17 facilities PR3a altar: def + prayAtAltar intent + messages, 39 tests green, mutant red — next: integrator wires, graphics altar model
+- 14:20 story Q2: 3 quests + dialogue hand-ins + questContent tests green, mutant red; lint/build blocked only by world (altar, prettier) — next: report
+- 14:19 map PR3b altar: village_altar (20,17) + shrine loc (19,17); tests green, mutant red — next: integrator wires render ObjectKind
+- 14:19 hud quests Q3: journal panel + quest-complete popup + Quests tab done, ui tests green, mutant red — next: integrator wires s.questJournal/questCompleteQueue
+- 14:20 npc Q2b: banker_f talk_to -> banker_f_greeting, ref list + test updated, mutant red — next: report
+- 14:21 core Q2c: questStatus requirement (type 'questStatus', ctx.questStatus?) done, tests+mutant red — next: story/integrator wire
+- 14:23 hud PR4: Prayer tab + orb glow/quick toggle done, tests+lint green — next: integrator wires store
+- 14:24 story Q2d: questStatus gating on offers/hand-ins + tests, mutant red — next: integrator wires questStatus hook
+- 14:25 sound S2 prayer/quest SFX: 6 synth defs + 6 EVENT_SOUNDS entries, tests green, mutant red — next: integrator emits prayerActivated/prayerDeactivated
+- 14:25 graphics PR5a: prayerIconSource (8 icons+locked) + world.setPrayers (overhead icons, aura, flash), tests+mutant red, lint/build green — next: integrator wires, hud uses icons, vfx 2D overhead
+- 14:28 persistence P8: save v6 (quests slice) migration + fixture v5 — next: integrator adds quests to SAVE_SCHEMA
+- 14:30 vfx PR5b: setPrayerFx 2D icons+glow+burst (prayerFx.ts/prayerLogic.ts), 74 tests green, mutant red, tsc/eslint ok — next: integrator wires WorldScene
+- 14:30 graphics PR3c altar: 2D ObjectKind altar + 3D carved altar (stone cell, runner, candles) done, tsc/lint/build green — next: integrator/qa
+- 14:38 integrator W1b: quests wired (SAVE_SCHEMA quests slice, store journal/queue, rewards, intents), npc.test fixed, 7 tests + mutant red; lint/test/build green — next: W1a prayer wiring
+- 17:29 persistence v5-fixture: combat/equipment/shops now current shapes + structural test, mutant red — next: integrator re-run
+- 17:35 integrator W1a+W1c: prayer wired (state, systems, combat mods, altar, toggles/events, 2D+3D fx, runtime audio forward) + v5 fixture test; lint/tsc/vitest(250 files)/build green — next: qa

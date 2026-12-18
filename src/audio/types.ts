@@ -23,7 +23,13 @@ export type SoundId =
   | 'playerHurt'
   | 'monsterMiss'
   | 'monsterDeath'
-  | 'playerDeath';
+  | 'playerDeath'
+  | 'prayerOn'
+  | 'prayerOff'
+  | 'prayersDepleted'
+  | 'prayerRecharged'
+  | 'questStarted'
+  | 'questCompleted';
 
 /** One synthesized layer: an oscillator sweep or a (filtered) noise burst. */
 export interface SoundLayer {

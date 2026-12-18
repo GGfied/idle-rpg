@@ -167,6 +167,8 @@ export class WorldScene extends Phaser.Scene {
   private mutations?: MutationObserver;
   private animator?: PlayerAnimator;
   private vfx?: Vfx;
+  /** The active prayer ids last sent to the vfx (identity-compared). */
+  private shownPrayers: readonly string[] = [];
   private animState: AnimState = 'idle';
   private offEvents?: () => void;
   private lastRecentre = 0;
@@ -464,6 +466,10 @@ export class WorldScene extends Phaser.Scene {
   /** Runs once per store change (every tick): moves tile targets, facing and stumps. */
   private syncFromState(s: AppState): void {
     const { game } = s;
+    if (game.activePrayers.active !== this.shownPrayers) {
+      this.shownPrayers = game.activePrayers.active;
+      this.vfx?.setPrayerFx(this.player, this.shownPrayers);
+    }
     if (game.ground !== this.lastGround) {
       this.lastGround = game.ground;
       this.groundItems?.sync(game.ground.items);

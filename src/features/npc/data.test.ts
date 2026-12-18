@@ -9,7 +9,7 @@ import {
 import type { NpcSpriteKey } from './types';
 
 // Ids other modules provide (mirror of story's dialogue ids and the HUD's panel ids).
-const KNOWN_DIALOGUE_IDS = ['banker_greeting', 'arms_trader_greeting'];
+const KNOWN_DIALOGUE_IDS = ['banker_greeting', 'banker_f_greeting', 'arms_trader_greeting'];
 const KNOWN_PANEL_IDS = ['bankPanel'];
 const SPRITE_KEYS: NpcSpriteKey[] = ['banker', 'banker_f', 'arms_trader'];
 
@@ -58,9 +58,23 @@ describe('npc definitions', () => {
     expect(banker?.options.map((o) => o.label)).toEqual(['Talk-to', 'Bank']);
   });
 
-  it('banker_f has the same options as banker', () => {
+  it.each([
+    ['banker', 'banker_greeting'],
+    ['banker_f', 'banker_f_greeting'],
+  ])('%s talks via %s and keeps the Bank option', (id, dialogueId) => {
+    const o = NPC_DEFS.find((d) => d.id === id)?.options;
+    expect(o?.find((x) => x.id === 'talk_to')?.intent).toEqual({ type: 'talk', dialogueId });
+    expect(o?.find((x) => x.id === 'bank')?.intent).toEqual({
+      type: 'openPanel',
+      panel: 'bankPanel',
+    });
+  });
+
+  it('banker_f has the same option labels as banker', () => {
     const get = (id: string) => NPC_DEFS.find((d) => d.id === id);
-    expect(get('banker_f')?.options).toEqual(get('banker')?.options);
+    expect(get('banker_f')?.options.map((o) => o.label)).toEqual(
+      get('banker')?.options.map((o) => o.label),
+    );
     expect(get('banker_f')?.examine).not.toBe(get('banker')?.examine);
   });
 

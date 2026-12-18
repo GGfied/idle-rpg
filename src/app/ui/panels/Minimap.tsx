@@ -21,6 +21,8 @@ import type { GameState } from '@app/game/types';
 import type { RockDefId } from '@features/world';
 import { CONTENT } from '@app/registry';
 import { useApp, useRuntime } from '@app/ui/context';
+import { quickPrayerTap } from '@app/ui/prayerView';
+import { slice as prayerSlice, useActivePrayers } from '@app/ui/panels/PrayerPanel';
 import { createMinimap3dFeed } from '@app/ui/minimap3dFeed';
 import { createLatestCell } from '@app/ui/providerCell';
 import { LOW_ENERGY_MESSAGE, runTapOutcome } from '@app/ui/runToggle';
@@ -268,9 +270,10 @@ interface OrbProps {
   onClick?: () => void;
   disabled?: boolean;
   pressed?: boolean;
+  glow?: boolean;
 }
 
-function Orb({ label, value, max, color, text, onClick, disabled, pressed }: OrbProps) {
+function Orb({ label, value, max, color, text, onClick, disabled, pressed, glow }: OrbProps) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
   return (
     <button
@@ -279,6 +282,7 @@ function Orb({ label, value, max, color, text, onClick, disabled, pressed }: Orb
       style={{ '--orb-color': color, '--orb-pct': `${pct}%` } as React.CSSProperties}
       aria-label={`${label} ${text ?? Math.floor(value)}`}
       aria-pressed={pressed}
+      data-glow={glow || undefined}
       disabled={!onClick}
       aria-disabled={disabled || undefined}
       onClick={onClick}
@@ -297,11 +301,34 @@ export function Orbs() {
   const running = useApp((s) => s.game.movement.running);
   const toggleRun = useApp((s) => s.toggleRun);
   const say = useApp((s) => s.say);
-  const { audio } = useRuntime();
+  const { audio, store } = useRuntime();
+  const activePrayers = useActivePrayers();
+  const setPrayers = useApp((s) => prayerSlice(s).setPrayers);
+  const setTab = useApp((s) => s.setTab);
+  const lastSet = useRef<string[]>([]);
+  const onPrayerOrb = () => {
+    audio.play('uiClick');
+    const a = quickPrayerTap(activePrayers, lastSet.current);
+    lastSet.current = a.remembered;
+    if (a.kind === 'off') setPrayers?.([]);
+    else if (a.kind === 'restore') setPrayers?.(a.ids);
+    else {
+      const st = store.getState();
+      if (st.tab !== 'prayer' || !st.panelOpen) setTab('prayer');
+    }
+  };
   return (
     <div className="orbs">
       <Orb label="Hit points" value={hp} max={getLevel(progression, 'hitpoints')} color="#c0392b" />
-      <Orb label="Prayer" value={prayer} max={getLevel(progression, 'prayer')} color="#2f7fd1" />
+      <Orb
+        label="Prayer"
+        value={prayer}
+        max={getLevel(progression, 'prayer')}
+        color="#2f7fd1"
+        glow={activePrayers.length > 0}
+        pressed={activePrayers.length > 0}
+        onClick={onPrayerOrb}
+      />
       <Orb
         label={running ? 'Run on' : 'Run off'}
         value={energy}

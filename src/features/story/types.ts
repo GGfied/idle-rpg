@@ -4,9 +4,12 @@ import type { Requirement, RequirementResult } from '@core/contracts';
 export type DialogueIntent =
   | { type: 'openPanel'; panel: string }
   | { type: 'giveItem'; itemId: string; count?: number }
+  /** Remove from the player's inventory (quest hand-ins); the dialogue gates it with an item requirement. */
+  | { type: 'takeItem'; itemId: string; count: number }
   | { type: 'grantXp'; skill: string; amount: number }
   | { type: 'setFlag'; flag: string }
-  | { type: 'startCombat'; npcId: string };
+  | { type: 'startCombat'; npcId: string }
+  | { type: 'startQuest'; questId: string };
 
 export interface ChoiceOption {
   text: string;

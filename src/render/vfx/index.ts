@@ -10,3 +10,4 @@ export type {
   VfxLimits,
   VfxMode,
 } from './types';
+export type { PrayerFxTarget } from './prayerFx';

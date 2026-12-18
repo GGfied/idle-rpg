@@ -1,4 +1,5 @@
 export {
+  ALTAR_MESSAGES,
   ASHES_ID,
   FACILITIES,
   FACILITY_ITEMS,
@@ -19,6 +20,7 @@ export {
   requirementsFor,
 } from './logic';
 export type {
+  AltarMessages,
   FacilityDef,
   FacilityError,
   FacilityIntent,

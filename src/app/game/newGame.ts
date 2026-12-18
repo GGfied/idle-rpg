@@ -11,8 +11,9 @@ import { applyStarterKits } from '@app/game/starterKits';
 import { COMBAT_SESSION_DEFAULT, createPlayerHp } from '@features/combat';
 import { SHOPS, defaultShops, defaultWallet } from '@features/economy';
 import { emptyMonstersState } from '@features/monsters';
+import { createQuests } from '@features/story';
 import { createMovementState } from '@features/movement';
-import { createBuryState, createPrayerPoints } from '@features/skills/prayer';
+import { createActivePrayers, createBuryState, createPrayerPoints } from '@features/skills/prayer';
 import { STARTING_ITEMS } from '@features/skills/woodcutting';
 import type { Content } from '@app/registry';
 import type { GameState, SavedGame } from '@app/game/types';
@@ -44,6 +45,9 @@ function baseGame(content: Content, progression: GameState['progression']): Game
     equipment: createEquipment(),
     shops: defaultShops(SHOPS),
     wallet: defaultWallet(),
+    quests: createQuests(),
+    flags: [],
+    activePrayers: createActivePrayers(),
     bury: createBuryState(),
     movement: createMovementState(content.spawn),
     gathering: createGatheringState(),
