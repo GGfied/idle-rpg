@@ -82,7 +82,7 @@ describe('worn gear', () => {
     updateActor(a, 0.1, 'on', Q);
     expect(find(a, 'weapon')!.visible).toBe(true);
     setActorAnim(a, 'attack');
-    updateActor(a, 0.25, 'on', Q);
+    updateActor(a, 0.35, 'on', Q);
     expect(find(a, 'weapon')!.rotation.x).toBeGreaterThan(0.3);
   });
 

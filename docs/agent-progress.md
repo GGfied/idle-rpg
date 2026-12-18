@@ -96,3 +96,8 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 03:24 integrator V2b: 3D minimap provider (store.minimap3d via modeSwitch) + smithing swingImpact + arms_trader look from spriteKey — done, tests green
 - 03:27 graphics V2b minimap overlay opts: terrain/rotation added, tests+mutant red, lint/test/build run — next: hud wires
 - 03:30 hud V2b: minimap 3D underlay + overlay yaw done, lint/test/build green — next: qa
+- 03:33 core version bump: 0.2.2 -> 0.2.3 in package.json + package-lock.json (idle-rpg and /tmp/ckpt2) — next: none
+- 04:00 graphics M1+M2: 2D monster art (10 monsters, 5 anims, front/back + mirror) + createMonsterView + tests; lint/test/build green, mutant red — next: integrator wires M3
+- 03:41 graphics 3d-combat-anim: attack 0.7/hit 0.4/death 0.8, tests+mutant done — next: integrator holds
+- 03:44 integrator M3: 2D monster views wired (scenes/monsterViews.ts, game/monsterSnaps.ts shared with 3D), 3D holds 780/470 — next: report
+- 03:50 core version-bump: 0.2.3 -> 0.2.4 (package.json, package-lock.json) — next: main session changelog

@@ -178,3 +178,14 @@ export {
 } from './worldEdge';
 export { setLabelKeepOuts } from './labelKeepOut';
 export type { KeepOutSet, KeepRect } from './labelKeepOut';
+export { createMonsterView, monsterHitBounds, MONSTER_FRAME_MS } from './monsterView';
+export type { MonsterView, MonsterViewOptions } from './monsterView';
+export {
+  MONSTER_ANIMS,
+  MONSTER_ART,
+  MONSTER_MODEL_KEYS,
+  MONSTER_SIDES,
+  monsterRects,
+  monsterExtent,
+} from './monsterArt';
+export type { MonsterAnim, MonsterModelKey, MonsterSide } from './monsterArt';

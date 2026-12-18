@@ -1,5 +1,6 @@
 /** The player figure in 3D: look from prefs, anim state from game state, hit/death from hp events, HP bar, motion pref. */
 import type { World3d } from '@render/three';
+import { ONE_SHOT_HOLD_MS } from './oneShot3d';
 import type { AnimState3d, MotionLevel3d } from '@render/three';
 import { PLAYER_LOOKS } from '@render/index';
 import { lookIdFromPrefs } from '@app/scenes/playerLook';
@@ -7,7 +8,6 @@ import { playerAnimFor } from '@app/game/playerAnim';
 import type { SceneDeps } from '@app/scenes/WorldScene';
 
 export const PLAYER_FIGURE = 'player';
-const HIT_HOLD_MS = 400;
 
 type Player3dWorld = Pick<
   World3d,
@@ -94,7 +94,7 @@ export function createPlayer3d(
       if ((e.type === 'hitLanded' || e.type === 'missed') && e.attacker.kind === 'player') {
         if (!dead) {
           world.setAnim(PLAYER_FIGURE, 'attack');
-          holdUntil = now() + HIT_HOLD_MS;
+          holdUntil = now() + ONE_SHOT_HOLD_MS.attack!;
           current = null;
         }
         continue;
@@ -110,7 +110,7 @@ export function createPlayer3d(
         dead = false;
         if (lastHp !== null && hp.current < lastHp) {
           world.setAnim(PLAYER_FIGURE, 'hit');
-          holdUntil = now() + HIT_HOLD_MS;
+          holdUntil = now() + ONE_SHOT_HOLD_MS.hit!;
           current = null;
         }
       }

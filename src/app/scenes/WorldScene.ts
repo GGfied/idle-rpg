@@ -46,7 +46,7 @@ import { startEffects, tilesInView } from '@render/effects';
 import type { EffectRunner, TileRect } from '@render/effects';
 import '@app/scenes/worldEffects';
 import { LIMITS_DESKTOP, LIMITS_MOBILE, createVfx } from '@render/vfx';
-import { setLabelKeepOuts } from '@render/index';
+import { createMonsterView, setLabelKeepOuts } from '@render/index';
 import { KEEP_OUT_SELECTORS, MIN_OPACITY, keepOutSet } from '@app/scenes/keepOutRects';
 import type { Vfx } from '@render/vfx';
 import { getMethod } from '@features/skills/fishing';
@@ -87,6 +87,9 @@ import type { NodeRef } from '@app/game/nodeMenu';
 import { flashEvent } from '@app/scenes/stopFlash';
 import { CONTENT } from '@app/registry';
 import { gatherNode } from '@app/game/gatherNode';
+import { monsterMenuFor, selectMonsterSnaps } from '@app/game/monsterSnaps';
+import { createMonsterViews } from '@app/scenes/monsterViews';
+import type { MonsterViews } from '@app/scenes/monsterViews';
 import type { AppEvent } from '@app/registry';
 import type { AppState, AppStore, MenuOption } from '@app/store';
 
@@ -112,6 +115,8 @@ interface Hit {
 }
 
 const START_ZOOM = 1.5;
+/** How long the player holds the swing pose after a melee attack (ms). */
+const MELEE_POSE_MS = 500;
 /** Chunks around the player that are drawn and given entity views. */
 const WINDOW_RADIUS = 1;
 /** Paint a chunk this many world px before it scrolls into view. */
@@ -128,6 +133,9 @@ export class WorldScene extends Phaser.Scene {
   private player!: PlayerView;
   private views!: ChunkViews;
   private nodes?: NodeViews;
+  private monsters?: MonsterViews;
+  /** Until this time (ms) the player plays the closest existing swing (the pickaxe pose) for a melee attack. */
+  private meleeUntil = 0;
   /** Gather session after the previous tick (mining swings are read off what the tick did). */
   private fishToolKind: string | undefined;
   private prevSession: SessionSnap | null = null;
@@ -240,6 +248,18 @@ export class WorldScene extends Phaser.Scene {
     this.cam = cam;
     this.watchVisibleArea();
 
+    this.monsters = createMonsterViews({
+      deps: this.deps,
+      create: (opts) => createMonsterView(this, opts),
+      select: selectMonsterSnaps,
+      attack: (id) => this.deps.store.getState().attackMonster(id),
+      menu: (id) => monsterMenuFor(this.deps.store, id),
+      tileToWorld: isoProjection.tileToWorld,
+      labelsOn: () => !this.deps.store.getState().prefs.hud.hidden,
+      onPlayerSwing: () => {
+        this.meleeUntil = performance.now() + MELEE_POSE_MS;
+      },
+    });
     this.syncFromState(state);
     this.offEvents = this.deps.onEvents((events) => this.onTickEvents(events));
     this.unsubscribe = store.subscribe((s) => {
@@ -280,8 +300,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Per frame: only interpolates drawing between the previous and current tile. */
-  override update(time: number): void {
+  override update(time: number, delta: number): void {
     this.placePlayer(this.deps.alpha());
+    this.monsters?.frame(delta);
     this.ensureGround();
     this.animate(time);
     this.flicker?.update(time);
@@ -339,7 +360,11 @@ export class WorldScene extends Phaser.Scene {
   private animate(time: number): void {
     const g = this.deps.store.getState().game;
     const moving = this.trail.from.x !== this.trail.to.x || this.trail.from.y !== this.trail.to.y;
-    const { toolKind, ...animIn } = playerAnimFor(g, moving);
+    const swinging = performance.now() < this.meleeUntil;
+    const base = playerAnimFor(g, moving);
+    const { toolKind, ...animIn } = swinging
+      ? { ...base, gathering: true, toolKind: 'pickaxe' }
+      : base;
     this.fireAction = playerAction(g);
     this.animState = nextAnimState(this.animState, { ...animIn, toolKind });
     const level = (skill: string): number =>
@@ -624,6 +649,12 @@ export class WorldScene extends Phaser.Scene {
       return (w && objectAtPoint(w.x, w.y, this.targets, this.isOpaqueAt)) || {};
     };
 
+    // Monsters beat whatever tile or object is under them.
+    const monsterAt = (clientX: number, clientY: number): string | null => {
+      const w = clientToWorld(clientX, clientY, canvas.getBoundingClientRect(), canvas, cam);
+      return (w && this.monsters?.hitAt(w.x, w.y)) || null;
+    };
+
     // Ground items are drawn under figures but tapped first: they are small and sit on a tile.
     const groundAt = (clientX: number, clientY: number): string | null => {
       const w = clientToWorld(clientX, clientY, canvas.getBoundingClientRect(), canvas, cam);
@@ -637,6 +668,18 @@ export class WorldScene extends Phaser.Scene {
         store.closeMenu();
         store.cancelUse();
         store.takeGroundItem(groundId);
+        return;
+      }
+      const monsterId = monsterAt(x, y);
+      if (monsterId) {
+        const store = this.deps.store.getState();
+        const m = this.deps.store.getState().game.monsters.instances[monsterId];
+        if (m) {
+          const at = isoProjection.tileToWorld(m.pos.x, m.pos.y);
+          this.vfx?.clickMarker(at.x, at.y, 'interact');
+        }
+        store.cancelUse();
+        this.monsters?.tap(monsterId);
         return;
       }
       const hit = hitAt(x, y);
@@ -688,6 +731,11 @@ export class WorldScene extends Phaser.Scene {
         const store = this.deps.store.getState();
         const name = CONTENT.items.get(groundItem.itemId)?.name ?? groundItem.itemId;
         store.openMenu({ x, y, ...groundOptions(store, groundItem, name) });
+        return;
+      }
+      const monsterId = monsterAt(x, y);
+      if (monsterId) {
+        this.monsters?.menu(monsterId, x, y);
         return;
       }
       const { tree, rock, spot, obj, npc, fire } = hitAt(x, y);
@@ -770,6 +818,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private teardown(): void {
+    this.monsters?.destroy();
+    this.monsters = undefined;
     this.nodes?.destroy();
     this.nodes = undefined;
     this.water?.destroy();

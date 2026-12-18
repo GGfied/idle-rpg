@@ -1,9 +1,13 @@
 /** Monster figures in 3D: spawn/move/die from a state selector, swings and splats from combat events. */
 import type { World3d } from '@render/three';
+import { ONE_SHOT_HOLD_MS } from './oneShot3d';
 import type { AnimState3d } from '@render/three';
 import { advanceTrail, renderPosition, startTrail } from '@app/scenes/renderTrail';
 import type { Trail } from '@app/scenes/renderTrail';
 import type { GameState } from '@app/game/types';
+import type { MonsterSnap } from '@app/game/monsterSnaps';
+
+export type { MonsterSnap };
 import type { MenuOption } from '@app/store';
 import type { SceneDeps } from '@app/scenes/WorldScene';
 import { nameplatesOn, vfxOn } from './feedback3d';
@@ -11,26 +15,8 @@ import { PLAYER_FIGURE } from './player3d';
 
 export const MONSTER_PREFIX = 'mon:';
 export const DEATH_MS = 1500;
-const ONE_SHOT_MS = 400;
 export const SPLAT_HIT = '#ff4040';
 export const SPLAT_MISS = '#4aa8ff';
-
-/** One monster instance as the scene needs it (dead ones stay listed until the death anim ends). */
-export interface MonsterSnap {
-  id: string;
-  /** Monster model key / def id: the renderer picks the body plan from it. */
-  kind: string;
-  x: number;
-  y: number;
-  size?: number;
-  hp: number;
-  maxHp: number;
-  inCombat: boolean;
-  dead?: boolean;
-  /** Nameplate text and colour (level difference vs the player). */
-  label?: string;
-  labelColor?: string;
-}
 
 export interface MonsterHooks {
   select(game: GameState): readonly MonsterSnap[];
@@ -94,7 +80,7 @@ export function createMonsters3d(
     if (!l || l.gone || l.diedAt !== null) return;
     world.setAnim(pid, anim);
     l.applied = null;
-    l.holdUntil = now() + ONE_SHOT_MS;
+    l.holdUntil = now() + (ONE_SHOT_HOLD_MS[anim] ?? 400);
   };
   const plates = (pid: string, l: Live): void => {
     const on = nameplatesOn(deps.store.getState().prefs);

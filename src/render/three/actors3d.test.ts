@@ -125,7 +125,7 @@ describe('animation', () => {
     const orig = colorOf(skin);
     w.setAnim('p', 'hit');
     w.render(0.05);
-    expect(colorOf(skin)).toBe(0xe03030);
+    expect([0xffffff, 0xff2a2a]).toContain(colorOf(skin));
     for (let i = 0; i < 20; i++) w.render(0.05);
     expect(colorOf(skin)).toBe(orig);
   });

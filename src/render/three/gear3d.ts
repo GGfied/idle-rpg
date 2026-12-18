@@ -214,7 +214,7 @@ function g_weaponVisible(rig: Rig): void {
 
 /** Re-collect meshes so the hit flash covers worn gear. */
 function refreshMeshes(a: Actor): void {
-  a.flashed = false;
+  a.flashed = null;
   const meshes: THREE.Mesh[] = [];
   a.rig.body.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);

@@ -2,6 +2,27 @@
 
 ## 2026-12-18
 
+### v0.2.4 · 2026-12-18 SGT
+
+**Monsters in 2D, readable 3D combat animations**
+
+#### Added
+
+- **Monsters in the 2D world** - all 10 monsters drawn as original pixel art with idle, walk, attack, hit and death
+  frames; tap to attack (red marker), long-press for Attack / Examine / Cancel; HP bars and level-coloured
+  nameplates. (2D damage numbers and a proper 2D player attack swing come next; the player uses the mining swing for
+  now.)
+
+#### Fixed
+
+- **3D combat animations were cut off** - the scene snapped back to idle before the swing finished, so attacks looked
+  like nothing happened. Swings now play in full.
+
+#### Changed
+
+- **3D combat poses** - longer (0.7 s) attacks with a wind-up, lunge and weapon arc; animals rear up and lunge, birds
+  peck, slimes squash and stretch; hits knock back with a white-then-red flash; deaths stagger and topple.
+
 ### v0.2.3 · 2026-12-18 SGT
 
 **Smithing, a village smithy, 3D-looking HUD and icons, smaller labels**

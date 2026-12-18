@@ -115,6 +115,20 @@ describe('player3d', () => {
     expect(anims(s.world)).toEqual(['death']);
   });
 
+  it('the swing holds for the full 0.7 s render one-shot before the base pose returns', () => {
+    const s = setup();
+    const me = { kind: 'player' };
+    const mon = { kind: 'monster', id: 'g1' };
+    s.time(0);
+    s.emit([{ type: 'hitLanded', attacker: me, defender: mon, damage: 2 }]);
+    s.time(720);
+    s.player.frame(false);
+    expect(anims(s.world)).toEqual(['attack']);
+    s.time(820);
+    s.player.frame(false);
+    expect(anims(s.world)).toEqual(['attack', 'idle']);
+  });
+
   it('the players swing plays attack, a monster swing does not', () => {
     const s = setup();
     const me = { kind: 'player' } as const;

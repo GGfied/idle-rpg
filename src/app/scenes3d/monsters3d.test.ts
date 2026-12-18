@@ -131,6 +131,17 @@ describe('monsters3d', () => {
     expect(s.world.setAnim).toHaveBeenLastCalledWith('mon:g1', 'idle');
   });
 
+  it('the monster swing is not cut off before the render one-shot (0.7 s) finishes', () => {
+    const s = setup();
+    s.emit([{ type: 'hitLanded', attacker: G1, defender: ME, damage: 1 }]);
+    s.time(720);
+    s.m.frame();
+    expect(s.world.setAnim).toHaveBeenLastCalledWith('mon:g1', 'attack');
+    s.time(820);
+    s.m.frame();
+    expect(s.world.setAnim).toHaveBeenLastCalledWith('mon:g1', 'idle');
+  });
+
   it('death plays death, removes after the delay, and a respawn adds it again', () => {
     const s = setup();
     s.update([{ ...s.first, hp: 0, dead: true }]);

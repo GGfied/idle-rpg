@@ -57,10 +57,10 @@ export interface FigureRect {
   color: number;
 }
 
-const NONE = -1;
-type Ramp = readonly [deep: number, shade: number, mid: number, hi: number];
+export const NONE = -1;
+export type Ramp = readonly [deep: number, shade: number, mid: number, hi: number];
 
-function mix(a: number, b: number, t: number): number {
+export function mix(a: number, b: number, t: number): number {
   const r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
   const g = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
   const bl = Math.round((a & 255) * (1 - t) + (b & 255) * t);
@@ -69,7 +69,7 @@ function mix(a: number, b: number, t: number): number {
 
 const rampCache = new Map<string, Ramp>();
 /** Four tones of one colour: deep, shade, mid (the colour itself), highlight. `warm` shifts skin shadows red. */
-function ramp(base: number, warm = false): Ramp {
+export function ramp(base: number, warm = false): Ramp {
   const key = `${base}:${warm}`;
   let r = rampCache.get(key);
   if (!r) {
@@ -81,11 +81,11 @@ function ramp(base: number, warm = false): Ramp {
 }
 
 /** Pick a tone from a light value: > 0.55 highlight, > -0.05 mid, > -0.55 shade, else deep. */
-function tone(r: Ramp, lum: number): number {
+export function tone(r: Ramp, lum: number): number {
   return lum > 0.55 ? r[3] : lum > -0.05 ? r[2] : lum > -0.55 ? r[1] : r[0];
 }
 
-class Grid {
+export class Grid {
   readonly c: Int32Array;
   constructor(
     readonly w = FIG_W,
@@ -115,7 +115,7 @@ function block(g: Grid, y0: number, y1: number, l: number, r: number, rp: Ramp, 
 }
 
 /** Sphere-shaded ellipse; `paint` may override a cell's colour (hair, face parts). */
-function ellipse(
+export function ellipse(
   g: Grid,
   cx: number,
   cy: number,
@@ -392,7 +392,7 @@ export function paintFigure(look: FigureLook, view: FigureView): Int32Array {
 }
 
 /** One-cell dark outline around the silhouette, tinted by the cell it hugs. */
-function outline(g: Grid): void {
+export function outline(g: Grid): void {
   const out: [number, number, number][] = [];
   for (let y = 0; y < g.h; y++) {
     for (let x = 0; x < g.w; x++) {
@@ -415,7 +415,7 @@ function outline(g: Grid): void {
 }
 
 /** Merge same-colour neighbours into rectangles; `ox`/`oy` = art px of the grid's top-left corner. */
-function gridRects(g: Grid, ox: number, oy: number): FigureRect[] {
+export function gridRects(g: Grid, ox: number, oy: number): FigureRect[] {
   const open: FigureRect[] = [];
   const done: FigureRect[] = [];
   for (let y = 0; y < g.h; y++) {

@@ -1,6 +1,9 @@
 # graphics memory
 Full history: docs/archive/agent-memory-graphics-2026-10-09.md
+- 2026-12-18 3D combat anim (anim3d.ts): attack 0.7 s = windEnv/strikeEnv envelopes (ATTACK_WINDUP_END 0.29, PEAK 0.46) per body plan via r.plan/r.arms; ONE_SHOT exported so integrator holds >= +60 ms. Changing a one-shot length breaks old tests that sample fixed seconds (gear3d, actors3d flash colour): grep tests for updateActor times. Hit flash = unlit MeshBasic white pop then red (Actor.flashed is now a Material|null).
 - 2026-12-18 minimap overlay: rotate via a wrapped Frame.tileToPx so markers + label anchors share one path (text stays upright for free); new ctx methods on Minimap2D must be optional (test fakes lack them); a label near centre gets nudged by the player keepout, so test rotated labels >=5 tiles out.
+
+- 2026-12-18 2D monsters: render/monsterArt.ts (data table MONSTER_ART by modelKey, 5 plans quad/bird/spider/bat/humanoid, limb()/rotateOnto/squashY in monsterRaster.ts, outline LAST) + monsterView.ts. Death = rotate 90 (humanoid) or flip 180 + squashY (animals; a plain flip keeps full height). Scatter-noise spots read as sheep: use explicit patch ellipses. render tests can't import @features (lint): hand-pin id lists. Preview: esbuild /tmp/gfxm/sheet.ts -> PPM -> convert -resize.
 
 ## Workflow and verification
 - Keep render logic pure (painters -> RGBA/rects, no Phaser), Phaser files thin with `import type Phaser`; tests use small fake scenes.

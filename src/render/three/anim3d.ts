@@ -1,12 +1,15 @@
 import * as THREE from 'three';
-import { mat, type Rig } from './figure3d';
+import type { Rig } from './figure3d';
 
 export type AnimState3d =
   'idle' | 'walk' | 'run' | 'chop' | 'mine' | 'fish' | 'cook' | 'attack' | 'hit' | 'death';
 export type MotionLevel3d = 'on' | 'reduced' | 'off';
 
-/** One-shot durations in seconds (at speed 1). */
-const ONE_SHOT: Partial<Record<AnimState3d, number>> = { attack: 0.5, hit: 0.35, death: 0.9 };
+/** One-shot durations in seconds (at speed 1). Holds in app/scenes3d/oneShot3d.ts must be >= these + ~60 ms. */
+export const ONE_SHOT: Partial<Record<AnimState3d, number>> = { attack: 0.7, hit: 0.4, death: 0.8 };
+/** Attack timeline as fractions of ONE_SHOT.attack: wind-up ends (~0.2 s), strike peaks, then recovery. */
+export const ATTACK_WINDUP_END = 0.29;
+export const ATTACK_STRIKE_PEAK = 0.46;
 const BAR_W = 0.8;
 const BAR_H = 0.09;
 const BAR_BACK = new THREE.MeshBasicMaterial({ color: 0x1a1a1a, depthTest: false });
@@ -14,7 +17,11 @@ const BAR_GOOD = new THREE.MeshBasicMaterial({ color: 0x4ac04a, depthTest: false
 const BAR_LOW = new THREE.MeshBasicMaterial({ color: 0xd04030, depthTest: false });
 const BAR_GEO = new THREE.PlaneGeometry(1, 1);
 const BAR_FILL_GEO = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0);
-const FLASH = mat(0xe03030);
+const FLASH = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+const POP = new THREE.MeshBasicMaterial({ color: 0xffffff });
+/** Hit flash: white pop first, then red, as fractions of the hit one-shot. */
+const POP_END = 0.18;
+const FLASH_END = 0.7;
 const noRaycast = () => {};
 
 export interface Actor {
@@ -27,7 +34,7 @@ export interface Actor {
   prog: number;
   bar: THREE.Group | null;
   barFill: THREE.Mesh | null;
-  flashed: boolean;
+  flashed: THREE.Material | null;
   /** Original materials for the hit flash. */
   meshes: THREE.Mesh[];
   origMats: THREE.Material[];
@@ -47,7 +54,7 @@ export function createActor(rig: Rig, id: string): Actor {
     prog: 0,
     bar: null,
     barFill: null,
-    flashed: false,
+    flashed: null,
     meshes,
     origMats: meshes.map((m) => m.material as THREE.Material),
   };
@@ -115,10 +122,57 @@ function hideWeapon(r: Rig): void {
   if (w) w.visible = false;
 }
 
-function setFlash(a: Actor, on: boolean): void {
-  if (a.flashed === on) return;
-  a.flashed = on;
-  for (let i = 0; i < a.meshes.length; i++) a.meshes[i]!.material = on ? FLASH : a.origMats[i]!;
+function setFlash(a: Actor, m: THREE.Material | null): void {
+  if (a.flashed === m) return;
+  a.flashed = m;
+  for (let i = 0; i < a.meshes.length; i++) a.meshes[i]!.material = m ?? a.origMats[i]!;
+}
+
+const sstep = (x: number, a: number, b: number) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+/** Wind-up envelope (0 -> 1 by ATTACK_WINDUP_END, 0 again by the strike peak) and strike envelope. */
+const windEnv = (p: number) =>
+  sstep(p, 0, ATTACK_WINDUP_END) * (1 - sstep(p, ATTACK_WINDUP_END, ATTACK_STRIKE_PEAK));
+const strikeEnv = (p: number) =>
+  sstep(p, ATTACK_WINDUP_END, ATTACK_STRIKE_PEAK) * (1 - sstep(p, ATTACK_STRIKE_PEAK, 1));
+
+/** Attack pose per body plan; w/k = wind-up/strike envelopes already scaled by amp. */
+function attackPose(r: Rig, w: number, k: number, amp: number): void {
+  const b = r.body;
+  const right = r.arms[1];
+  const left = r.arms[0];
+  if (r.plan === 'blob') {
+    // Squash down, then stretch tall and lunge.
+    b.scale.y = 1 - 0.4 * w + 0.35 * k;
+    b.scale.x = b.scale.z = 1 + 0.3 * w - 0.2 * k;
+    b.position.z = 0.45 * k;
+    b.position.y = 0.15 * k;
+  } else if (r.plan === 'bird') {
+    // Wings flare back, then a peck with a flap.
+    for (const wing of r.wings)
+      wing.rotation.z = (wing.userData.side as number) * (1.0 * w - 0.7 * k);
+    b.rotation.x = -0.3 * w + 0.8 * k;
+    b.position.z = 0.4 * k - 0.1 * w;
+    b.position.y = 0.1 * w;
+  } else if (r.arms.length === 0) {
+    // Quadruped / insect: rear up, then lunge with a head dip.
+    b.rotation.x = -0.55 * w + 0.4 * k;
+    b.position.y = 0.12 * w;
+    b.position.z = -0.12 * w + 0.45 * k;
+    for (let i = 0; i < r.legs.length; i++) r.legs[i]!.rotation.x = (r.legPhase[i] ?? 1) * 0.6 * k;
+  } else {
+    const weapon = r.gear?.get('weapon');
+    const armed = !!weapon && weapon.visible;
+    b.rotation.y = 0.4 * w - 0.35 * k;
+    b.rotation.x = -0.15 * w + 0.35 * k;
+    b.position.z = -0.08 * w + 0.45 * k;
+    if (right) right.rotation.x = 1.0 * w - (armed ? 2.4 : 2.7) * k;
+    if (left) left.rotation.x = -0.4 * w - 0.8 * k;
+    // Armed: blade raised back, then arcs down through the strike.
+    if (weapon) weapon.rotation.x = -0.8 * w * (amp > 0 ? 1 : 0) + 1.4 * k;
+  }
 }
 
 /** Deterministic pose for (state, t, prog); amp scales the looping motion (1 on, 0.5 reduced, 0 off). */
@@ -175,26 +229,23 @@ function pose(a: Actor, amp: number): void {
       if (right) right.rotation.x = -1.25 + Math.sin(t * 8) * 0.15 * amp;
       if (left) left.rotation.x = -1.25 - Math.sin(t * 8) * 0.15 * amp;
       break;
-    case 'attack': {
-      const s = amp > 0 ? Math.sin(prog * Math.PI) : 0;
-      const armed = !!r.gear?.get('weapon');
-      if (right) right.rotation.x = (armed ? -1.7 : -2.2) * s;
-      // Armed: the blade points forward and chops down through the swing.
-      if (armed) r.gear!.get('weapon')!.rotation.x = 0.9 * s;
-      r.body.position.z = 0.25 * s;
-      r.body.rotation.x = 0.2 * s;
+    case 'attack':
+      if (amp > 0) attackPose(r, windEnv(prog) * amp, strikeEnv(prog) * amp, amp);
       break;
-    }
     case 'hit': {
-      const s = amp > 0 ? Math.sin(prog * Math.PI) : 0;
-      r.body.position.z = -0.15 * s;
-      r.body.rotation.x = -0.3 * s;
+      const s = amp > 0 ? Math.sin(prog * Math.PI) * amp : 0;
+      r.body.position.z = -0.3 * s;
+      r.body.rotation.x = -0.5 * s;
       break;
     }
     case 'death': {
-      const e = amp > 0 ? 1 - (1 - prog) * (1 - prog) : 1;
-      r.body.rotation.z = (Math.PI / 2) * e;
+      // Stagger back, topple sideways with a small overshoot, then hold.
+      const e = amp > 0 ? 1 - Math.pow(1 - prog, 3) : 1;
+      const bounce = amp > 0 ? Math.sin(prog * Math.PI) * 0.12 : 0;
+      r.body.rotation.z = (Math.PI / 2) * (e + bounce);
+      r.body.rotation.x = -0.25 * Math.sin(Math.min(1, prog * 2) * Math.PI) * amp;
       r.body.position.y = 0.15 * e;
+      r.body.position.z = -0.2 * e * amp;
       break;
     }
   }
@@ -219,7 +270,14 @@ export function updateActor(
   }
   if (level === 'off' && a.state === 'death') a.prog = 1;
   pose(a, amp);
-  setFlash(a, a.state === 'hit' && level !== 'off');
+  setFlash(
+    a,
+    a.state === 'hit' && level !== 'off' && a.prog < FLASH_END
+      ? a.prog < POP_END
+        ? POP
+        : FLASH
+      : null,
+  );
   if (a.bar?.visible && a.rig.group.parent) {
     // Face the camera regardless of the actor's yaw.
     a.bar.quaternion.copy(camQuat);
