@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { hash01, merge, vertexMat, type Piece } from './nodes3d';
 import { hitProxy } from './props3d';
+import { trackShared } from './sharedResources3d';
 
 /** At most this many fires cast light; the lights are pooled so the shader never recompiles. */
 export const MAX_FIRE_LIGHTS = 4;
@@ -18,16 +19,18 @@ const logGeo = (() => {
     color: 0x3a3a3e,
     pos: [0.3, 0.05, 0.1],
   });
-  return merge(pieces);
+  return trackShared(merge(pieces));
 })();
-const FLAME_OUTER = new THREE.MeshBasicMaterial({ color: 0xff7a1c });
-const FLAME_INNER = new THREE.MeshBasicMaterial({ color: 0xffd23a });
+const FLAME_OUTER = trackShared(new THREE.MeshBasicMaterial({ color: 0xff7a1c }));
+const FLAME_INNER = trackShared(new THREE.MeshBasicMaterial({ color: 0xffd23a }));
 const FLAMES: { r: number; h: number; x: number; z: number; inner: boolean }[] = [
   { r: 0.2, h: 0.62, x: 0, z: 0, inner: false },
   { r: 0.13, h: 0.5, x: 0.1, z: 0.06, inner: true },
   { r: 0.1, h: 0.38, x: -0.1, z: -0.07, inner: false },
 ];
-const flameGeos = FLAMES.map((f) => new THREE.ConeGeometry(f.r, f.h, 6).translate(0, f.h / 2, 0));
+const flameGeos = FLAMES.map((f) =>
+  trackShared(new THREE.ConeGeometry(f.r, f.h, 6).translate(0, f.h / 2, 0)),
+);
 
 export interface FireHandle3d {
   group: THREE.Group;

@@ -4,9 +4,9 @@ import { tileColor, type TilePalette } from '@render/palette';
 import { PALETTE_3D, WATER_OPACITY_3D } from './palette3d';
 import { cellIndex, patchAtlas } from './texture3d';
 import { vnoise } from './paint3d';
+import { SEABED_Y, SHORE_SUB, WATER_SURFACE_Y, isShoreTile, shoreHeight } from './shore3d';
 
-export const WATER_SURFACE_Y = -0.12;
-export const SEABED_Y = -0.45;
+export { WATER_SURFACE_Y, SEABED_Y };
 const WATER_COLOR = 0x346c72;
 /** Ground texture repeats once per this many tiles. */
 const TEX_TILES = 2;
@@ -40,52 +40,111 @@ const NEIGHBOURS = [
 ] as const;
 
 const ch = (c: number, s: number) => (c >> s) & 255;
+const smooth01 = (a: number, b: number, v: number): number => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** One tile as an n x n grid of sub-quads; every vertex value is a function of its world position. */
+interface GridSpec {
+  x: number;
+  z: number;
+  n: number;
+  cell: number;
+  cell2: number;
+  y(wx: number, wz: number): number;
+  /** Colour (sRGB hex) at the sub-vertex with tile fractions (fx, fz). */
+  color(wx: number, wz: number, fx: number, fz: number): number;
+  mix(fx: number, fz: number): number;
+  /** Optional linear brightness multiplier (wet sand). */
+  shade?(wx: number, wz: number): number;
+  /** Optional surface normal source: slope from finite differences of y. */
+  sloped?: boolean;
+  /** Water depth attribute (surface minus terrain); makes the builder emit aShore. */
+  shore?(wx: number, wz: number): number;
+}
 
 class QuadBuilder {
   pos: number[] = [];
+  nor: number[] = [];
   col: number[] = [];
   uv: number[] = [];
   cell: number[] = [];
   cell2: number[] = [];
   mix: number[] = [];
+  shore: number[] = [];
   idx: number[] = [];
-  /** colors/mixes: 4 corner values (x,z), (x+1,z), (x+1,z+1), (x,z+1). */
-  quad(
-    x: number,
-    y: number,
-    z: number,
-    colors: readonly number[],
-    cell: number,
-    cell2: number,
-    mixes: readonly number[],
-  ): void {
+  hasShore = false;
+  grid(g: GridSpec): void {
+    const { n } = g;
     const b = this.pos.length / 3;
-    this.pos.push(x, y, z, x + 1, y, z, x + 1, y, z + 1, x, y, z + 1);
     const k = 1 / TEX_TILES;
-    this.uv.push(x * k, z * k, (x + 1) * k, z * k, (x + 1) * k, (z + 1) * k, x * k, (z + 1) * k);
-    for (let i = 0; i < 4; i++) {
-      // Hex values are sRGB; the renderer outputs sRGB, so vertex colours must be linear.
-      TMP.setHex(colors[i]!);
-      this.col.push(TMP.r, TMP.g, TMP.b);
-      this.cell.push(cell);
-      this.cell2.push(cell2);
-      this.mix.push(mixes[i]!);
+    const e = 0.05;
+    for (let j = 0; j <= n; j++) {
+      for (let i = 0; i <= n; i++) {
+        const fx = i / n;
+        const fz = j / n;
+        const wx = g.x + fx;
+        const wz = g.z + fz;
+        const y = g.y(wx, wz);
+        this.pos.push(wx, y, wz);
+        if (g.sloped) {
+          const dx = (g.y(wx + e, wz) - g.y(wx - e, wz)) / (2 * e);
+          const dz = (g.y(wx, wz + e) - g.y(wx, wz - e)) / (2 * e);
+          const l = Math.hypot(dx, 1, dz);
+          this.nor.push(-dx / l, 1 / l, -dz / l);
+        } else this.nor.push(0, 1, 0);
+        this.uv.push(wx * k, wz * k);
+        // Hex values are sRGB; the renderer outputs sRGB, so vertex colours must be linear.
+        TMP.setHex(g.color(wx, wz, fx, fz));
+        if (g.shade) TMP.multiplyScalar(g.shade(wx, wz));
+        this.col.push(TMP.r, TMP.g, TMP.b);
+        this.cell.push(g.cell);
+        this.cell2.push(g.cell2);
+        this.mix.push(g.mix(fx, fz));
+        this.shore.push(g.shore ? g.shore(wx, wz) : 0);
+      }
     }
-    this.idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+    if (g.shore) this.hasShore = true;
+    const w = n + 1;
+    for (let j = 0; j < n; j++) {
+      for (let i = 0; i < n; i++) {
+        const a = j * w + i;
+        this.idx.push(b + a, b + a + w + 1, b + a + 1, b + a, b + a + w, b + a + w + 1);
+      }
+    }
   }
   mesh(material: THREE.Material): THREE.Mesh {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     geo.setAttribute('aUv', new THREE.Float32BufferAttribute(this.uv, 2));
     geo.setAttribute('aCell', new THREE.Float32BufferAttribute(this.cell, 1));
     geo.setAttribute('aCell2', new THREE.Float32BufferAttribute(this.cell2, 1));
     geo.setAttribute('aMix', new THREE.Float32BufferAttribute(this.mix, 1));
+    if (this.hasShore) geo.setAttribute('aShore', new THREE.Float32BufferAttribute(this.shore, 1));
     geo.setIndex(this.idx);
-    geo.computeVertexNormals();
     return new THREE.Mesh(geo, material);
   }
 }
+
+const lerpHex = (c: readonly number[], fx: number, fz: number): number => {
+  let out = 0;
+  for (const s of [16, 8, 0]) {
+    const top = ch(c[0]!, s) * (1 - fx) + ch(c[1]!, s) * fx;
+    const bot = ch(c[3]!, s) * (1 - fx) + ch(c[2]!, s) * fx;
+    out = (out << 8) | Math.round(top * (1 - fz) + bot * fz);
+  }
+  return out;
+};
+const lerpMix = (m: readonly number[], fx: number, fz: number): number =>
+  (m[0]! * (1 - fx) + m[1]! * fx) * (1 - fz) + (m[3]! * (1 - fx) + m[2]! * fx) * fz;
+/** Depth of the terrain below the water surface at a point (> 0 under water). */
+const depthAt = (src: TileSource, wx: number, wz: number): number =>
+  WATER_SURFACE_Y - shoreHeight(src, wx, wz);
+/** Deepest value the foam/shallow gradient cares about. */
+const MAX_SHORE = SEABED_Y * -1 + WATER_SURFACE_Y;
 
 /** Build merged ground meshes: one land mesh per chunk plus one water mesh per chunk with water. */
 export function buildGround(src: TileSource, opts: GroundOptions): Ground3d {
@@ -176,23 +235,41 @@ export function buildGround(src: TileSource, opts: GroundOptions): Ground3d {
             colors.push(vertexColor(x + i, y + j, around));
             mixes.push(k2 === kind ? 0 : around.filter((k) => k === k2).length / 4);
           }
-          lb.quad(
+          const cellA = cellIndex('ground', kind);
+          const cellB = cellIndex('ground', k2);
+          const shoreTile = isShoreTile(src, x, y);
+          const n = shoreTile ? SHORE_SUB : 1;
+          lb.grid({
             x,
-            raw === 'water' ? SEABED_Y : 0,
-            y,
-            colors,
-            cellIndex('ground', kind),
-            cellIndex('ground', k2),
-            mixes,
-          );
-          if (raw === 'water') {
-            const wc = palette.water?.base ?? WATER_COLOR;
-            const cols = corners.map(([i, j]) => {
-              const base = vertexColor(x + i, y + j, ['water']);
-              return palette.water ? base : wc;
-            });
+            z: y,
+            n,
+            cell: cellA,
+            cell2: cellB,
+            y: shoreTile
+              ? (wx, wz) => shoreHeight(src, wx, wz)
+              : () => (raw === 'water' ? SEABED_Y : 0),
+            color: (_wx, _wz, fx, fz) => lerpHex(colors, fx, fz),
+            mix: (fx, fz) => lerpMix(mixes, fx, fz),
+            // Wet sand darkens where the terrain meets the water.
+            shade: shoreTile
+              ? (wx, wz) => 1 - 0.22 * smooth01(0.0, 0.1, depthAt(src, wx, wz) + 0.12)
+              : undefined,
+            sloped: shoreTile,
+          });
+          if (raw === 'water' || shoreTile) {
             const wcell = cellIndex('ground', 'water');
-            wb.quad(x, WATER_SURFACE_Y, y, cols, wcell, wcell, [0, 0, 0, 0]);
+            const wc = palette.water?.base ?? WATER_COLOR;
+            wb.grid({
+              x,
+              z: y,
+              n,
+              cell: wcell,
+              cell2: wcell,
+              y: () => WATER_SURFACE_Y,
+              color: (wx, wz) => (palette.water ? vertexColor(wx, wz, ['water']) : wc),
+              mix: () => 0,
+              shore: shoreTile ? (wx, wz) => depthAt(src, wx, wz) : () => MAX_SHORE,
+            });
           }
         }
       }

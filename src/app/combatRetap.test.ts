@@ -34,7 +34,10 @@ function fight(g: GameState, id: string, every: number, ticks: number, seed: num
   return mine(s);
 }
 
-describe('re-tapping the monster being fought', () => {
+// Full-game step() loops: ~1.2 s idle for seed 4, so the 5 s default flakes on a loaded 2-core box.
+const SLOW = 30_000;
+
+describe('re-tapping the monster being fought', { timeout: SLOW }, () => {
   it.each([1, 2, 3, 4, 5, 6])('seed %i: tap every 2 ticks still swings at attack speed', (seed) => {
     const g = warm(seed);
     const id = nearestChicken(g);

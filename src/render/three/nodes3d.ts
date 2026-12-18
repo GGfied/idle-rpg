@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ROCK_LOOKS } from '@render/rockArt';
 import { WATER_SURFACE_Y } from './ground3d';
+import { trackShared, onSharedReset, clearDisposableMap } from './sharedResources3d';
 
 export type NodeKind3d = 'tree' | 'rock' | 'fishingSpot';
 export type NodeState3d = 'idle' | 'depleted';
@@ -144,6 +145,7 @@ const TREE_LOOKS: Record<string, TreeLook> = {
 const DEFAULT_TREE = 'tree';
 
 const treeCache = new Map<string, THREE.BufferGeometry>();
+onSharedReset(() => clearDisposableMap(treeCache));
 function treeGeometry(look: string, stump: boolean): THREE.BufferGeometry {
   const key = `${look}${stump ? ':stump' : ''}`;
   let g = treeCache.get(key);
@@ -171,6 +173,7 @@ function treeGeometry(look: string, stump: boolean): THREE.BufferGeometry {
 }
 
 const rockCache = new Map<string, THREE.BufferGeometry>();
+onSharedReset(() => clearDisposableMap(rockCache));
 function rockGeometry(look: string, rubble: boolean): THREE.BufferGeometry {
   const key = `${look}${rubble ? ':rubble' : ''}`;
   let g = rockCache.get(key);
@@ -217,7 +220,7 @@ export function vertexMat(): THREE.Material {
   return sharedAtlasMaterial('object', true);
 }
 
-const RING = new THREE.RingGeometry(0.8, 1, 24).rotateX(-Math.PI / 2);
+const RING = trackShared(new THREE.RingGeometry(0.8, 1, 24).rotateX(-Math.PI / 2));
 const RING_RADII = [0.28, 0.28, 0.28];
 const SPOT_COLORS: Record<string, number> = { net_spot: 0xeaf6ff, bait_spot: 0xcfe8ff };
 
@@ -297,10 +300,8 @@ export function animateSpot(rings: THREE.Mesh[], phase: number, tSec: number): v
 
 /** Release the shared geometry/material caches (world dispose); they rebuild lazily on next use. */
 export function disposeNodeCaches(): void {
-  for (const c of [treeCache, rockCache]) {
-    for (const g of c.values()) g.dispose();
-    c.clear();
-  }
+  clearDisposableMap(treeCache);
+  clearDisposableMap(rockCache);
 }
 
 export function disposeNode(n: NodeHandle3d): void {

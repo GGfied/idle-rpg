@@ -8,6 +8,7 @@ import {
   updateReal,
   type RealAnimator,
 } from './humanAnimPlayer3d';
+import { trackShared } from './sharedResources3d';
 
 export type AnimState3d =
   'idle' | 'walk' | 'run' | 'chop' | 'mine' | 'fish' | 'cook' | 'attack' | 'hit' | 'death';
@@ -20,13 +21,13 @@ export const ATTACK_WINDUP_END = 0.29;
 export const ATTACK_STRIKE_PEAK = 0.46;
 const BAR_W = 0.8;
 const BAR_H = 0.09;
-const BAR_BACK = new THREE.MeshBasicMaterial({ color: 0x1a1a1a, depthTest: false });
-const BAR_GOOD = new THREE.MeshBasicMaterial({ color: 0x4ac04a, depthTest: false });
-const BAR_LOW = new THREE.MeshBasicMaterial({ color: 0xd04030, depthTest: false });
-const BAR_GEO = new THREE.PlaneGeometry(1, 1);
-const BAR_FILL_GEO = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0);
-const FLASH = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
-const POP = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const BAR_BACK = trackShared(new THREE.MeshBasicMaterial({ color: 0x1a1a1a, depthTest: false }));
+const BAR_GOOD = trackShared(new THREE.MeshBasicMaterial({ color: 0x4ac04a, depthTest: false }));
+const BAR_LOW = trackShared(new THREE.MeshBasicMaterial({ color: 0xd04030, depthTest: false }));
+const BAR_GEO = trackShared(new THREE.PlaneGeometry(1, 1));
+const BAR_FILL_GEO = trackShared(new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0));
+const FLASH = trackShared(new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
+const POP = trackShared(new THREE.MeshBasicMaterial({ color: 0xffffff }));
 /** Hit flash: white pop first, then red, as fractions of the hit one-shot. */
 const POP_END = 0.18;
 const FLASH_END = 0.7;

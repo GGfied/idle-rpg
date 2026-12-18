@@ -5,6 +5,7 @@ import { frameAlpha } from '@app/scenes/renderTrail';
 import { createGame } from '@app/scenes/createGame';
 import { createGame3d } from '@app/scenes3d/createGame3d';
 import { createModeSwitch } from '@app/modeSwitch';
+import { schedulePrewarm } from '@app/prewarm';
 import { mountHud } from '@app/ui/mount';
 
 const game = document.getElementById('game');
@@ -40,6 +41,7 @@ const onEscape = (e: KeyboardEvent): void => {
 };
 window.addEventListener('keydown', onEscape);
 const stop = runtime.start();
+schedulePrewarm();
 
 // QA hook, DEV only: Vite replaces `import.meta.env.DEV` with false in production, so this is removed.
 if (import.meta.env.DEV) {

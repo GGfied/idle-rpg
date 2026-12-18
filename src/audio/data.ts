@@ -254,6 +254,82 @@ export const SOUND_DEFS: Record<SoundId, SoundDef> = {
       { kind: 'tone', wave: 'sine', from: 150, to: 90, duration: 0.06, gain: 0.3 },
     ],
   },
+  // Combat. Player-side sounds are bright and crisp; monster-side are lower and duller so the
+  // two sides can be told apart by ear. All sum to <= 1.2 (peak test).
+  // You land a hit: meaty thwack (low body thump + mid slap).
+  playerHit: {
+    channel: 'sfx',
+    minGapMs: 120,
+    pitchVariance: 0.08,
+    gainVariance: 0.12,
+    layers: [
+      { kind: 'tone', wave: 'triangle', from: 190, to: 70, duration: 0.11, gain: 0.55 },
+      { kind: 'noise', from: 1800, duration: 0.06, gain: 0.45, filter: 'bandpass' },
+      { kind: 'tone', wave: 'square', from: 420, to: 200, duration: 0.04, gain: 0.12 },
+    ],
+  },
+  // You miss: light high whoosh.
+  playerMiss: {
+    channel: 'sfx',
+    minGapMs: 150,
+    pitchVariance: 0.12,
+    gainVariance: 0.15,
+    layers: [
+      { kind: 'noise', from: 1500, to: 3200, duration: 0.14, gain: 0.3, filter: 'bandpass' },
+    ],
+  },
+  // A monster hits you: dull thud + short low grunt.
+  playerHurt: {
+    channel: 'sfx',
+    minGapMs: 150,
+    pitchVariance: 0.08,
+    gainVariance: 0.1,
+    layers: [
+      { kind: 'tone', wave: 'sine', from: 110, to: 55, duration: 0.14, gain: 0.6 },
+      { kind: 'noise', from: 500, duration: 0.07, gain: 0.4, filter: 'lowpass' },
+      {
+        kind: 'tone',
+        wave: 'sawtooth',
+        from: 170,
+        to: 120,
+        duration: 0.12,
+        gain: 0.15,
+        delay: 0.03,
+      },
+    ],
+  },
+  // A monster misses you: softer, lower whoosh.
+  monsterMiss: {
+    channel: 'sfx',
+    minGapMs: 200,
+    pitchVariance: 0.12,
+    gainVariance: 0.15,
+    layers: [{ kind: 'noise', from: 800, to: 400, duration: 0.18, gain: 0.22, filter: 'bandpass' }],
+  },
+  // A monster dies: falling thud + short descending tone.
+  monsterDeath: {
+    channel: 'sfx',
+    minGapMs: 120,
+    pitchVariance: 0.1,
+    gainVariance: 0.1,
+    layers: [
+      { kind: 'tone', wave: 'triangle', from: 320, to: 90, duration: 0.25, gain: 0.45 },
+      { kind: 'tone', wave: 'sine', from: 90, to: 45, duration: 0.2, gain: 0.5, delay: 0.1 },
+      { kind: 'noise', from: 600, duration: 0.1, gain: 0.3, filter: 'lowpass', delay: 0.1 },
+    ],
+  },
+  // You die: heavier, longer, slower descent with a low boom.
+  playerDeath: {
+    channel: 'sfx',
+    minGapMs: 1000,
+    gainVariance: 0.05,
+    layers: [
+      { kind: 'tone', wave: 'sawtooth', from: 400, to: 60, duration: 0.8, gain: 0.3 },
+      { kind: 'tone', wave: 'triangle', from: 200, to: 40, duration: 0.9, gain: 0.45 },
+      { kind: 'tone', wave: 'sine', from: 70, to: 30, duration: 0.5, gain: 0.35, delay: 0.3 },
+      { kind: 'noise', from: 400, duration: 0.3, gain: 0.1, filter: 'lowpass', delay: 0.3 },
+    ],
+  },
 };
 
 /**
@@ -278,6 +354,31 @@ export const EVENT_SOUNDS: readonly EventSoundEntry[] = [
   { type: 'fishingAttempt', sounds: ['fishCast'] },
   { type: 'itemGathered', skill: 'fishing', sounds: ['fishCaught'] },
   { type: 'spotMoved', sounds: ['spotBurble'] },
+  // Combat: damage 0 counts as a miss (matches chat). Plain `hitLanded` with no `when` is unmapped.
+  {
+    type: 'hitLanded',
+    when: { 'attacker.kind': 'player', damage: { min: 1 } },
+    sounds: ['playerHit'],
+  },
+  {
+    type: 'hitLanded',
+    when: { 'attacker.kind': 'player', damage: { max: 0 } },
+    sounds: ['playerMiss'],
+  },
+  {
+    type: 'hitLanded',
+    when: { 'attacker.kind': 'monster', damage: { min: 1 } },
+    sounds: ['playerHurt'],
+  },
+  {
+    type: 'hitLanded',
+    when: { 'attacker.kind': 'monster', damage: { max: 0 } },
+    sounds: ['monsterMiss'],
+  },
+  { type: 'missed', when: { 'attacker.kind': 'player' }, sounds: ['playerMiss'] },
+  { type: 'missed', when: { 'attacker.kind': 'monster' }, sounds: ['monsterMiss'] },
+  { type: 'targetDied', sounds: ['monsterDeath'] },
+  { type: 'playerDied', sounds: ['playerDeath'] },
   { type: 'levelUp', sounds: ['levelUp'] },
   { type: 'gatherStopped', reason: 'inventoryFull', sounds: ['inventoryFull'] },
   { type: 'gatherStopped', reason: 'levelTooLow', sounds: ['error'] },

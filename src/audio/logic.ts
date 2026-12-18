@@ -9,6 +9,28 @@ import type {
   Volumes,
 } from './types';
 
+function fieldAt(event: AudioEvent, path: string): unknown {
+  let cur: unknown = event;
+  for (const key of path.split('.')) {
+    if (typeof cur !== 'object' || cur === null) return undefined;
+    cur = (cur as Record<string, unknown>)[key];
+  }
+  return cur;
+}
+
+function matchesWhen(event: AudioEvent, when: EventSoundEntry['when']): boolean {
+  if (!when) return true;
+  for (const [path, cond] of Object.entries(when)) {
+    const v = fieldAt(event, path);
+    if (typeof cond === 'object') {
+      if (typeof v !== 'number') return false;
+      if (cond.min !== undefined && v < cond.min) return false;
+      if (cond.max !== undefined && v > cond.max) return false;
+    } else if (v !== cond) return false;
+  }
+  return true;
+}
+
 /**
  * Sounds for an event. An entry matches when its `reason` and `skill` (if set) agree with the event
  * (`orUnskilled` also accepts an event with no skill). Most specific wins: skill beats reason beats
@@ -26,7 +48,11 @@ export function resolveEventSounds(
     if (e.skill !== undefined && e.skill !== event.skill) {
       if (!(e.orUnskilled && event.skill === undefined)) continue;
     }
-    const score = (e.reason !== undefined ? 1 : 0) + (e.skill !== undefined ? 2 : 0);
+    if (!matchesWhen(event, e.when)) continue;
+    const score =
+      (e.reason !== undefined ? 1 : 0) +
+      (e.skill !== undefined ? 2 : 0) +
+      Object.keys(e.when ?? {}).length * 4;
     if (score > bestScore) {
       best = e;
       bestScore = score;

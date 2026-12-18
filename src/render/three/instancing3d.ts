@@ -1,5 +1,18 @@
 import * as THREE from 'three';
 import { hash01 } from './nodes3d';
+import { createSwayDepthMaterial } from './ambient3d';
+import { cellIndex } from './texture3d';
+import { onSharedReset } from './sharedResources3d';
+
+/** One depth material for every instanced batch: shadows sway exactly like the leaves (same AMBIENT uniforms). */
+let swayDepth: THREE.MeshDepthMaterial | null = null;
+onSharedReset(() => {
+  swayDepth?.dispose();
+  swayDepth = null;
+});
+export function treeDepthMaterial(): THREE.MeshDepthMaterial {
+  return (swayDepth ??= createSwayDepthMaterial(cellIndex('object', 'leaf')));
+}
 
 interface Member {
   geo: THREE.BufferGeometry;
@@ -140,6 +153,7 @@ export class InstancePool {
     m.count = 0;
     m.matrixAutoUpdate = false;
     m.castShadow = true;
+    m.customDepthMaterial = treeDepthMaterial();
     return m;
   }
 

@@ -23,7 +23,6 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 - Desktop sizes are :root vars (--hud-w, --mm, --orb, --chat-w/h, --fs) in styles.css; new fixed px -> new var. <768px = phone.
 - Multi-rule CSS change = ONE scripted save (no half state in HMR).
 - Controls over the canvas: pointer-events:auto, z-index, >=44px, onPointerDown stopPropagation. Scrollable overlays add touch-action:pan-y + overscroll-behavior:contain.
-- Escape hatches (.hud-show): position:fixed + safe-area insets; test desktop/portrait/landscape.
 - Phone Settings: `.hud[data-settings=true] .hud-body{max-height:75dvh}`, reset in landscape block too. Phone-only hide via data attr (`.hud[data-bank]` in <=767px).
 - Transient banners: top band LEFT of the minimap cluster, never mid-screen (player is near centre).
 - Delayed exit animation: use `forwards`, not `both` (both applies `from` during delay and overrides the fade-in).
@@ -38,7 +37,6 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 - Pan/zoom: ONE pure clampView(view) for every path; native canvas listeners (wheel passive:false); portal overlays to body.
 - Every setting row's description comes from ui/settingDescriptions.ts (exhaustiveness test).
 - Inventory drag: window pointer listeners after 8px + swallowClick; slots touch-action:none.
-- Never write a second painter; if graphics must add one, stop and report.
 - ChatLine has only `important`; new kinds need a `kind` field from integrator.
 
 ## Cross-agent
@@ -48,7 +46,6 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 - eslint react-hooks plugin isn't installed: no eslint-disable for it.
 
 ## Tooling
-- macOS: `sed -i ''`, no `timeout`; quote grep globs in zsh.
 - Headless CDP: launchChrome from tests/e2e/cdp.mjs, `node --experimental-websocket`; own vite port via tests/e2e/vite.frozen.config.mjs. dist preview: npm run build + python http.server.
 - Theme (2026-12-18): bevel/stone theme is an appended override block at the END of styles.css with :root vars (--stone-*, --bevel-*, --gold); restyle shared classes there, never per panel. Style-contract test = renderToStaticMarkup of Panel/ItemSlot asserts class names. Cloud: E2E_CPU_SHARE=8 E2E_NO_SPLIT=1 SHOTS_DIR=... works; shop needs player proximity (store openShop alone didn't show it).
-- Hook state in a View (useState) breaks calling it as a fn in tests: split `XBody` (props incl. state+setter) from stateful `XView`, test the Body (2026-12-18, K7 smithing picker).
+- 2026-12-18 Closures in one React render share a scope: a captured prop (e.g. 3D provider) is pinned by every handler in the alternate fiber. Read such props via a cell (ui/providerCell.ts) and use a generation counter as effect dep.

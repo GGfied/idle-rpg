@@ -3,6 +3,7 @@ import { addTools, apronOf, pivot, resolveLook, type FigureLookLike, type Rig } 
 import { buildBodyGeometry, paintBody, type Palette, type Region } from './humanBody3d';
 import { HEAD_BONE_Y, buildHeadGeometry } from './humanHead3d';
 import { createHumanSkeleton, FIGURE_HEIGHT } from './humanSkeleton3d';
+import { onSharedReset } from './sharedResources3d';
 
 /** World style of figures: 'classic' = the boxy low-poly rig, 'realistic' = skinned smooth body. */
 export type FigureStyle = 'realistic' | 'classic';
@@ -27,6 +28,10 @@ export interface RealRig {
 }
 
 let bodyMat: THREE.MeshLambertMaterial | null = null;
+onSharedReset(() => {
+  bodyMat?.dispose();
+  bodyMat = null;
+});
 const vertexMat = (): THREE.MeshLambertMaterial =>
   (bodyMat ??= new THREE.MeshLambertMaterial({ vertexColors: true }));
 

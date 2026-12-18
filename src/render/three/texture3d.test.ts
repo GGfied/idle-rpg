@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ATLAS_CELLS,
   CELL_PX,
@@ -16,6 +16,7 @@ import { buildBuilding } from './buildings3d';
 import { vertexMat } from './nodes3d';
 
 afterEach(() => {
+  vi.useRealTimers();
   setTextureQuality(false);
   resetTextureCache();
 });
@@ -23,7 +24,8 @@ afterEach(() => {
 const kindAt = (x: number) => (x < 4 ? 'grass' : x < 6 ? 'path' : 'water');
 
 describe('async atlas bake', () => {
-  it('returns a placeholder at once, paints in idle time, keeps the same texture and material', async () => {
+  it('returns a placeholder at once, paints in idle time, keeps the same texture and material', () => {
+    vi.useFakeTimers();
     prewarmTextures(true);
     const t = atlasTexture('ground');
     const m = sharedAtlasMaterial('ground', false);
@@ -36,7 +38,7 @@ describe('async atlas bake', () => {
       return d[((Math.floor(ci / 4) * S + 30) * t.image.width + (ci % 4) * S + 30) * 4 + 1]!;
     };
     expect(new Set([at(0), at(1), at(2)]).size).toBe(1); // flat placeholder
-    await new Promise((r) => setTimeout(r, 400));
+    vi.runAllTimers(); // idle steps are macrotasks: run them all, no wall-clock wait
     expect(pendingBakes()).toBe(0);
     expect(t.version).toBeGreaterThan(v0);
     expect(new Set([at(0), at(1), at(2), at(3)]).size).toBeGreaterThan(1);

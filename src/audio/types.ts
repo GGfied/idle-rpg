@@ -17,7 +17,13 @@ export type SoundId =
   | 'furnaceWhoosh'
   | 'smeltFizzle'
   | 'anvilClang'
-  | 'smithTap';
+  | 'smithTap'
+  | 'playerHit'
+  | 'playerMiss'
+  | 'playerHurt'
+  | 'monsterMiss'
+  | 'monsterDeath'
+  | 'playerDeath';
 
 /** One synthesized layer: an oscillator sweep or a (filtered) noise burst. */
 export interface SoundLayer {
@@ -148,6 +154,9 @@ export interface AudioEvent {
   [key: string]: unknown;
 }
 
+/** A condition on an event field: exact value, or a numeric range. */
+export type WhenCond = string | number | boolean | { min?: number; max?: number };
+
 export interface EventSoundEntry {
   type: string;
   /** If set, the event's `reason` field must equal this. */
@@ -156,6 +165,8 @@ export interface EventSoundEntry {
   skill?: string;
   /** With `skill`: also match events that carry no skill yet (keeps woodcutting working until enriched). */
   orUnskilled?: boolean;
+  /** Extra conditions on event fields, keyed by dotted path (e.g. 'attacker.kind', 'damage'). Each adds specificity. */
+  when?: Readonly<Record<string, WhenCond>>;
   sounds: readonly SoundId[];
 }
 

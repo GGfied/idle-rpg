@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { Tex } from './paint3d';
 import {
-  AMBIENT_FRAG_PARS,
-  AMBIENT_VERT_PARS,
+  ambientFragPars,
+  ambientFragmentLit,
+  ambientFragmentPost,
+  ambientVertPars,
   ambientFragment,
   ambientVertex,
   shareAmbientUniforms,
@@ -10,6 +12,7 @@ import {
 } from './ambient3d';
 import { GROUND_PAINTERS } from './paintGround3d';
 import { OBJECT_PAINTERS } from './paintObjects3d';
+import { onSharedReset } from './sharedResources3d';
 
 /**
  * Procedural painted textures for the 3D world, generated lazily at first use (no external assets),
@@ -173,10 +176,13 @@ export function prewarmTextures(touch: boolean): void {
 }
 
 /** Test hook: forget baked atlases. */
+/** Dispose + forget baked atlases and shared atlas materials (also run by disposeSharedResources). */
 export function resetTextureCache(): void {
   pending.length = 0;
+  scheduled = false;
   for (const t of cache.values()) t.dispose();
   cache.clear();
+  for (const m of matCache.values()) m.dispose();
   matCache.clear();
 }
 
@@ -208,7 +214,7 @@ vec3 atlasTexel(sampler2D tex, float cell, vec2 uv, vec2 gx, vec2 gy) {
   return textureGrad(tex, px / uAtlas.xy, gx * g, gy * g).rgb;
 }
 `;
-const fragMap = (ambient: string) => `
+const fragMap = (ambient: string, post = '') => `
   vec3 aTexel = atlasTexel(map, vACell, vAUv, dFdx(vAUv), dFdy(vAUv));
   #ifdef ATLAS_BLEND
   if (vAMix > 0.01) {
@@ -219,6 +225,7 @@ const fragMap = (ambient: string) => `
   #endif
   ${ambient}
   diffuseColor.rgb *= aTexel * ${TEX_GAIN.toFixed(2)};
+  ${post}
 `;
 
 /**
@@ -249,7 +256,7 @@ export function patchAtlas(
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        `#include <common>\n${VERT_PARS}${ambient ? AMBIENT_VERT_PARS : ''}`,
+        `#include <common>\n${VERT_PARS}${ambient ? ambientVertPars(ambient) : ''}`,
       )
       .replace(
         '#include <begin_vertex>',
@@ -259,16 +266,24 @@ export function patchAtlas(
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\n${FRAG_PARS}${ambient ? AMBIENT_FRAG_PARS : ''}`,
+        `#include <common>\n${FRAG_PARS}${ambient ? ambientFragPars(ambient) : ''}`,
       )
       .replace(
         '#include <map_fragment>',
-        fragMap(ambient ? ambientFragment(ambient, cellIndex('ground', 'grass')) : ''),
+        fragMap(
+          ambient ? ambientFragment(ambient, cellIndex('ground', 'grass')) : '',
+          ambient ? ambientFragmentPost(ambient) : '',
+        ),
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `${ambient ? ambientFragmentLit(ambient) : ''}\n#include <opaque_fragment>`,
       );
   };
 }
 
 const matCache = new Map<string, THREE.MeshLambertMaterial>();
+onSharedReset(resetTextureCache);
 /** Shared vertex-coloured atlas material (one per atlas and device class). */
 export function sharedAtlasMaterial(
   atlas: AtlasId,

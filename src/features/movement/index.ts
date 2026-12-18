@@ -16,6 +16,7 @@ export {
   tickMovement,
   toggleRun,
 } from './logic';
+export { searchStats } from './logic';
 export type { OccupiedFn, SearchResult } from './logic';
 export {
   MAX_RUN_ENERGY,

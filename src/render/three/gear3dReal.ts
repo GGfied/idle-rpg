@@ -3,6 +3,7 @@ import { part, pivot, type Rig, type V3 } from './figure3d';
 import type { Region } from './humanBody3d';
 import { repaint } from './humanRig3d';
 import type { GearSet, GearSlot } from './gear3d';
+import { trackShared } from './sharedResources3d';
 
 /**
  * Equipment on the realistic rig. Gear mounts on the rig's attach points / bones (all unscaled pivots, so models keep
@@ -14,8 +15,8 @@ export interface GearDeps {
   buildWeaponShapes(parent: THREE.Object3D, piece: string, color: number): void;
 }
 
-const SMOOTH = new THREE.SphereGeometry(0.5, 14, 10);
-const BOX = new THREE.BoxGeometry(1, 1, 1);
+const SMOOTH = trackShared(new THREE.SphereGeometry(0.5, 14, 10));
+const BOX = trackShared(new THREE.BoxGeometry(1, 1, 1));
 
 /** Body regions each armour slot recolours. */
 const SLOT_REGIONS: Partial<Record<GearSlot, Region[]>> = {

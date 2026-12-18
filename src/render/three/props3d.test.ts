@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createWorld3d, type RendererLike, type World3d } from './world3d';
 import { MAX_FIRE_LIGHTS } from './fire3d';
+import { itemIconSource } from '@render/itemIcons';
+import { groundSpriteMaterial } from './groundSprites3d';
 import type { BuildingLike } from './buildings3d';
 
 const W = 800;
@@ -178,6 +180,45 @@ describe('groundItems3d', () => {
   });
 });
 
+describe('groundItems3d stack badge', () => {
+  it('rebuilds the pile when the stack count changes (5 -> 6 shows the new badge)', () => {
+    const w = makeWorld();
+    const item = (count: number) => [{ id: 'g1', itemId: 'logs', x: 12, y: 12, count }];
+    w.setGroundItems(item(5));
+    const a = byPick(w, 'g1');
+    w.setGroundItems(item(5));
+    expect(byPick(w, 'g1')).toBe(a);
+    w.setGroundItems(item(6));
+    const b = byPick(w, 'g1');
+    expect(b).toBeDefined();
+    expect(b).not.toBe(a);
+  });
+});
+
+describe('groundItems3d icons', () => {
+  it('draws each drop as a sprite from the same icon source as the inventory', () => {
+    const w = makeWorld();
+    w.setGroundItems([
+      { id: 'g1', itemId: 'logs', x: 12, y: 12, count: 1 },
+      { id: 'g2', itemId: 'bronze_axe', x: 14, y: 12, count: 1 },
+    ]);
+    for (const [id, item] of [
+      ['g1', 'logs'],
+      ['g2', 'bronze_axe'],
+    ] as const) {
+      const pile = byPick(w, id)!;
+      expect(itemIconSource(item)).toBeDefined();
+      expect(pile.userData.iconUrl).toBe(itemIconSource(item)!.url);
+      expect(pile.children.some((c) => (c as THREE.Sprite).isSprite)).toBe(true);
+    }
+  });
+
+  it('shares one material per item id and badge', () => {
+    expect(groundSpriteMaterial('logs', 1)).toBe(groundSpriteMaterial('logs', 1));
+    expect(groundSpriteMaterial('logs', 5)).not.toBe(groundSpriteMaterial('logs', 1));
+  });
+});
+
 describe('bridges3d', () => {
   it('draws one merged plank deck mesh over bridge tiles', () => {
     const w = makeWorld((x) => (x === 20 ? 'bridge' : x === 19 || x === 21 ? 'water' : 'grass'));
@@ -212,9 +253,14 @@ describe('draw-call budget', () => {
     let calls = 0;
     w.scene.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (m.isMesh && m.visible && (m.material as THREE.Material).visible) calls++;
+      if (
+        (m.isMesh || (o as THREE.Sprite).isSprite) &&
+        m.visible &&
+        (m.material as THREE.Material).visible
+      )
+        calls++;
     });
     const props = calls - (w.ground!.land.length + w.ground!.water.length) - 1; // minus the sky dome
-    expect(props).toBe(57);
+    expect(props).toBe(58); // 57 + the grass-tuft InstancedMesh (1 draw call)
   });
 });

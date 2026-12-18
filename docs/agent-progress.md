@@ -130,3 +130,20 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 09:22 graphics R8: ambient water/grass/tree-sway shader motion (ambient3d.ts), 0 extra draw calls — next: qa
 - 09:34 integrator C3 combat swings: store-level real step() never drops player swings on re-tap/diagonal/crowded (src/app/combatRetap.test.ts, mutant-red); only gap = returning/flee monsters outrun a walking player ~9 ticks — needs monsters agent — next: report
 - 09:40 monsters C3b: engaged monsters never flee/leash/return; flee opt-in only, every other tick; tests+lint+build green — next: qa
+- 09:56 integrator C4 single-tap follow-up: not reproduced store-level or phone 3D/2D e2e; added combatSingleTap.test.ts (mutant red) — next: main session asks user for device/weapon/monster
+- 12:34 core P4 bake:icons: npm script added, verified with one id — next: none
+- 12:38 graphics P3 creature split: creatureAnimals3d/Humanoids3d now barrels over 7 files <300 lines, vertex/bbox identical — next: none
+- 12:41 graphics R8b ambient: in-game diff showed motion existed but subtle + time ran at 1/60 per frame (slow on phone); amplitudes up, real-dt — done
+- 12:42 integrator P1: tap-on-self passthrough, boxed-in chat, prewarm done, lint/build green — next: qa
+- 12:43 graphics G1: 3D ground items now icon sprites (same itemIconSource as inventory) — next: integrator/world3d key qty
+- 12:48 integrator P6: combatRetap/combatSingleTap flake = 5s timeout under load; added 30s describe timeout — next: none
+- 12:55 movement P7: occupant re-path capped (120+12/step nodes) + 3-tick cooldown, occupied searches default cap 1000; occupancyCost.test.ts; tests/lint/build green — next: report
+- 12:58 performance P2 toggle-leak: found 2 retainers (shared mats keep renderer via dispose listener; Phaser Graphics.TargetCamera keeps Game), fixes verified in scratch copy /tmp/p2/copy — next: report
+- 13:00 hud P2c: Minimap reads 3D provider via latest-cell (no closure pin) — done; lint fails only in render/three/tufts3d.test.ts (not mine)
+- 13:03 integrator P2a: dispose-before-figures in createGame3d + clearTargetCamera (scenes/targetCamera.ts) + tests, mutant red — heap not measured
+- 13:07 graphics P5: smooth noise-blended shoreline (4x4 shore tiles, no rim) + pulsing shader foam, sway depth material for tree shadows, instanced grass tufts (1 draw call); housekeeping (isTouchDevice export, deterministic ambient/texture tests, pile key = count) — lint/tsc/vitest/build green, mutant red — next: integrator wires isTouchDevice
+- 13:09 integrator prewarm: use isTouchDevice from @render/three, dropped duplicate — next: done
+- 13:13 sound S1: combat SFX (6 defs + when-conditions in EVENT_SOUNDS) done, audio tests green, mutant red — next: none
+- 13:17 integrator C5: player death now disengages all monsters + clears target/engaged on respawn (combatSystems disengageAll), test playerDeathReset.test.ts mutant-red — next: qa
+- 13:20 graphics E2 worn gear on 2D figure: done (gearParse/gearLook/figureGear, tests green, lint 0, build ok) — next: integrator wires lookWithGear in WorldScene
+- 13:21 graphics P2b: shared THREE resources disposed on world.dispose via sharedResources3d.ts + test, mutant red — next: none

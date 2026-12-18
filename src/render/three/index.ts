@@ -31,3 +31,4 @@ export type { FigureStyle, RealRig, AttachPoints } from './humanRig3d';
 export { walkPlayback, runPlayback, REAL_ONE_SHOT, WALK_GAIT, RUN_GAIT } from './humanAnimPlayer3d';
 export { BONE_NAMES, FIGURE_HEIGHT } from './humanSkeleton3d';
 export { prewarmTextures } from './texture3d';
+export { isTouchDevice } from './world3d';

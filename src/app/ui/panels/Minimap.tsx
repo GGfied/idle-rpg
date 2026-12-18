@@ -22,6 +22,7 @@ import type { RockDefId } from '@features/world';
 import { CONTENT } from '@app/registry';
 import { useApp, useRuntime } from '@app/ui/context';
 import { createMinimap3dFeed } from '@app/ui/minimap3dFeed';
+import { createLatestCell } from '@app/ui/providerCell';
 import { LOW_ENERGY_MESSAGE, runTapOutcome } from '@app/ui/runToggle';
 
 /** Canvas px per tile, in CSS px, at the circle's native size. */
@@ -148,7 +149,11 @@ export function Minimap() {
   const ref3d = useRef<HTMLCanvasElement>(null);
   const northRef = useRef<HTMLButtonElement>(null);
   const viewRef = useRef<MinimapView | null>(null);
-  const provider = useApp((s) => s.minimap3d);
+  const providerNow = useApp((s) => s.minimap3d);
+  // Read the provider through a cell so render closures (handlers) never pin a disposed 3D world.
+  const [cell] = useState(() => createLatestCell(providerNow));
+  const providerGen = cell.track(providerNow);
+  const has3d = providerNow !== null && providerNow !== undefined;
   const [mapOpen, setMapOpen] = useState(false);
 
   useEffect(() => {
@@ -159,6 +164,7 @@ export function Minimap() {
     const start = store.getState().game.movement.position;
     let trail: Trail = startTrail(start, ticker.tick);
     const canvas3d = ref3d.current;
+    const provider = cell.current;
     const feed =
       provider && canvas3d
         ? createMinimap3dFeed({ provider, canvas: canvas3d, radiusTiles: RADIUS_TILES })
@@ -218,7 +224,7 @@ export function Minimap() {
       cancelAnimationFrame(raf);
       if (north) north.style.cssText = '';
     };
-  }, [store, ticker, provider]);
+  }, [store, ticker, cell, providerGen]);
 
   const onTap = (e: React.PointerEvent<HTMLCanvasElement>): void => {
     const canvas = ref.current;
@@ -229,10 +235,10 @@ export function Minimap() {
 
   return (
     <div className="minimap-wrap">
-      {provider ? <canvas ref={ref3d} className="minimap3d" aria-hidden="true" /> : null}
+      {has3d ? <canvas ref={ref3d} className="minimap3d" aria-hidden="true" /> : null}
       <canvas
         ref={ref}
-        className={provider ? 'minimap minimap--over' : 'minimap'}
+        className={has3d ? 'minimap minimap--over' : 'minimap'}
         role="img"
         aria-label="Minimap. Tap to walk."
         onPointerDown={onTap}

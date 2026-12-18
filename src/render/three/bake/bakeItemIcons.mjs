@@ -1,6 +1,6 @@
 /* global console, fetch */
 // Bakes every item 3D model to assets/sprites/items3d/<id>.png (64x64) and <id>@2x.png (128x128).
-// Run: node src/render/three/bake/bakeItemIcons.mjs   (core should add "bake:icons" to package.json)
+// Run: node src/render/three/bake/bakeItemIcons.mjs   (or: npm run bake:icons)
 // Starts its own frozen vite on a free port (own cacheDir) + headless Chrome (SwiftShader WebGL), kills both.
 import { readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';

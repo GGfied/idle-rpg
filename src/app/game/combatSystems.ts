@@ -174,7 +174,7 @@ function applyCombatEvent(
     case 'playerRespawned': {
       const s = cancelActions(state);
       return {
-        ...s,
+        ...disengageAll(s, out),
         movement: { ...clearPath(s.movement), position: { ...e.position }, destination: undefined },
         pendingGround: null,
       };
@@ -182,6 +182,21 @@ function applyCombatEvent(
     default:
       return state;
   }
+}
+
+/** Death ends every fight: engaged or chasing monsters give up and head home (monsterDisengaged). */
+function disengageAll(state: GameState, out: AppEvent[]): GameState {
+  const instances = { ...state.monsters.instances };
+  for (const inst of Object.values(instances)) {
+    if (inst.mode !== 'combat' && inst.mode !== 'aggro' && inst.mode !== 'flee') continue;
+    instances[inst.id] = { ...inst, mode: 'returning', dest: null, fleeUntil: null };
+    out.push({ type: 'monsterDisengaged', id: inst.id, reason: 'leash' });
+  }
+  return {
+    ...state,
+    combat: { ...state.combat, target: null, engaged: {} },
+    monsters: { ...state.monsters, instances },
+  };
 }
 
 /** Walk to a tile beside the target; re-path only when the current path no longer ends beside it. */

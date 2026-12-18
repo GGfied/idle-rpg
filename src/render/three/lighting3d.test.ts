@@ -96,7 +96,9 @@ describe('casters and receivers', () => {
     for (const m of meshesOf(w.scene.getObjectByName('facility_f') ?? new THREE.Group()))
       expect(m.castShadow).toBe(false);
     expect(b.matrixAutoUpdate).toBe(false);
-    const inst = meshesOf(w.scene).filter((m) => (m as THREE.InstancedMesh).isInstancedMesh);
+    const inst = meshesOf(w.scene).filter(
+      (m) => (m as THREE.InstancedMesh).isInstancedMesh && m.name !== 'tufts',
+    );
     expect(inst.length).toBeGreaterThan(0);
     for (const m of inst) expect(m.castShadow).toBe(true);
   });

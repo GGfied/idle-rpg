@@ -34,7 +34,11 @@ const meshes = (w: World3d) => {
 const inst = (w: World3d) => {
   const out: THREE.InstancedMesh[] = [];
   w.scene.traverse((o) => {
-    if ((o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).count > 0)
+    if (
+      (o as THREE.InstancedMesh).isInstancedMesh &&
+      o.name !== 'tufts' &&
+      (o as THREE.InstancedMesh).count > 0
+    )
       out.push(o as THREE.InstancedMesh);
   });
   return out;

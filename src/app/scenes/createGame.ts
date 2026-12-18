@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { followParentSize, phaserScaleConfig, remeasureScale } from '@platform/viewport';
 import { captureVisibilityListeners } from '@app/scenes/visibilityCapture';
+import { clearTargetCamera } from '@app/scenes/targetCamera';
 import { watchViewport } from '@app/scenes/remeasure';
 import { WorldScene } from '@app/scenes/WorldScene';
 import type { SceneDeps } from '@app/scenes/WorldScene';
@@ -61,6 +62,7 @@ export function createGame(parent: HTMLElement, deps: SceneDeps): GameHandle {
       window.onblur = null;
       window.onfocus = null;
       game.destroy(true);
+      clearTargetCamera(Phaser.GameObjects.Graphics);
     },
     world,
   };

@@ -33,7 +33,8 @@ const screenOf = (w: World3d, x: number, y: number, h: number) => {
 const instMeshes = (w: World3d) => {
   const out: THREE.InstancedMesh[] = [];
   w.scene.traverse((o) => {
-    if ((o as THREE.InstancedMesh).isInstancedMesh) out.push(o as THREE.InstancedMesh);
+    if ((o as THREE.InstancedMesh).isInstancedMesh && o.name !== 'tufts')
+      out.push(o as THREE.InstancedMesh);
   });
   return out;
 };

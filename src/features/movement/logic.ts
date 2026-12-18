@@ -5,6 +5,10 @@ import {
   MAX_RUN_ENERGY,
   MAX_SEARCH_NODES,
   MIN_RUN_ENERGY,
+  OCCUPIED_REPATH_BASE_NODES,
+  OCCUPIED_REPATH_COOLDOWN,
+  OCCUPIED_REPATH_NODES_PER_STEP,
+  OCCUPIED_SEARCH_NODES,
   RUN_DRAIN_PER_TILE,
   RUN_REGEN_PER_TICK,
   RUN_SPEED,
@@ -85,6 +89,9 @@ export interface SearchResult {
   expanded: number;
 }
 
+/** Running total of A* node expansions (diagnostic; tests read deltas). */
+export const searchStats = { expanded: 0 };
+
 /**
  * The one A* implementation (player and NPCs). Works on any CollisionGrid, including a world of
  * many chunks behind one `isWalkable`. Scratch state is a Map keyed by tile index, so memory is
@@ -113,6 +120,7 @@ export function search(
     if (node.closed) continue;
     node.closed = true;
     expanded++;
+    searchStats.expanded++;
     if (isGoal(node.tile)) return { path: toPath(node), closest: [], capped: false, expanded };
     const d = octile(node.tile, focus);
     if (d < nearestD || (d === nearestD && node.g < nearest.g)) {
@@ -134,7 +142,8 @@ export function search(
   return { path: null, closest: toPath(nearest), capped: false, expanded };
 }
 
-const cap = (opts: PathOptions): number => opts.maxNodes ?? MAX_SEARCH_NODES;
+const cap = (opts: PathOptions): number =>
+  opts.maxNodes ?? (opts.occupied ? OCCUPIED_SEARCH_NODES : MAX_SEARCH_NODES);
 
 /** Shortest path from `from` to `to` (excludes from, includes to), or null if none / cap hit. */
 export function findPath(
@@ -282,11 +291,22 @@ export function tickMovement(
       if (opts.occupied && canStep(staticGrid, position, next)) {
         // Only an entity is in the way (or a corner next to one): re-path around it, else wait.
         const goal = state.destination ?? (state.path[state.path.length - 1] as Tile);
-        const leg = planPath(grid, position, goal);
-        if (leg.path.length > 0 && canStep(grid, position, leg.path[0] as Tile)) {
+        const cooling = (state.repathCooldown ?? 0) > 0;
+        const leg = cooling
+          ? null
+          : planPath(grid, position, goal, {
+              maxNodes:
+                OCCUPIED_REPATH_BASE_NODES +
+                OCCUPIED_REPATH_NODES_PER_STEP * (state.path.length - i),
+            });
+        if (
+          leg &&
+          !leg.partial &&
+          leg.path.length > 0 &&
+          canStep(grid, position, leg.path[0] as Tile)
+        ) {
           path = leg.path;
-          const dest = state.destination ?? (leg.partial ? goal : undefined);
-          if (dest) detourDest = dest;
+          if (state.destination) detourDest = state.destination;
         } else {
           waiting = true;
         }
@@ -308,6 +328,7 @@ export function tickMovement(
     const energy = applyEnergy(state, tilesMoved, events);
     const base = { ...state };
     delete base.destination;
+    delete base.repathCooldown;
     return {
       state: {
         ...base,
@@ -325,7 +346,13 @@ export function tickMovement(
       events.push({ type: 'entityMoved', from: state.position, to: position });
     }
     const energy = applyEnergy(state, tilesMoved, events);
-    return { state: { ...state, position, path: state.path.slice(i), ...energy }, events };
+    // Back off: a failed re-path is not retried for a few ticks (the stored path is kept).
+    const cooldown = state.repathCooldown ?? 0;
+    const repathCooldown = cooldown > 0 ? cooldown - 1 : OCCUPIED_REPATH_COOLDOWN;
+    return {
+      state: { ...state, position, path: state.path.slice(i), repathCooldown, ...energy },
+      events,
+    };
   }
   path = blocked ? [] : state.path.slice(i);
   let destination = blocked ? undefined : state.destination;
@@ -346,6 +373,7 @@ export function tickMovement(
   const energy = applyEnergy(state, tilesMoved, events);
   const base = { ...state };
   delete base.destination;
+  delete base.repathCooldown;
   return {
     state: { ...base, position, path, ...(destination ? { destination } : {}), ...energy },
     events,

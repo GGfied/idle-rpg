@@ -89,10 +89,9 @@ export function createGame3d(
 
   const input = (opts.createInput ?? ((t) => createGestureInput(t)))(parent);
   input.on('tap', ({ x, y }) => {
-    // The player figure stands in front of the tree it chops: look past it. A tap on the player with
-    // nothing behind does nothing (walkTo would cancel the chop).
+    // The player figure stands in front of what is behind it: pick past it, then fall through to
+    // tapNear / walk like any other tap (a tap on your own tile just walks to it).
     const picked = world.pickObject(x, y, { skip: [PLAYER_FIGURE] });
-    if (!picked && world.pickObject(x, y) === PLAYER_FIGURE) return;
     if (
       picked &&
       (monsters.tap(picked) || npcs.tap(picked) || nodes.tap(picked) || props.tap(picked))
@@ -221,6 +220,9 @@ export function createGame3d(
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', resize);
       observer?.disconnect();
+      // Dispose first: figures must still be in the scene so its traverse frees them. The part
+      // destroys below then only hit empty maps (removals are no-ops after dispose).
+      world.dispose();
       input.destroy();
       nodes.destroy();
       props.destroy();
@@ -228,7 +230,6 @@ export function createGame3d(
       monsters.destroy();
       player.destroy();
       feedback.destroy();
-      world.dispose();
     },
     debug3d,
     minimap3d: createMinimap3d(world),

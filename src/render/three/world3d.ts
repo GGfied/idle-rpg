@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeSharedResources } from './sharedResources3d';
 import type { Tile } from '@core/contracts';
 import type { TileSource } from '@render/tilemap';
 import type { TilePalette } from '@render/palette';
@@ -23,7 +24,6 @@ import {
   applyNodeState,
   buildNode,
   disposeNode,
-  disposeNodeCaches,
   vertexMat,
   type NodeHandle3d,
   type NodeKind3d,
@@ -45,7 +45,8 @@ import {
   type MinimapRenderer,
 } from './minimap3d';
 import { InstancePool, freezeStatic } from './instancing3d';
-import { tickAmbient } from './ambient3d';
+import { createTufts } from './tufts3d';
+import { AMBIENT_MAX_DT, tickAmbient } from './ambient3d';
 import { setTextureQuality } from './texture3d';
 import { ShadowGovernor } from './shadowGovernor3d';
 import {
@@ -260,6 +261,8 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
   let motion: MotionLevel3d = 'on';
   const nodes = new Map<string, NodeHandle3d>();
   /** Trees and rocks: one InstancedMesh per look; fishing spots stay individual groups. */
+  const tufts = createTufts(touch);
+  scene.add(tufts.mesh);
   const pool = new InstancePool(vertexMat());
   scene.add(pool.group);
   const culled = new Set<string>();
@@ -350,6 +353,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       ground = buildGround(source, { chunkSize: opts.chunkSize ?? 32, palette: opts.palette });
       markShadows(ground.group, false, true);
       scene.add(ground.group);
+      tufts.setSource(source);
       dropBridges();
       freezeStatic(ground.group);
       bridges = buildBridges(source);
@@ -380,9 +384,11 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       lastFrameAt = t0;
       rig.update(dt);
       clock += dt;
-      tickAmbient(dt, motion);
+      // Real elapsed time (not the fixed 1/60 default) so ambient motion runs at the same speed on a 30 fps phone.
+      tickAmbient(interval > 0 ? Math.min(interval / 1000, AMBIENT_MAX_DT) : dt, motion);
       cullIfNeeded();
       pool.flush();
+      tufts.update(follow.x, follow.y);
       for (const n of nodes.values()) {
         if (n.rings.length && n.group.visible)
           animateSpot(n.rings, n.group.userData.phase as number, clock);
@@ -527,6 +533,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
         disposeBuilding(b);
       }
       buildings.clear();
+      tufts.setBlockers(list.map((b) => b.rect));
       for (const src of list) {
         const b = buildBuilding(src);
         freezeStatic(b.group);
@@ -580,7 +587,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
         for (let slot = 0; slot < Math.min(MAX_PILE, list.length); slot++) {
           const it = list[slot]!;
           keep.add(it.id);
-          const key = `${it.itemId}|${it.x}|${it.y}|${slot}|${it.count > 1}`;
+          const key = `${it.itemId}|${it.x}|${it.y}|${slot}|${it.count}`;
           const old = piles.get(it.id);
           if (old && old.userData.key === key) continue;
           if (old) scene.remove(old);
@@ -639,7 +646,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
         const n = im.isInstancedMesh ? im.count : 1;
         if (n === 0) return;
         meshes++;
-        if (im.isInstancedMesh) instanced += n;
+        if (im.isInstancedMesh && o !== tufts.mesh) instanced += n; // nodes only, not grass tufts
         const g = m.geometry as THREE.BufferGeometry | undefined;
         const verts = g ? (g.index?.count ?? g.getAttribute('position')?.count ?? 0) : 4;
         triangles += (verts / 3) * n;
@@ -682,9 +689,11 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
         ground.dispose();
         ground = null;
       }
+      tufts.dispose();
+      scene.remove(tufts.mesh);
       pool.dispose();
       scene.remove(pool.group);
-      disposeNodeCaches();
+      disposeSharedResources();
       scene.clear();
       renderer.dispose();
       renderer.forceContextLoss?.();

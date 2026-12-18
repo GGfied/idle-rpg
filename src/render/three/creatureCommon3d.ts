@@ -85,3 +85,6 @@ export function legPivot(
   }
   return p;
 }
+
+/** Diagonal-pair leg swing phase shared by the quadrupeds. */
+export const QUAD_PHASE = [1, -1, -1, 1];

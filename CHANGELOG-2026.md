@@ -2,6 +2,30 @@
 
 ## 2026-12-18
 
+### v0.2.15 · 2026-12-18 SGT
+
+**Polish batch: living 3D world, fixes, combat sounds**
+
+#### Added
+
+- **Combat sounds** - your hits and misses, monsters hitting or missing you, a monster dying and your own death each
+  have their own sound (on the effects volume; spaced out so crowd fights don't get noisy).
+- **3D shorelines and grass** - water edges curve naturally with a pulsing foam line, grass tufts sway on open grass,
+  and tree shadows sway with their leaves.
+
+#### Changed
+
+- **3D ambient motion** - water, grass and trees now move clearly and at the right speed on any phone.
+- **Dropped items in 3D** - show the same picture as in your inventory, with a count on stacks.
+- **3D opens faster** - textures are prepared at startup.
+- **Tapping yourself** - in 3D a tap on your own character now reaches whatever is behind you.
+
+#### Fixed
+
+- **Death** - dying now ends the fight: you respawn standing still and monsters head home.
+- **Boxed in** - chat says "Something is in the way." once, and the game no longer re-searches a full route every tick.
+- **Memory** - switching between 2D and 3D no longer leaks a copy of the world each time.
+
 ### v0.2.14 · 2026-12-18 SGT
 
 **Monsters stand and fight**

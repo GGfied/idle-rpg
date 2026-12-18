@@ -9,6 +9,15 @@
  * head and torso details for the back.
  */
 
+import {
+  paintAmulet,
+  paintBody,
+  paintCape,
+  paintHead as paintHelm,
+  paintLegs as paintTassets,
+  paintShield,
+} from './figureGear';
+
 export const FIG_W = 36;
 export const FIG_H = 64;
 /** Art px per grid cell. */
@@ -47,6 +56,20 @@ export interface FigureLook {
   rigUpperArms?: boolean;
   /** True when the animation rig draws the legs (see `figureLegRects`): the body then stops at the hem. */
   rigLegs?: boolean;
+  /** Gloves / gauntlets: colours the hands and cuffs of the rig's lower arms. */
+  gloves?: number;
+  /** Worn gear painted on the body (cape, helmet, chest, shield, amulet). */
+  gear?: FigureGear;
+}
+
+/** Worn gear drawn on the body (colours 0xRRGGBB); `gearLook.ts` builds it from item ids. Recolours of rig parts live on the look. */
+export interface FigureGear {
+  head?: { piece: 'helm' | 'fullhelm' | 'hood'; color: number };
+  body?: { plate: boolean; color: number };
+  legs?: { plate: boolean; color: number };
+  shield?: number;
+  cape?: number;
+  amulet?: number;
 }
 
 export interface FigureRect {
@@ -379,12 +402,22 @@ function paintArm(g: Grid, look: FigureLook, mirror: boolean): void {
 /** Paint a figure into a grid of colours (NONE = -1 means transparent). */
 export function paintFigure(look: FigureLook, view: FigureView): Int32Array {
   const g = new Grid();
+  const gear = look.gear;
   paintHead(g, look, view);
+  if (gear?.cape !== undefined && view === 'front') paintCape(g, gear.cape, view);
   if (!look.rigLegs) paintLegs(g, look);
   paintTorso(g, look, view);
+  if (gear?.cape !== undefined && view === 'back') paintCape(g, gear.cape, view);
   if (!look.rigUpperArms) {
     paintArm(g, look, false);
     paintArm(g, look, true);
+  }
+  if (gear) {
+    if (gear.body && !(gear.cape !== undefined && view === 'back')) paintBody(g, gear.body, view);
+    if (gear.legs) paintTassets(g, gear.legs.color, gear.legs.plate);
+    if (gear.shield !== undefined) paintShield(g, gear.shield, view);
+    if (gear.amulet !== undefined && view === 'front') paintAmulet(g, gear.amulet);
+    if (gear.head) paintHelm(g, gear.head, view);
   }
   // Neck and head go over the collar again so the chin overlaps it.
   outline(g);
@@ -472,9 +505,11 @@ export function figureLowerArmRects(look: FigureLook, mirror: boolean): FigureRe
   const skin = ramp(look.skin, true);
   const bias = mirror ? -0.4 : 0;
   for (let y = 0; y <= 11; y++) row(g, y, 0, 7, sleeve, bias);
-  for (let y = 12; y <= 14; y++) row(g, y, 0, 7, trim, bias);
+  const cuff = look.gloves === undefined ? trim : ramp(look.gloves);
+  for (let y = 12; y <= 14; y++) row(g, y, 0, 7, cuff, bias);
   g.set(mirror ? 6 : 2, 6, sleeve[1]); // elbow crease
-  for (let y = 15; y <= 20; y++) row(g, y, 1, 6, skin, bias + (y > 18 ? -0.2 : 0));
+  const hand = look.gloves === undefined ? skin : ramp(look.gloves);
+  for (let y = 15; y <= 20; y++) row(g, y, 1, 6, hand, bias + (y > 18 ? -0.2 : 0));
   outline(g);
   return gridRects(g, -ARM_W * CELL * 0.5, 0);
 }

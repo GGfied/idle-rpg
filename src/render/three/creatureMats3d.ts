@@ -10,6 +10,7 @@ import {
   membraneTex,
   skinTex,
 } from './creatureTex3d';
+import { onSharedReset, clearDisposableMap } from './sharedResources3d';
 
 type Maker = () => THREE.MeshStandardMaterial;
 const std = (
@@ -83,6 +84,10 @@ const RECIPES: Record<string, Maker> = {
 };
 
 const cache = new Map<string, THREE.MeshStandardMaterial>();
+onSharedReset(() => {
+  for (const m of cache.values()) m.map?.dispose();
+  clearDisposableMap(cache);
+});
 /** Shared material for a creature slot; built once. */
 export function cm(kind: string, slot: string): THREE.MeshStandardMaterial {
   const key = `${kind}:${slot}`;

@@ -123,14 +123,24 @@ describe('createGame3d', () => {
     expect(feedback.marker).toHaveBeenCalledWith(9, 7, 'action');
   });
 
-  it('a tap on the player with nothing behind does not walk or cancel', () => {
-    const { walkTo, handlers, world, feedback } = setup();
-    world.pickObject.mockImplementation(
-      (_x?: number, _y?: number, o?: { skip?: readonly string[] }) => (o?.skip ? null : 'player'),
-    );
+  const onlyPlayer = (_x?: number, _y?: number, o?: { skip?: readonly string[] }) =>
+    o?.skip ? null : 'player';
+
+  it('a tap on yourself with a monster behind attacks it', () => {
+    const { walkTo, handlers, world, tapNear } = setup();
+    world.pickObject.mockImplementation(onlyPlayer);
+    tapNear.mockReturnValueOnce(true);
     handlers.tap!({ x: 1, y: 2 });
+    expect(tapNear).toHaveBeenCalledWith({ x: 9, y: 7 });
     expect(walkTo).not.toHaveBeenCalled();
-    expect(feedback.marker).not.toHaveBeenCalled();
+  });
+
+  it('a tap on yourself with ground behind walks there', () => {
+    const { walkTo, handlers, world, feedback } = setup();
+    world.pickObject.mockImplementation(onlyPlayer);
+    handlers.tap!({ x: 1, y: 2 });
+    expect(walkTo).toHaveBeenCalledWith({ x: 9, y: 7 });
+    expect(feedback.marker).toHaveBeenCalledWith(9, 7, 'walk');
   });
 
   it('a walk tap shows a walk marker on the tile', () => {

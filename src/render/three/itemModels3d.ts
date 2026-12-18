@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import { BALL, BOX, LIMB, type V3 } from './figure3d';
 import { buildWeaponShapes, parseGear, TIER_COLORS } from './gear3d';
+import { trackShared, onSharedReset, clearDisposableMap } from './sharedResources3d';
 
 /**
  * Low-poly 3D models for every item id, baked to inventory icons by the next slice.
  * Pure data + small builders: flat-shaded Lambert, one shared material per colour.
  */
 
-const CONE = new THREE.ConeGeometry(0.5, 1, 6);
-const ROCK = new THREE.IcosahedronGeometry(0.5, 0);
+const CONE = trackShared(new THREE.ConeGeometry(0.5, 1, 6));
+const ROCK = trackShared(new THREE.IcosahedronGeometry(0.5, 0));
 
 const polys = new Map<string, THREE.BufferGeometry>();
+onSharedReset(() => clearDisposableMap(polys));
 /** Flat extruded polygon (XY outline, thickness `depth` along z, centred): crisp silhouettes for fins, wings, shards. */
 function poly(pts: [number, number][], depth = 0.06): THREE.BufferGeometry {
   const key = `${depth}|${pts.join(';')}`;
@@ -32,6 +34,7 @@ function blob(rx: number, ry: number, wob: number[]): [number, number][] {
 }
 
 const mats = new Map<number, THREE.MeshLambertMaterial>();
+onSharedReset(() => clearDisposableMap(mats));
 /** Shared flat-shaded material per colour (all models share these). */
 export function itemMat(color: number): THREE.MeshLambertMaterial {
   let m = mats.get(color);

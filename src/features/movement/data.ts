@@ -14,3 +14,10 @@ export const RUN_DRAIN_PER_TILE = 67;
 export const RUN_REGEN_PER_TICK = 45;
 /** When a capped walk stalls (no progress), re-path once with the cap multiplied by this. */
 export const STALL_CAP_FACTOR = 4;
+/** Occupant-blocked re-path: cap = BASE + PER_STEP * remaining path length (keeps boxed-in ticks cheap). */
+export const OCCUPIED_REPATH_BASE_NODES = 120;
+export const OCCUPIED_REPATH_NODES_PER_STEP = 12;
+/** Ticks to wait after a failed occupant re-path before searching again. */
+export const OCCUPIED_REPATH_COOLDOWN = 3;
+/** Default cap for searches that treat entities as walls (unreachable-by-occupants stays cheap). */
+export const OCCUPIED_SEARCH_NODES = 1000;

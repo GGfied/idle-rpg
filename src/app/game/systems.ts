@@ -26,13 +26,40 @@ import type { GameState } from '@app/game/types';
 /** Chat line when run energy hits 0 and running switches itself off. */
 export const OUT_OF_RUN_ENERGY = "You're out of run energy.";
 
+/** Chat line when every route is blocked by occupants and the player waits. */
+export const BOXED_IN = 'Something is in the way.';
+const BOXED_IN_TICKS = 2;
+
 /** Movement: advance along the path; say so in chat when run energy runs out. */
 export function createMovementSystem(content: Content): System<GameState, AppEvent> {
+  // Boxed-in tracking (derived, not saved): ticks spent waiting on the same route without moving.
+  let stalled = 0;
+  let said = false;
+  let routeEnd = '';
   return (state, ctx) => {
     const r = tickMovement(state.movement, ctx, content.grid, {
       occupied: occupancyFor(state, content),
     });
     let next: GameState = { ...state, movement: r.state };
+    const last = r.state.path[r.state.path.length - 1];
+    const end = last ? `${last.x},${last.y}` : '';
+    const waiting =
+      end !== '' &&
+      state.movement.path.length > 0 &&
+      r.state.position.x === state.movement.position.x &&
+      r.state.position.y === state.movement.position.y;
+    if (!waiting || end !== routeEnd) {
+      stalled = 0;
+      said = false;
+    }
+    routeEnd = end;
+    if (waiting) {
+      stalled++;
+      if (stalled >= BOXED_IN_TICKS && !said) {
+        said = true;
+        next = addChat(next, BOXED_IN);
+      }
+    }
     if (r.events.some((e) => e.type === 'runDisabled')) {
       next = addImportantChat(next, OUT_OF_RUN_ENERGY);
     }

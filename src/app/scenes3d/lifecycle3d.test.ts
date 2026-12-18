@@ -13,12 +13,14 @@ function ledger() {
 }
 
 describe('createGame3d lifecycle', () => {
+  const order: string[] = [];
   const led = ledger();
   let nextRaf = 1;
   const rafs = new Set<number>();
   let observers = 0;
   beforeEach(() => {
     led.live.clear();
+    order.length = 0;
     rafs.clear();
     observers = 0;
     vi.stubGlobal('window', {
@@ -74,7 +76,7 @@ describe('createGame3d lifecycle', () => {
       menu: () => false,
       frame: () => undefined,
       marker: () => undefined,
-      destroy: () => led.bump(k, -1),
+      destroy: () => (led.bump(k, -1), order.push(k + '.destroy')),
     });
     const parts = (k: string) => () => (led.bump(k, 1), part(k));
     const world = {
@@ -83,7 +85,10 @@ describe('createGame3d lifecycle', () => {
       setFollow: () => undefined,
       render: () => undefined,
       resize: () => undefined,
-      dispose: () => led.bump('world', -1),
+      dispose: () => {
+        led.bump('world', -1);
+        order.push('world.dispose');
+      },
     };
     led.bump('world', 1);
     return createGame3d({ style: {} } as unknown as HTMLElement, deps, {
@@ -109,6 +114,13 @@ describe('createGame3d lifecycle', () => {
     expect(led.leaked()).toEqual([]);
     expect(rafs.size).toBe(0);
     expect(observers).toBe(0);
+  });
+
+  it('disposes the world before any part removes its figures', () => {
+    make().destroy();
+    expect(order[0]).toBe('world.dispose');
+    expect(order.filter((o) => o === 'world.dispose')).toHaveLength(1);
+    expect(order).toContain('player.destroy');
   });
 });
 

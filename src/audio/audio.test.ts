@@ -147,6 +147,35 @@ describe('EVENT_SOUNDS mapping', () => {
     expect(resolveEventSounds(event)).toEqual(expected);
   });
 
+  const P = { kind: 'player' };
+  const M = { kind: 'monster', id: 'goblin_1' };
+  const combat: [Record<string, unknown> & { type: string }, SoundId[]][] = [
+    [{ type: 'hitLanded', attacker: P, defender: M, damage: 3 }, ['playerHit']],
+    [{ type: 'hitLanded', attacker: P, defender: M, damage: 0 }, ['playerMiss']],
+    [{ type: 'missed', attacker: P, defender: M }, ['playerMiss']],
+    [{ type: 'hitLanded', attacker: M, defender: P, damage: 2 }, ['playerHurt']],
+    [{ type: 'hitLanded', attacker: M, defender: P, damage: 0 }, ['monsterMiss']],
+    [{ type: 'missed', attacker: M, defender: P }, ['monsterMiss']],
+    [{ type: 'targetDied', target: 'goblin_1' }, ['monsterDeath']],
+    [{ type: 'playerDied' }, ['playerDeath']],
+    [{ type: 'hitLanded', damage: 3 }, []],
+    [{ type: 'attackStarted', attacker: P, defender: M }, []],
+  ];
+  it.each(combat)('combat %j -> %j', (event, expected) => {
+    expect(resolveEventSounds(event)).toEqual(expected);
+  });
+
+  it('a crowd fight is rate limited per sound', () => {
+    const { audio, f, advance } = setup();
+    audio.unlock();
+    const hit = { type: 'hitLanded', attacker: P, defender: M, damage: 2 };
+    for (let i = 0; i < 10; i++) audio.handleEvent(hit);
+    expect(f.starts).toHaveLength(SOUND_DEFS.playerHit.layers.length);
+    advance(SOUND_DEFS.playerHit.minGapMs! + 1);
+    audio.handleEvent(hit);
+    expect(f.starts).toHaveLength(SOUND_DEFS.playerHit.layers.length * 2);
+  });
+
   it('every mapped sound has a definition', () => {
     for (const e of EVENT_SOUNDS) for (const s of e.sounds) expect(SOUND_DEFS[s]).toBeDefined();
   });

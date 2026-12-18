@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { NPC_LOOKS, PLAYER_LOOK, PLAYER_LOOKS } from '@render/figureLooks';
 import type { FigureLook } from '@render/figureArt';
 import type { RealRig } from './humanRig3d';
+import { trackShared, onSharedReset, clearDisposableMap } from './sharedResources3d';
 
 /**
  * A 2D figure look, a look id (player 'player'/'player_f' or NPC spriteKey 'banker', 'villager_f'...),
@@ -33,16 +34,17 @@ export interface Rig {
 }
 
 const mats = new Map<number, THREE.MeshLambertMaterial>();
+onSharedReset(() => clearDisposableMap(mats));
 export function mat(color: number): THREE.MeshLambertMaterial {
   let m = mats.get(color);
   if (!m) mats.set(color, (m = new THREE.MeshLambertMaterial({ color })));
   return m;
 }
-export const BOX = new THREE.BoxGeometry(1, 1, 1);
-export const LIMB = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
-export const BALL = new THREE.SphereGeometry(0.5, 8, 6);
+export const BOX = trackShared(new THREE.BoxGeometry(1, 1, 1));
+export const LIMB = trackShared(new THREE.CylinderGeometry(0.5, 0.5, 1, 8));
+export const BALL = trackShared(new THREE.SphereGeometry(0.5, 8, 6));
 /** Flared robe: narrow at the waist (top), wide at the hem. */
-const ROBE = new THREE.CylinderGeometry(0.3, 0.5, 1, 10);
+const ROBE = trackShared(new THREE.CylinderGeometry(0.3, 0.5, 1, 10));
 
 export type V3 = [number, number, number];
 

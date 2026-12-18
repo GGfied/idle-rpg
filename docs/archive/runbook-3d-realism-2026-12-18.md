@@ -43,12 +43,63 @@ look: **semi-realistic** (user) — smoother rounded models, skinned characters.
 
 - [x] R6b phone perf fixes: shadow casters limited + tight frustum, adaptive auto shadows on touch, stats() fix, async atlas bake — graphics (running)
 - [x] R8 3D ambient animation to match 2D (user: "2d we had animations on grass/water/tree and stuff, 3d I don't see it"): grass sway, water ripple/flow + shoreline, tree/canopy sway, fishing-spot ripples, fire flicker etc. — whatever 2D animates — graphics (queued after R6b: same files/shader patch)
+- [x] R8b ambient visible in-game — graphics (was live but too subtle + fixed 1/60 dt; now real dt + ~2x amp; in-game pixel diff 3-11x more change)
+- [x] P1 tap-through, boxed-in chat line, prewarm at boot — integrator (mutant red)
+- [x] P2 find toggle leak — performance (+0.69 MB/pair; A: figures removed before world.dispose → module-level shared mats keep renderer via dispose listeners; B: Phaser static TargetCamera keeps old Game)
+- [x] P2a dispose order + Phaser TargetCamera clear — integrator (order test mutant red; heap not re-measured — agent wrongly thought Chrome blocked; other agents run Chrome via cdp.mjs fine)
+- [ ] P2b disposeSharedResources() — graphics (running)
+- [ ] P1b prewarm.ts uses isTouchDevice export — integrator (running)
+- [x] P2c Minimap provider via latest-value cell — hud (mutant red)
+- [x] P3 split creature files — graphics (9 files ≤283 lines + barrels; meshes identical)
+- [x] P4 `bake:icons` npm script — core (wiring only; one-id bake timed out at 100 s here, unverified end-to-end; stale comment in bakeItemIcons.mjs for graphics)
+- [x] P6 combatRetap flake = 5 s vitest timeout under load (seed 4 ~10 ms/tick); 30 s describe timeout; no nondeterminism/order dependence — integrator
+- [x] P7 bound occupant re-path — movement (cap 120+12/step, 3-tick backoff, planners 1000 nodes with occupancy; boxed-in 20 ticks ≤780 expansions; mutant red; seed 4 test ~1.2 s → ~0.3 s)
+- [x] P5 (graphics ~25 min: shore3d smooth shoreline + foam, sway depth material, tufts3d 1 draw call, isTouchDevice export, ground key exact count, deterministic render tests; main viewed lake/trees shots: smooth shore, tufts on grass only) water edge smoothing + light rim fix, shoreline foam, tree shadows sway, near-camera grass tufts — graphics (after R8b: same shader files)
+- [x] G1 3D ground items show the inventory icon — graphics (sprites from itemIconSource, qty badge; mutant red; preview viewed by main: icons match)
+- [ ] S1 combat SFX: your hit/miss, monster hit/miss on you, monster death, player death — sound (running)
+- [ ] C5 death/respawn clears target, engaged, path; monsters disengage — integrator (running)
 
 ## Next step
 
 All tasks done; awaiting user feedback. Parked: stair-stepped water edge with light rim; prewarmTextures() wiring (integrator, optional); governor 22 ms rule misfires if app ever caps 30 fps.
 
 ## Log
+
+- 2026-12-18 user: after death/respawn the player still chases the target → C5 integrator dispatched; joins the pending push.
+
+- 2026-12-18 P5 done. Dispatched P2b (graphics) + P1b (integrator). S1 sound running. Push after these three.
+
+- 2026-12-18 user: combat sound effects, death + hit/miss both sides → S1 sound dispatched (synth defs like existing sfx; 0 dmg = miss).
+
+- 2026-12-18 P2a done (integrator ~6 min). Waiting on P5 (graphics, mid-edit: tufts3d.test.ts unused var breaks tsc/lint) then P2b.
+
+- 2026-12-18 P2c done (hud ~5 min). tufts3d.test.ts unused var = P5 in progress.
+
+- 2026-12-18 P2 done (performance ~26 min, scratch-verified both fixes flat). P2a integrator + P2c hud dispatched; P2b graphics queued after P5.
+
+- 2026-12-18 P7 done (movement ~6 min); full suite green 3539. Holding push until P5 lands (render/three files interleaved).
+
+- 2026-12-18 P6 done (integrator ~5 min). Found ~10 ms/tick re-path cost when blocked → P7 movement dispatched. props3d ground-item tests red in a full run (graphics area, P5/G1 interplay) — check before push.
+
+- 2026-12-18 G1 done (graphics ~9 min). world3d.ts ground key needs exact count (badge) → forwarded to P5 (owns world3d now).
+
+- 2026-12-18 R8b done (graphics ~15 min, survived restart). Dispatched P5 (graphics: shoreline, foam, shadow sway, tufts, isTouchDevice export, MEMORY trim, deterministic slow render tests) and P6 (integrator: combatRetap flake cause). Running: G1, P2, P5, P6.
+
+- 2026-12-18 P1 done (integrator). Flake: combatRetap seed 4 under load → P6. graphics to export isTouchDevice (folded into P5).
+
+- 2026-12-18 P3 done (graphics). 2 render tests red in its run (ambient3d time test timeout, texture3d async bake) — attributed to R8b in-progress edits; verify after R8b.
+
+- 2026-12-18 user asked about hold-to-repeat → answered: one tap repeats (OSRS), long-press = context menu; user dropped it. User: "Ping me when all the fixes are deployed" → push batches, notify once all P1-P5, R8b, G1 are live.
+
+- 2026-12-18 P4 done (core): bake:icons script added; bake not completed in this box (timeout, possibly blocked Chrome fetch). Progress line overstates ("verified with one id").
+
+- 2026-12-18 user: dropped items look different from inventory → 3D buildPile draws generic piles, violating one-image rule; G1 dispatched.
+
+- 2026-12-18 user: "Fix the above first except qa/testing" → all parked items + leftovers queued as P1-P5 (qa excluded). P1-P4 dispatched in parallel (different files); P5 waits for R8b.
+
+- 2026-12-18 C4 (integrator ~10 min): one-tap-then-no-input NOT reproduced (store: 10 defs x 25 seeds; real browser touch 3D+2D: kept swinging to the kill). Added combatSingleTap.test.ts (mutant red). Hypothesis: fists miss ~75% so it reads as "one attack"; or the 3D attack animation not replaying. Asked user for monster/weapon/2D-3D/chat lines. User: ambient animations not visible on live → R8b (graphics) verifies in-game (render-on-demand? subtle amp? motion default?).
+
+- 2026-12-18 v0.2.14 deploy confirmed. User: one attack then no follow-up (single tap). Prior tests only covered first swing / re-taps → C4 (integrator) dispatched: single-tap-no-input store test, then real-browser touch repro if store passes.
 
 - 2026-12-18 C3b done (monsters ~3 min): engaged monsters never flee/leash/return/heal; flee opt-in only (rat/bandit removed), every-other-tick; mutant red. Main confirmed engagedIds includes combat.target. v0.2.14 pushed.
 

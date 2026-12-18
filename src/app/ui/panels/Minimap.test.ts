@@ -86,6 +86,6 @@ describe('Minimap 3D wiring', () => {
     const src = (await import('@app/ui/panels/Minimap.tsx?raw')).default;
     expect(src).toContain('terrain: false');
     expect(src).toContain('rotation: yaw');
-    expect(src).toContain('provider ? <canvas ref={ref3d}');
+    expect(src).toContain('has3d ? <canvas ref={ref3d}');
   });
 });

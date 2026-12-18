@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld3d, type RendererLike } from './world3d';
 import { CameraRig, MAX_DIST, MAX_PITCH, MIN_DIST, MIN_PITCH } from './cameraRig';
-import { buildGround } from './ground3d';
+import { buildGround, WATER_SURFACE_Y } from './ground3d';
 import * as THREE from 'three';
 import { PALETTE_3D } from './palette3d';
 import type { TileSource } from '@render/tilemap';
@@ -109,8 +109,8 @@ describe('ground3d', () => {
     const g = buildGround(source, { chunkSize: 4 });
     expect(g.water).toHaveLength(2);
     for (const m of g.water) {
-      expect(m.geometry.getAttribute('position').count).toBe(4);
-      expect(m.geometry.getAttribute('position').getY(0)).toBeLessThan(0);
+      const pos = m.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) expect(pos.getY(i)).toBeCloseTo(WATER_SURFACE_Y);
     }
     expect(g.group.children).toHaveLength(4);
   });

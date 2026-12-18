@@ -1,7 +1,7 @@
 {
   "name": "idle-rpg",
   "private": true,
-  "version": "0.2.14",
+  "version": "0.2.15",
   "type": "module",
   "engines": {
     "node": ">=20.18"
@@ -11,6 +11,7 @@
     "lint": "node scripts/lint.mjs",
     "test": "vitest run",
     "e2e": "node tests/e2e/smoke.mjs",
+    "bake:icons": "node src/render/three/bake/bakeItemIcons.mjs",
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {

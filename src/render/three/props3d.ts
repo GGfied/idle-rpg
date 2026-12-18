@@ -1,19 +1,19 @@
 import * as THREE from 'three';
-import { itemSvgUrl } from '@render/itemIcons';
 import { PILE_OFFSETS } from '@render/groundItemModel';
 import { bridgeDeckRect, bridgeRunsAlongY, bridgeSides } from '@render/bridge';
 import type { TileSource } from '@render/tilemap';
 import { tileNoise } from '@render/palette';
-import { hash01, lighten, merge, vertexMat, type Piece } from './nodes3d';
+import { buildGroundSprite, groundIconUrl } from './groundSprites3d';
+import { lighten, merge, vertexMat, type Piece } from './nodes3d';
+import { trackShared, onSharedReset, clearDisposableMap } from './sharedResources3d';
 
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
 const cyl = (rt: number, rb: number, h: number, n = 8) => new THREE.CylinderGeometry(rt, rb, h, n);
-const dodeca = (r: number) => new THREE.DodecahedronGeometry(r, 0);
 
 /** Invisible tap proxy shared by small pickables (raycast still hits it, the renderer skips it). */
-const HIT_MAT = new THREE.MeshBasicMaterial({ visible: false });
+const HIT_MAT = trackShared(new THREE.MeshBasicMaterial({ visible: false }));
 const hitGeo = (r: number, h: number) => cyl(r, r, h, 8);
-const HIT_SMALL = hitGeo(0.38, 0.5);
+const HIT_SMALL = trackShared(hitGeo(0.38, 0.5));
 export function hitProxy(): THREE.Mesh {
   const m = new THREE.Mesh(HIT_SMALL, HIT_MAT);
   m.position.y = 0.25;
@@ -86,6 +86,7 @@ const FACILITY_PIECES: Record<string, Piece[]> = {
 export const FACILITY_KINDS = Object.keys(FACILITY_PIECES).filter((k) => k !== 'crate');
 
 const facilityGeo = new Map<string, THREE.BufferGeometry>();
+onSharedReset(() => clearDisposableMap(facilityGeo));
 export function facilityKey(kind: string): string {
   return kind in FACILITY_PIECES ? kind : 'crate';
 }
@@ -101,55 +102,6 @@ export function buildFacility(id: string, kind: string): THREE.Group {
 }
 
 // ---- ground items ----
-
-const FALLBACK_HUES = 12;
-const colorCache = new Map<string, number>();
-const luma = (c: number) => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11;
-
-/** The item's body colour: the most common non-outline fill of its 2D icon SVG (data: URLs), else a stable hue. */
-export function itemColor(itemId: string): number {
-  let c = colorCache.get(itemId);
-  if (c !== undefined) return c;
-  const url = itemSvgUrl(itemId);
-  if (url?.startsWith('data:')) {
-    let svg = '';
-    try {
-      svg = decodeURIComponent(url.slice(url.indexOf(',') + 1));
-    } catch {
-      svg = '';
-    }
-    const counts = new Map<number, number>();
-    for (const m of svg.matchAll(/fill=["']#([0-9a-fA-F]{6})["']/g)) {
-      const v = parseInt(m[1]!, 16);
-      if (luma(v) > 60) counts.set(v, (counts.get(v) ?? 0) + 1);
-    }
-    let best = -1;
-    for (const [v, n] of counts) if (n > (counts.get(best) ?? 0)) best = v;
-    if (best >= 0) c = best;
-  }
-  if (c === undefined)
-    c = new THREE.Color()
-      .setHSL(Math.floor(hash01(itemId, 9) * FALLBACK_HUES) / FALLBACK_HUES, 0.5, 0.5)
-      .getHex();
-  colorCache.set(itemId, c);
-  return c;
-}
-
-const pileGeo = new Map<string, THREE.BufferGeometry>();
-export function pileGeometry(color: number, stack: boolean): THREE.BufferGeometry {
-  const key = `${color}:${stack}`;
-  let g = pileGeo.get(key);
-  if (!g) {
-    const pieces: Piece[] = [
-      { geo: dodeca(0.13), color, pos: [0, 0.09, 0], scale: [1.2, 0.8, 1.2] },
-      { geo: box(0.1, 0.1, 0.1), color: lighten(color, 1.25), pos: [0.05, 0.2, 0.02] },
-    ];
-    if (stack)
-      pieces.push({ geo: dodeca(0.1), color: lighten(color, 0.8), pos: [-0.14, 0.07, 0.08] });
-    pileGeo.set(key, (g = merge(pieces)));
-  }
-  return g;
-}
 
 export interface GroundItem3d {
   id: string;
@@ -169,11 +121,11 @@ export function pileOffset(slot: number): { x: number; z: number } {
 export function buildPile(g: GroundItem3d, slot: number): THREE.Group {
   const group = new THREE.Group();
   group.userData.pickId = g.id;
-  group.userData.key = `${g.itemId}|${g.x}|${g.y}|${slot}|${g.count > 1}`;
+  group.userData.key = `${g.itemId}|${g.x}|${g.y}|${slot}|${g.count}`;
   const off = pileOffset(slot);
   group.position.set(g.x + 0.5 + off.x, 0, g.y + 0.5 + off.z);
-  group.rotation.y = hash01(g.id, 3) * Math.PI * 2;
-  group.add(new THREE.Mesh(pileGeometry(itemColor(g.itemId), g.count > 1), vertexMat()));
+  group.userData.iconUrl = groundIconUrl(g.itemId);
+  group.add(buildGroundSprite(g.itemId, g.count));
   group.add(hitProxy());
   return group;
 }

@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as THREE from 'three';
-import { AMBIENT, AMBIENT_AMP, tickAmbient, ambientVertex } from './ambient3d';
+import { AMBIENT, AMBIENT_AMP, AMBIENT_MAX_DT, tickAmbient, ambientVertex } from './ambient3d';
 import { buildGround } from './ground3d';
-import { sharedAtlasMaterial } from './texture3d';
+import { resetTextureCache, setTextureQuality, sharedAtlasMaterial } from './texture3d';
+import { createWorld3d } from './world3d';
 
 function compile(m: THREE.Material): {
   uniforms: Record<string, THREE.IUniform>;
@@ -75,9 +76,34 @@ describe('ambient3d', () => {
   });
 });
 
+describe('tree shadow sway', () => {
+  it('the depth pass uses the same sway code and the SAME shared uniforms, on every instanced batch', async () => {
+    const { createSwayDepthMaterial } = await import('./ambient3d');
+    const { InstancePool, treeDepthMaterial } = await import('./instancing3d');
+    const dm = createSwayDepthMaterial(3);
+    const c = compile(dm);
+    expect(c.uniforms.uTime).toBe(AMBIENT.uTime);
+    expect(c.uniforms.uAmp).toBe(AMBIENT.uAmp);
+    expect(c.v).toContain(ambientVertex('objects', 3));
+    expect(c.v).toContain('attribute float aCell');
+    expect(dm.customProgramCacheKey()).not.toBe(
+      sharedAtlasMaterial('object', true).customProgramCacheKey(),
+    );
+    const THREE_ = await import('three');
+    const pool = new InstancePool(sharedAtlasMaterial('object', true));
+    pool.add('t1', new THREE_.BufferGeometry(), new THREE_.Matrix4());
+    expect(pool.meshes[0]!.customDepthMaterial).toBe(treeDepthMaterial());
+  });
+});
+
 describe('world3d ambient wiring', () => {
-  it('render() advances the shared time and setMotionLevel(off) freezes it', async () => {
-    const { createWorld3d } = await import('./world3d');
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setTextureQuality(false);
+    resetTextureCache();
+  });
+
+  it('render() advances the shared time and setMotionLevel(off) freezes it', () => {
     const el = {
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
       parentNode: null,
@@ -86,6 +112,8 @@ describe('world3d ambient wiring', () => {
     const w = createWorld3d(parent, {
       renderer: () => ({ domElement: el, setSize() {}, render() {}, dispose() {} }),
       chunkSize: 4,
+      touch: true,
+      shadows: 'off',
     });
     w.setGround({ width: 20, height: 20, kindAt: () => 'grass' });
     const t0 = AMBIENT.uTime.value;
@@ -94,5 +122,28 @@ describe('world3d ambient wiring', () => {
     w.setMotionLevel('off');
     w.render(0.25);
     expect(AMBIENT.uTime.value).toBeCloseTo(t0 + 0.25);
+  });
+
+  it('after the first frame ambient time follows real elapsed time, not the fixed 1/60 default', () => {
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const el = {
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
+      parentNode: null,
+    } as unknown as HTMLElement;
+    const parent = { clientWidth: 800, clientHeight: 600 } as unknown as HTMLElement;
+    const w = createWorld3d(parent, {
+      renderer: () => ({ domElement: el, setSize() {}, render() {}, dispose() {} }),
+      chunkSize: 4,
+      touch: true,
+      shadows: 'off',
+    });
+    w.setGround({ width: 20, height: 20, kindAt: () => 'grass' });
+    w.render();
+    const t0 = AMBIENT.uTime.value;
+    now += 120;
+    w.render();
+    expect(AMBIENT.uTime.value - t0).toBeGreaterThan(0.09);
+    expect(AMBIENT.uTime.value - t0).toBeLessThanOrEqual(AMBIENT_MAX_DT);
   });
 });
