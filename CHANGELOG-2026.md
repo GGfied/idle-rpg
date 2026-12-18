@@ -13,6 +13,8 @@
 - **Combat facing** - you turn to face what you're fighting, even standing still or two tiles away, and monsters in
   combat turn to face you.
 - **Combat chat** - a hit that deals 0 now reads as a miss ("The chicken misses you.").
+- **Tapping monsters in 3D** - tapping on or right next to a small or moving monster (chickens, rats) now attacks it
+  instead of walking you to the ground beside it.
 
 ### v0.2.9 · 2026-12-18 SGT
 

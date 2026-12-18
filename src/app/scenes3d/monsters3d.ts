@@ -17,6 +17,8 @@ import { PLAYER_FIGURE } from './player3d';
 
 export const MONSTER_PREFIX = 'mon:';
 export const DEATH_MS = 1500;
+/** A ground tap this close (tiles) to a monster's drawn or logical position counts as tapping it. */
+export const TAP_NEAR_TILES = 1.5;
 export const SPLAT_HIT = '#ff4040';
 export const SPLAT_MISS = '#4aa8ff';
 
@@ -47,6 +49,8 @@ export interface Monsters3d {
   /** Per frame: interpolate positions between ticks, finish one-shot anims, remove the dead. */
   frame(): void;
   tap(id: string): boolean;
+  /** Fuzzy tap: attack the live monster standing on (or drawn within about a tile of) a tapped ground tile. */
+  tapNear(tile: { x: number; y: number }): boolean;
   menu(id: string, x: number, y: number): boolean;
   destroy(): void;
 }
@@ -201,6 +205,23 @@ export function createMonsters3d(
       deps.store.getState().closeMenu();
       hooks.attack(id.slice(MONSTER_PREFIX.length));
       return true;
+    },
+    tapNear(tile) {
+      let best: string | null = null;
+      let bestD = TAP_NEAR_TILES;
+      for (const [pid, l] of live) {
+        if (l.gone || l.snap.dead) continue;
+        const p = l.mover.state();
+        const d = Math.min(
+          Math.hypot(p.x - tile.x, p.y - tile.y),
+          Math.hypot(l.snap.x - tile.x, l.snap.y - tile.y),
+        );
+        if (d < bestD) {
+          bestD = d;
+          best = pid;
+        }
+      }
+      return best !== null && this.tap(best);
     },
     menu(id, x, y) {
       if (!live.has(id)) return false;

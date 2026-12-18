@@ -118,3 +118,4 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 08:18 integrator F1: realistic figureStyle + holds 880/530 + walk/run playback speed — done, tests green
 - 08:28 graphics R7 painted textures: done, tests/lint/build green, mutant red — next: integrator none needed
 - 08:35 integrator R3: smoothed 3D movement (motion3d.ts) + combat facing + 0-dmg chat — tests/lint/build run; next: report
+- 08:41 integrator C1 combat initiation: done — 3D tapNear fallback + tests; lint/test/build green

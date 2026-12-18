@@ -103,6 +103,11 @@ export function createGame3d(
     }
     const tile = world.pickTile(x, y);
     if (!tile) return;
+    // Monsters are small and move: a mesh miss on or beside one still attacks it.
+    if (monsters.tapNear(tile)) {
+      feedback.marker(tile.x, tile.y, 'action');
+      return;
+    }
     const store = deps.store.getState();
     store.closeMenu();
     store.cancelUse();

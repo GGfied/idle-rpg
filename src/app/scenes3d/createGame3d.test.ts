@@ -42,6 +42,7 @@ function setup() {
     removeNode: vi.fn(),
   };
   const feedback = { marker: vi.fn(), destroy: vi.fn() };
+  const tapNear = vi.fn((_t: { x: number; y: number }) => false);
   const nodes = { tap: vi.fn(() => false), menu: vi.fn(() => false), destroy: vi.fn() };
   const handlers: Record<string, Handler> = {};
   const input = {
@@ -64,6 +65,7 @@ function setup() {
     createNpcs: () => ({ tap: () => false, menu: () => false, destroy: () => undefined }),
     createMonsters: () => ({
       tap: () => false,
+      tapNear,
       menu: () => false,
       frame: () => undefined,
       destroy: () => undefined,
@@ -72,7 +74,7 @@ function setup() {
     createPlayer: () => ({ frame: () => undefined, destroy: () => undefined }),
     createInput: () => input as unknown as GestureInput,
   });
-  return { walkTo, world, handlers, handle, input, nodes, feedback };
+  return { walkTo, world, handlers, handle, input, nodes, feedback, tapNear };
 }
 
 describe('createGame3d', () => {
@@ -87,6 +89,15 @@ describe('createGame3d', () => {
     const { walkTo, handlers } = setup();
     handlers.tap!({ x: 10, y: 20 });
     expect(walkTo).toHaveBeenCalledWith({ x: 9, y: 7 });
+  });
+
+  it('a mesh-missing tap beside a monster attacks it instead of walking', () => {
+    const { walkTo, handlers, tapNear, feedback } = setup();
+    tapNear.mockReturnValueOnce(true);
+    handlers.tap!({ x: 10, y: 20 });
+    expect(tapNear).toHaveBeenCalledWith({ x: 9, y: 7 });
+    expect(walkTo).not.toHaveBeenCalled();
+    expect(feedback.marker).toHaveBeenCalledWith(9, 7, 'action');
   });
 
   it('a tap on a picked node runs the node action and does not walk', () => {

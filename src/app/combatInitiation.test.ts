@@ -35,10 +35,37 @@ describe('combat initiation through the real tick', () => {
       let s = attackMonster(g, CONTENT, id);
       const rng = seededRng(seed + 100);
       let t = 2;
-      for (; t < 60 && !s.chat.some((l) => l.text.startsWith('You hit') || l.text.startsWith('You miss')); t++)
+      for (
+        ;
+        t < 60 &&
+        !s.chat.some((l) => l.text.startsWith('You hit') || l.text.startsWith('You miss'));
+        t++
+      )
         s = step(s, { tick: t, rng }).state;
-      if (t >= 60) failures.push(`seed ${seed}: target=${s.combat.target} pos=${JSON.stringify(s.movement.position)} mon=${JSON.stringify(s.monsters.instances[id]?.pos)} mode=${s.monsters.instances[id]?.mode}`);
+      if (t >= 60)
+        failures.push(
+          `seed ${seed}: target=${s.combat.target} pos=${JSON.stringify(s.movement.position)} mon=${JSON.stringify(s.monsters.instances[id]?.pos)} mode=${s.monsters.instances[id]?.mode}`,
+        );
     }
+    expect(failures).toEqual([]);
+  });
+});
+
+describe('auto-retaliate', () => {
+  it('an aggro monster attacks an idle player: the player swings back within 12 ticks', () => {
+    const failures: string[] = [];
+    let attacked = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const { g } = warm(seed);
+      const spider = Object.values(g.monsters.instances).find((m) => m.defId === 'giant_spider')!;
+      const near = { x: spider.pos.x + 3, y: spider.pos.y };
+      let s: GameState = { ...g, movement: { ...g.movement, position: near, path: [] } };
+      const rng = seededRng(seed);
+      for (let t = 2; t < 30; t++) s = step(s, { tick: t, rng }).state;
+      if (swings(s, 'The') > 0) attacked++;
+      if (swings(s, 'The') > 0 && swings(s, 'You') === 0) failures.push(`seed ${seed}`);
+    }
+    expect(attacked).toBeGreaterThan(0);
     expect(failures).toEqual([]);
   });
 });

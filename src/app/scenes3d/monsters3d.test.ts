@@ -97,6 +97,16 @@ describe('monsters3d', () => {
     expect(s.m.tap('npc:x')).toBe(false);
   });
 
+  it('tapNear: a ground tap on or beside the drawn monster attacks it; a far tap does not', () => {
+    const s = setup();
+    expect(s.m.tapNear({ x: 4, y: 6 })).toBe(true);
+    expect(s.attack).toHaveBeenCalledWith('g1');
+    s.attack.mockClear();
+    expect(s.m.tapNear({ x: 7, y: 5 })).toBe(false);
+    expect(s.m.tapNear({ x: 6, y: 7 })).toBe(false);
+    expect(s.attack).not.toHaveBeenCalled();
+  });
+
   it('long-press opens its menu with Cancel', () => {
     const s = setup();
     s.m.menu('mon:g1', 1, 2);
