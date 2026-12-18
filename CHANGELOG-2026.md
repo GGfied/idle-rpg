@@ -2,6 +2,18 @@
 
 ## 2026-12-18
 
+### v0.2.5 · 2026-12-18 SGT
+
+**2D combat feedback**
+
+#### Added
+
+- **2D hit splats** - red disc with the damage number on a hit, blue "0" on a miss, for you and monsters; they rise,
+  fade and fan out when hits come fast; follow the Effects setting.
+- **2D attack swing** - your character winds up and strikes with a blade tinted to your weapon's metal (or punches
+  when unarmed), facing the target; a short flinch when you're hit.
+- **Attack marker** - tapping a monster shows a red crosshair.
+
 ### v0.2.4 · 2026-12-18 SGT
 
 **Monsters in 2D, readable 3D combat animations**

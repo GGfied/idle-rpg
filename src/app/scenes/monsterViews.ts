@@ -40,8 +40,8 @@ export interface MonsterViewsOptions {
   tileToWorld(x: number, y: number): { x: number; y: number };
   /** Labels show unless Show HUD is off. */
   labelsOn(): boolean;
-  /** The player swung at a monster this tick. */
-  onPlayerSwing(): void;
+  /** The player swung at a monster this tick (optional: the pose is driven from combatPose now). */
+  onPlayerSwing?(): void;
   now?: () => number;
 }
 
@@ -50,6 +50,8 @@ export interface MonsterViews {
   /** Topmost monster whose drawn bounds hold the world point, or null. */
   hitAt(wx: number, wy: number): string | null;
   tap(id: string): void;
+  /** World px of a live monster's feet (interpolated), or null. */
+  feetOf(id: string): { x: number; y: number } | null;
   menu(id: string, x: number, y: number): void;
   destroy(): void;
 }
@@ -142,7 +144,7 @@ export function createMonsterViews(o: MonsterViewsOptions): MonsterViews {
     for (const e of events) {
       if (e.type !== 'attackStarted' && e.type !== 'hitLanded' && e.type !== 'missed') continue;
       if (e.attacker.kind === 'monster') live.get(e.attacker.id)?.view?.playAnim('attack');
-      else if (e.defender.kind === 'monster') o.onPlayerSwing();
+      else if (e.defender.kind === 'monster') o.onPlayerSwing?.();
       if (e.type === 'hitLanded' && e.defender.kind === 'monster') {
         const l = live.get(e.defender.id);
         if (l?.view && l.diedAt === null) l.view.playAnim('hit');
@@ -182,6 +184,12 @@ export function createMonsterViews(o: MonsterViewsOptions): MonsterViews {
         if (!best || w.y > best.y) best = { id, y: w.y };
       }
       return best?.id ?? null;
+    },
+    feetOf(id) {
+      const l = live.get(id);
+      if (!l?.view) return null;
+      const p = renderPosition(l.trail, deps.alpha());
+      return o.tileToWorld(p.x, p.y);
     },
     tap(id) {
       deps.store.getState().closeMenu();

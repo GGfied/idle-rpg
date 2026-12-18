@@ -60,6 +60,12 @@ import type { FishingSpotSpawn, ObjectSpawn, RockSpawn, TreeSpawn } from '@featu
 import { startedLine } from '@app/game/gatherMessages';
 import { rodCatchLanded } from '@app/scenes/animInput';
 import { playerAnimFor } from '@app/game/playerAnim';
+import {
+  createCombatPose,
+  makeTargetResolver,
+  markMonsterTap,
+  poseOptions,
+} from '@app/scenes/combatPose';
 import { animatorImpactCounts, attemptLanded, swingImpactEvent } from '@app/scenes/swingClock';
 import type { SessionSnap } from '@app/scenes/swingClock';
 import { spotTile } from '@app/game/fishingSpots';
@@ -115,8 +121,6 @@ interface Hit {
 }
 
 const START_ZOOM = 1.5;
-/** How long the player holds the swing pose after a melee attack (ms). */
-const MELEE_POSE_MS = 500;
 /** Chunks around the player that are drawn and given entity views. */
 const WINDOW_RADIUS = 1;
 /** Paint a chunk this many world px before it scrolls into view. */
@@ -134,8 +138,7 @@ export class WorldScene extends Phaser.Scene {
   private views!: ChunkViews;
   private nodes?: NodeViews;
   private monsters?: MonsterViews;
-  /** Until this time (ms) the player plays the closest existing swing (the pickaxe pose) for a melee attack. */
-  private meleeUntil = 0;
+  private readonly combatPose = createCombatPose(() => performance.now());
   /** Gather session after the previous tick (mining swings are read off what the tick did). */
   private fishToolKind: string | undefined;
   private prevSession: SessionSnap | null = null;
@@ -233,6 +236,12 @@ export class WorldScene extends Phaser.Scene {
       skillColor,
       state.prefs.visuals.vfx,
     );
+    this.vfx.setTargetResolver(
+      makeTargetResolver(
+        () => ({ x: this.player.container.x, y: this.player.container.y }),
+        (id) => this.monsters?.feetOf(id),
+      ),
+    );
     applyVisualPrefs(state.prefs, { vfx: this.vfx, animator: this.animator });
     const p = state.game.movement.position;
     this.trail = startTrail(p, this.deps.tick());
@@ -256,9 +265,6 @@ export class WorldScene extends Phaser.Scene {
       menu: (id) => monsterMenuFor(this.deps.store, id),
       tileToWorld: isoProjection.tileToWorld,
       labelsOn: () => !this.deps.store.getState().prefs.hud.hidden,
-      onPlayerSwing: () => {
-        this.meleeUntil = performance.now() + MELEE_POSE_MS;
-      },
     });
     this.syncFromState(state);
     this.offEvents = this.deps.onEvents((events) => this.onTickEvents(events));
@@ -360,19 +366,29 @@ export class WorldScene extends Phaser.Scene {
   private animate(time: number): void {
     const g = this.deps.store.getState().game;
     const moving = this.trail.from.x !== this.trail.to.x || this.trail.from.y !== this.trail.to.y;
-    const swinging = performance.now() < this.meleeUntil;
+    const cue = this.combatPose.current();
     const base = playerAnimFor(g, moving);
-    const { toolKind, ...animIn } = swinging
-      ? { ...base, gathering: true, toolKind: 'pickaxe' }
+    const { toolKind, ...animIn } = cue
+      ? { ...base, gathering: true, toolKind: cue.toolKind }
       : base;
+    if (cue?.faceMonster && !moving) {
+      const to = this.monsters?.feetOf(cue.faceMonster);
+      if (to)
+        this.facing = facingFromStep(
+          to.x - this.player.container.x,
+          to.y - this.player.container.y,
+        );
+    }
+    const weapon = g.equipment.weapon ?? undefined;
     this.fireAction = playerAction(g);
     this.animState = nextAnimState(this.animState, { ...animIn, toolKind });
     const level = (skill: string): number =>
       isSkillId(skill) ? getLevel(g.progression, skill) : 1;
-    const tool = toolKind ? bestTool(CONTENT.tools, toolKind, itemIds(g.inventory), level) : null;
+    const tool =
+      toolKind && !cue ? bestTool(CONTENT.tools, toolKind, itemIds(g.inventory), level) : null;
     this.animator?.setState(this.animState, {
       facing: this.facing,
-      toolItemId: tool?.itemId,
+      ...(cue ? poseOptions(weapon) : { toolItemId: tool?.itemId }),
       running: g.movement.running,
     });
     this.animator?.update(time);
@@ -380,6 +396,7 @@ export class WorldScene extends Phaser.Scene {
 
   private onTickEvents(events: AppEvent[]): void {
     const vfxCtx = this.vfxContext();
+    this.combatPose.onEvents(events);
     this.tickMiningSwing(events);
     this.tickRodCatch(events);
     for (const e of events) {
@@ -676,7 +693,7 @@ export class WorldScene extends Phaser.Scene {
         const m = this.deps.store.getState().game.monsters.instances[monsterId];
         if (m) {
           const at = isoProjection.tileToWorld(m.pos.x, m.pos.y);
-          this.vfx?.clickMarker(at.x, at.y, 'interact');
+          markMonsterTap(this.vfx, at);
         }
         store.cancelUse();
         this.monsters?.tap(monsterId);
