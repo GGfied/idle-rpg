@@ -250,6 +250,8 @@ export const WORLD_NPC_SPAWNS: readonly NpcSpawn[] = [
     wanderRadius: 0,
     dialogueVars: { place: 'Fernhaven' },
   },
+  // Willowbrook Arms trader: on the grass just north of the village road (y15), east of the bank path.
+  { spawnId: 'arms_trader_1', npcId: 'arms_trader', x: 23, y: 14, wanderRadius: 0 },
 ];
 
 export const namedLocations: Readonly<Record<string, NamedLocation>> = {

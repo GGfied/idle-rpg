@@ -32,4 +32,37 @@ export const DIALOGUES: DialogueDef[] = [
       bye: { type: 'end' },
     },
   },
+  {
+    id: 'arms_trader_greeting',
+    npcId: 'arms_trader',
+    npcName: 'Brannoc',
+    start: 'hello',
+    nodes: {
+      hello: {
+        type: 'say',
+        speaker: 'npc',
+        text: 'Mind the soot! Bronze and iron blades, armour and leather, all fairly priced.',
+        next: 'steel',
+      },
+      steel: {
+        type: 'say',
+        speaker: 'npc',
+        text: 'No steel here. Take that off a skeleton, or forge it yourself. I buy old gear too.',
+        next: 'menu',
+      },
+      menu: {
+        type: 'choice',
+        options: [
+          { text: "Let's trade.", next: 'open' },
+          { text: 'Goodbye.', next: 'bye' },
+        ],
+      },
+      open: {
+        type: 'action',
+        intent: { type: 'openPanel', panel: 'shop:village_arms' },
+        next: 'bye',
+      },
+      bye: { type: 'end' },
+    },
+  },
 ];

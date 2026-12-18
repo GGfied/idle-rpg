@@ -21,8 +21,14 @@ function run(state: GameState, ticks: number): GameState {
 
 describe('npcs in content', () => {
   it('both bankers exist and their tiles block walking', () => {
-    expect([...CONTENT.npcs.keys()]).toEqual(['banker_1', 'banker_2', 'banker_3', 'banker_4']);
+    const ids = [...CONTENT.npcs.keys()];
+    expect(ids).toEqual(expect.arrayContaining(['banker_1', 'banker_2', 'banker_3', 'banker_4']));
     expect(CONTENT.grid.isWalkable(12, 8)).toBe(false);
+  });
+
+  it('the arms trader exists and its tile blocks walking', () => {
+    expect(CONTENT.npcs.has('arms_trader_1')).toBe(true);
+    expect(CONTENT.grid.isWalkable(23, 14)).toBe(false);
   });
 });
 

@@ -1,3 +1,4 @@
+import { createEquipment } from '@core/equipment';
 import { addItem, createBank, createInventory } from '@core/inventory';
 import type { InventoryState } from '@core/inventory';
 import { emptyGroundItems } from '@core/items';
@@ -7,7 +8,7 @@ import { createFishingState } from '@features/skills/fishing';
 import { createCookingState } from '@features/skills/cooking';
 import { applyStarterKits } from '@app/game/starterKits';
 import { COMBAT_SESSION_DEFAULT, createPlayerHp } from '@features/combat';
-import { defaultWallet } from '@features/economy';
+import { SHOPS, defaultShops, defaultWallet } from '@features/economy';
 import { emptyMonstersState } from '@features/monsters';
 import { createMovementState } from '@features/movement';
 import { createBuryState, createPrayerPoints } from '@features/skills/prayer';
@@ -39,6 +40,8 @@ function baseGame(content: Content, progression: GameState['progression']): Game
     prayer: createPrayerPoints(getLevel(progression, 'prayer')),
     combat: COMBAT_SESSION_DEFAULT,
     monsters: { ...emptyMonstersState(), tick: 0 },
+    equipment: createEquipment(),
+    shops: defaultShops(SHOPS),
     wallet: defaultWallet(),
     bury: createBuryState(),
     movement: createMovementState(content.spawn),

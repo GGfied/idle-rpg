@@ -1,6 +1,7 @@
 /** Tick systems for monsters and melee combat, plus applying combat events to the game. */
 import type { CombatProfile, Tile } from '@core/contracts';
 import type { System } from '@core/engine';
+import { COMBAT_GEAR, totalBonuses, weaponSpeed } from '@core/equipment';
 import { dropGroundItem } from '@core/items';
 import { combatLevel, getLevel } from '@core/progression';
 import { monsterEngages, playerProfile, tickCombat } from '@features/combat';
@@ -16,11 +17,12 @@ import { grantXp } from '@app/game/systems';
 import type { AppEvent, Content } from '@app/registry';
 import type { GameMonsters, GameState } from '@app/game/types';
 
-const ZERO_BONUSES = { attack: 0, defence: 0, meleeStrength: 0 } as const;
 const STEP_SEARCH_NODES = 300;
 
-/** The player's melee profile. Equipment has no combat bonuses yet: zero bonuses, fists speed. */
-export function playerCombatProfile(g: Pick<GameState, 'progression'>): CombatProfile {
+/** The player's melee profile: skill levels + worn gear bonuses + the weapon's speed (fists 4). */
+export function playerCombatProfile(
+  g: Pick<GameState, 'progression' | 'equipment'>,
+): CombatProfile {
   const lv = (s: 'attack' | 'strength' | 'defence' | 'hitpoints'): number =>
     getLevel(g.progression, s);
   return playerProfile(
@@ -30,7 +32,8 @@ export function playerCombatProfile(g: Pick<GameState, 'progression'>): CombatPr
       defence: lv('defence'),
       hitpoints: lv('hitpoints'),
     },
-    ZERO_BONUSES,
+    totalBonuses(g.equipment, COMBAT_GEAR),
+    weaponSpeed(g.equipment, COMBAT_GEAR),
   );
 }
 

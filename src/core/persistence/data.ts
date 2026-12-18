@@ -1,3 +1,4 @@
+import { createEquipment } from '@core/equipment';
 import { levelForXp } from '@core/progression';
 import type { Migrations } from './types';
 
@@ -18,10 +19,12 @@ import type { Migrations } from './types';
  * The migration fills monsters and wallet; it leaves `combat` ABSENT because core cannot know the
  * combat feature's default: app's slice must carry `defaultValue` (COMBAT_SESSION_DEFAULT).
  * Never overwrites an existing value of any of them.
+ * v5 adds `equipment` (all slots null) and `shops` (shop stock). The migration fills equipment; it
+ * leaves `shops` ABSENT (economy-shaped): app's slice must carry `defaultValue`.
  * Deliberately NOT persisted: gathering node state (trees are all standing on load), an
  * in-progress action, and rng state (the rng reseeds on load).
  */
-export const CURRENT_VERSION = 4;
+export const CURRENT_VERSION = 5;
 
 const V1_KEYS = ['inventory', 'progression', 'movement', 'meta', 'bank'] as const;
 const V2_KEYS = V1_KEYS;
@@ -90,8 +93,28 @@ function migrateV3toV4(data: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
+const V5_KEYS = [...V4_KEYS, 'equipment', 'shops'] as const;
+
+/**
+ * v4 -> v5: adds empty equipment; shops stays absent (slice defaultValue supplies it). Fresh
+ * object, known keys only, never spreads the untrusted input.
+ */
+function migrateV4toV5(data: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of V5_KEYS) {
+    if (Object.hasOwn(data, key)) out[key] = data[key];
+  }
+  if (!Object.hasOwn(out, 'equipment')) out.equipment = createEquipment();
+  return out;
+}
+
 /** `migrations[n]` upgrades version n to n + 1. */
-export const migrations: Migrations = { 1: migrateV1toV2, 2: migrateV2toV3, 3: migrateV3toV4 };
+export const migrations: Migrations = {
+  1: migrateV1toV2,
+  2: migrateV2toV3,
+  3: migrateV3toV4,
+  4: migrateV4toV5,
+};
 
 export const MAX_SAVE_BYTES = 1_000_000;
 export const MAX_DEPTH = 32;

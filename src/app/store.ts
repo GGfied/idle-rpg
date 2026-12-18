@@ -34,6 +34,8 @@ import {
 import type { UseTarget } from '@app/game/actions';
 import { interactSpot } from '@app/game/fishing';
 import { attackMonster, buryItem, examineMonster } from '@app/game/combatActions';
+import { equipItem, unequipSlot } from '@app/game/equipment';
+import type { EquipmentSlot } from '@core/equipment';
 import { getNpcDef } from '@features/npc';
 import { advanceTalk, closeTalk } from '@app/game/dialogue';
 import type { GameState } from '@app/game/types';
@@ -134,6 +136,10 @@ export interface AppState {
   examineMonster(id: string): void;
   /** Bury one bone of this item id from the bag (Prayer xp). */
   buryItem(itemId: string): void;
+  /** Wield or wear an inventory item (requirement and bag-space errors go to chat). */
+  equipItem(itemId: string): void;
+  /** Take the worn item in a slot back into the bag. */
+  unequipSlot(slot: EquipmentSlot): void;
   examineTree(nodeId: string): void;
   examineItem(slot: number): void;
   dropSlot(slot: number): void;
@@ -183,6 +189,8 @@ export interface AppState {
   closeSettings(): void;
   /** Fold a tick's events into HUD notices (tracker, level-up popup). */
   noteEvents(events: AppEvent[]): void;
+  /** The one event channel: every event batch passed to noteEvents (tick or action) reaches these listeners. */
+  onEvents(cb: (events: AppEvent[]) => void): () => void;
   dismissLevelUp(): void;
   /** Show the area name unless `notifications.areaNames` is off (a missing value counts as on). */
   showAreaBanner(name: string): AreaBanner | null;
@@ -220,6 +228,7 @@ export function createAppStore(
     };
   };
   let noticeId = 0;
+  const eventListeners = new Set<(events: AppEvent[]) => void>();
   let audio: AudioControl | null = null;
   const follow =
     (f: (s: AppState) => Partial<AppState>) =>
@@ -252,6 +261,8 @@ export function createAppStore(
       set(act((g) => buryItem(g, content, itemId, out)));
       get().noteEvents(out);
     },
+    equipItem: (itemId) => set(act((g) => equipItem(g, content, itemId))),
+    unequipSlot: (slot) => set(act((g) => unequipSlot(g, content, slot))),
     examineSpot: (id) => set(act((g) => examineSpot(g, content, id))),
     interactTree: (id) => set(follow(act((g) => interactTree(g, content, id)))),
     examineTree: (id) => set(act((g) => examineTree(g, content, id))),
@@ -313,7 +324,12 @@ export function createAppStore(
     playTestSound: () => audio?.play('logGained'),
     openSettings: () => set({ settingsOpen: true, menu: null }),
     closeSettings: () => set({ settingsOpen: false }),
+    onEvents: (cb) => {
+      eventListeners.add(cb);
+      return () => eventListeners.delete(cb);
+    },
     noteEvents: (events) => {
+      eventListeners.forEach((l) => l(events));
       let tracker = get().tracker;
       let levelUp = get().levelUp;
       const popups = get().prefs.notifications.levelUpPopup;

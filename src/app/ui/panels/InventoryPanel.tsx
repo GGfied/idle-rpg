@@ -4,7 +4,7 @@ import { CONTENT } from '@app/registry';
 import { useApp, useRuntime } from '@app/ui/context';
 import { ItemSlot } from '@app/ui/components/ItemSlot';
 import { Panel } from '@app/ui/components/Panel';
-import { dragStarted, dropTarget, tapWhileUsing } from '@app/ui/slotDrag';
+import { dragStarted, dropTarget, slotTap } from '@app/ui/slotDrag';
 import {
   useCancelUse,
   useSwapSlots,
@@ -128,8 +128,9 @@ export function InventoryPanel() {
                 if (!name) return;
                 if (swallowClick.current || press.current?.dragging) return;
                 // A real tap (click) while using: item-on-item or cancel. Right-click / long-press still opens the menu.
-                const tap = e.type === 'click' ? tapWhileUsing(selected, i) : null;
+                const tap = e.type === 'click' ? slotTap(selected, i, stack?.itemId ?? '') : null;
                 if (tap === 'cancel') return cancelUse?.();
+                if (tap === 'bury') return buryItem(stack?.itemId ?? '');
                 if (tap === 'useOn') return useItemOn?.({ kind: 'item', slot: i });
                 openMenu({
                   x: e.clientX,

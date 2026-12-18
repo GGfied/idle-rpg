@@ -1,4 +1,5 @@
 # map memory
+- 2026-12-18: NPC spawn for a new npc id: add to WORLD_NPC_SPAWNS only (VILLAGE_NPCS is pinned by bank/world tests); world.test allowlist of npc refs must gain the id. No facing field and no anvil/furnace exist; put on grass beside the road.
 - 2026-12-17: Aggressive zones must sit >= 6 Chebyshev from paths/bridges/facilities (route aggro); spawnZones.test enforces it. Spider Grove now (46,1)-(58,8), north of y15 path (dist 7). Pick zones by dumping terrain, check path column x66 too.
 - 2026-12-17: Spawn zones = SPAWN_ZONES rects in data.ts + zoneTiles (grass/flowers, not collision, not buildingAt); matching AREA_ZONES appended; spider_grove inserted BEFORE whispering_wood. Zone tests: dump terrain via scratch vitest first, pick open rects.
 - 2026-10-08: Adding rocks to the quarry: Manhattan<=16 from bank booth (72,52) means y>=42 at x<=76; (71,42) holds shore_tree_28. Pick tiles, run world tests, adjust (world.test unique-tile check also catches overlaps).

@@ -30,6 +30,7 @@ Full history (pre-trim): docs/archive/agent-memory-hud-2026-10-09.md
 - Unlock tree is a SIBLING of .skill-detail; columns repeat(var(--n),minmax(0,1fr)). .slot outside a grid needs explicit width/height.
 
 ## Components / patterns
+- One-tap actions: pure `slotTap(selected,slot,itemId)` in slotDrag.ts (use-mode first, then data-driven itemOptions), panel only dispatches; menu stays for long-press (2026-12-18).
 - Rejected actions: aria-disabled + dim + store `say(text)`, never native disabled.
 - Phone fold = 3-state pref (auto/collapsed/expanded) + pure isFolded(mode, phone); bottom inset published as px CSS var on :root via ResizeObserver + bottomInset().
 - Pan/zoom: ONE pure clampView(view) for every path; native canvas listeners (wheel passive:false); portal overlays to body.

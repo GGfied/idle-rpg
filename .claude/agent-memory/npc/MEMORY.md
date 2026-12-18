@@ -1,5 +1,6 @@
 # npc agent memory (newest first)
 
+- 2026-12-18: Added `openShop` to NpcIntent (first shopkeeper, arms_trader); new intent kinds need a branch in the data test intent check and a REFERENCED_*_IDS export. No smith sprite exists: reuse `banker` look, ask graphics. Mutants: cp -r src into mktemp /tmp dir + symlink node_modules, run vitest --root.
 - 2026-10-08: Never perl -0 a multi-line data.ts block with a lazy regex (it clobbered the file, rewrote it); edit with Edit tool or rewrite whole file. Variant NPCs share a const (BANKER_OPTIONS) and a test asserts equal options.
 - 2026-10-08: In test files import test builders as `@test-utils/index` (alias is `@test-utils/*`; bare `@test-utils` fails tsc/vitest).
 - 2026-10-08: Always `mkdir -p` the module dir and chain with `&&`/`|| exit 1` before heredocs; a failed `cd` made a heredoc land in the repo root (cleaned up).

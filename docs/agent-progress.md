@@ -62,3 +62,16 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 21:28 integrator C7: monsters/combat 3D wired (hooks, events anims, splats, plates, bury xp) — next: qa parked
 - 21:29 hud C8: coin balance (Skills panel), TargetBox, Bury menu option done; tests green, lint ok — next: none
 - 21:32 core version: bumped app version 0.1.10 -> 0.2.0 (package.json, package-lock.json) — next: none
+- 02:31 hud Q1: tap bones = bury (slotTap helper in slotDrag.ts), tests+mutant red, lint/test/build green — next: qa
+- 02:32 integrator Q4: store.onEvents is the one event channel (noteEvents publishes; runtime.onEvents delegates), bury xp floats in 3D — next: done
+- 02:33 equipment G0: combat gear (slots, equip/unequip, totals, save, 28 items) done, tests green, mutant red — next: integrator wires
+- 02:34 graphics Q2+Q3: bat_wing/bandana redrawn, minimap phone label shrink/short form — next: report
+- 02:35 persistence G4a: save v5 (equipment default, shops absent), tests green, mutant red — next: integrator adds slices
+- 02:36 npc G2: arms_trader shopkeeper (Trade->village_arms) added, tests green, mutant red — next: integrator routes openShop
+- 02:36 map G2: arms_trader spawn (23,14) in WORLD_NPC_SPAWNS + armsTrader.test — next: report
+- 02:38 economy G1: shops (village_arms, buy/sell/tickShops, shops slice) done, lint/test/build green, mutant red — next: integrator wiring
+- 02:39 monsters G3 gear drops: withGear exact 1/N rows + rate test, mutant red — next: done
+- 02:39 story G2 arms_trader_greeting: dialogue + test, mutant red — next: integrator maps shop:village_arms
+- 02:40 graphics G6a: 29 combat gear icons (gen_items.py build_gear, tinted per tier) + test id lists — mutant red (steel_helm.svg removed), build green; npc files red/unformatted (not mine) — next: none
+- 02:40 integrator G4 equipment: gear items+equipment/shops slices+shopsSystem+equipItem/unequipSlot wired, tests green, mutant red — next: shop intents (next slice)
+- 02:45 core version: bump app 0.2.0 -> 0.2.1 (package.json, package-lock.json x2) — next: none

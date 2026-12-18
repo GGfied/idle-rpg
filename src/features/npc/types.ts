@@ -6,7 +6,10 @@ export type NpcSpriteKey = 'banker' | 'banker_f';
 export type Facing = 'north' | 'south' | 'east' | 'west';
 
 /** What choosing an option does. The integrator maps it to the dialogue / panel (ids only). */
-export type NpcIntent = { type: 'talk'; dialogueId: string } | { type: 'openPanel'; panel: string };
+export type NpcIntent =
+  | { type: 'talk'; dialogueId: string }
+  | { type: 'openPanel'; panel: string }
+  | { type: 'openShop'; shopId: string };
 
 export interface NpcOption {
   id: string;

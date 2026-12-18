@@ -4,6 +4,7 @@ import type { System } from '@core/engine';
 import { bestTool } from '@core/equipment';
 import { addItem, canAdd, itemIds } from '@core/inventory';
 import { SKILLS, applyXpGranted, getLevel, isSkillId } from '@core/progression';
+import { SHOPS, tickShops } from '@features/economy';
 import { tickPlayerHp } from '@features/combat';
 import { tickPrayer } from '@features/skills/prayer';
 import type { ProgressionEvent } from '@core/progression';
@@ -162,6 +163,12 @@ export function withNodeSkill(e: GatherEvent, content: Content): AppEvent {
 /** Counts time played (one tick = TICK_MS). */
 export const playTimeSystem: System<GameState, AppEvent> = (state) => ({
   state: { ...state, meta: { ...state.meta, playTimeMs: state.meta.playTimeMs + TICK_MS } },
+  events: [],
+});
+
+/** Shop stock drifts back towards its base counts (one call per tick). */
+export const shopsSystem: System<GameState, AppEvent> = (state) => ({
+  state: { ...state, shops: tickShops(state.shops, SHOPS) },
   events: [],
 });
 

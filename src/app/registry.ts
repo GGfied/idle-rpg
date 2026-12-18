@@ -3,7 +3,15 @@
  * Adding a feature is one entry here.
  */
 import type { CollisionGrid, Tile } from '@core/contracts';
-import { createToolRegistry } from '@core/equipment';
+import {
+  COMBAT_GEAR,
+  COMBAT_GEAR_ITEMS,
+  EQUIPMENT_SAVE_KEY,
+  createEquipment,
+  createToolRegistry,
+  deserializeEquipment,
+  serializeEquipment,
+} from '@core/equipment';
 import type { ToolRegistry } from '@core/equipment';
 import {
   createBank,
@@ -36,9 +44,14 @@ import {
   serializeSession,
 } from '@features/combat';
 import {
+  SHOPS,
+  SHOPS_SAVE_KEY,
   WALLET_SAVE_KEY,
+  defaultShops,
   defaultWallet,
+  deserializeShops,
   deserializeWallet,
+  serializeShops,
   serializeWallet,
 } from '@features/economy';
 import type { EconomyEvent } from '@features/economy';
@@ -97,6 +110,7 @@ import {
   hpSystem,
   playTimeSystem,
   prayerSystem,
+  shopsSystem,
 } from '@app/game/systems';
 import type { GameMonsters, GameState, MetaState } from '@app/game/types';
 
@@ -150,6 +164,7 @@ export const CONTENT: Content = {
     FACILITY_ITEMS,
     COOKING_ITEMS,
     MONSTER_ITEMS,
+    COMBAT_GEAR_ITEMS,
   ),
   tools: createToolRegistry(WOODCUTTING_TOOLS, MINING_TOOLS, FISHING_TOOLS),
   gatherDefs: new Map([...WOODCUTTING_NODES, ...MINING_NODES].map((d) => [d.id, d])),
@@ -194,6 +209,7 @@ export const SYSTEMS: readonly System<GameState, AppEvent>[] = [
   playTimeSystem,
   hpSystem,
   prayerSystem,
+  shopsSystem,
   createGroundSystem(CONTENT),
 ];
 
@@ -220,7 +236,7 @@ export const metaSlice: SaveSlice<MetaState> = {
   },
 };
 
-/** Save schema v4: inventory + progression + movement + meta + bank + hp + prayer + combat + monsters + wallet
+/** Save schema v5: inventory + progression + movement + meta + bank + hp + prayer + combat + monsters + equipment + shops + wallet
  * (hp/prayer read progression, so they come after it in key order; bank/hp/prayer/combat/monsters/wallet default when absent). */
 export const SAVE_SCHEMA = createSaveSchema({
   inventory: {
@@ -273,6 +289,18 @@ export const SAVE_SCHEMA = createSaveSchema({
     serialize: (m: GameMonsters) => serializeMonsters(m, m.tick),
     deserialize: (d: unknown) => ok<GameMonsters>({ ...deserializeMonsters(d), tick: 0 }),
     defaultValue: () => ({ ...deserializeMonsters(defaultMonstersSave()), tick: 0 }),
+  },
+  equipment: {
+    key: EQUIPMENT_SAVE_KEY,
+    serialize: serializeEquipment,
+    deserialize: (d: unknown) => deserializeEquipment(d, COMBAT_GEAR),
+    defaultValue: createEquipment,
+  },
+  shops: {
+    key: SHOPS_SAVE_KEY,
+    serialize: serializeShops,
+    deserialize: (d: unknown) => ok(deserializeShops(d, SHOPS)),
+    defaultValue: () => defaultShops(SHOPS),
   },
   wallet: {
     key: WALLET_SAVE_KEY,

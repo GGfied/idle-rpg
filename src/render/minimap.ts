@@ -344,6 +344,10 @@ export interface MinimapLabel {
 /** CSS px sizes (multiplied by view.pixelRatio to canvas px); 10 CSS px keeps text legible on a phone. */
 export const MINIMAP_LABEL_FONT_PX = 10;
 export const MINIMAP_FACILITY_ICON_PX = 10;
+/** Smallest region-name font (CSS px) tried on a compact (phone-size) circle before the short form. */
+export const MINIMAP_LABEL_MIN_FONT_PX = 8;
+/** Circles with a CSS radius up to this are "compact": long region names may shrink or shorten. */
+export const MINIMAP_COMPACT_RADIUS_PX = 64;
 const LABEL_PAD = 1;
 const TEXT_GAP = 2;
 
@@ -398,6 +402,9 @@ export interface PlacedLabel {
   side: 'right' | 'left' | 'below';
   /** True when no spot clear of the player marker was found: drawn translucent, under the marker. */
   faded?: boolean;
+  /** Region names only: the text actually drawn (short form when the full name does not fit) and its font px. */
+  text?: string;
+  fontPx?: number;
 }
 
 /** Label alpha when it has to sit under the player marker. */
@@ -440,6 +447,8 @@ interface Frame {
   /** Box lies fully inside the visible shape. */
   fits(l: number, t: number, w: number, h: number): boolean;
   clip(ctx: Minimap2D): void;
+  /** Small circle (phone): region names may use a smaller font, then their first word. */
+  compact?: boolean;
   /** Draw an off-view hint for a tile (circle only). */
   rimArrow?(ctx: Minimap2D, tile: Tile): void;
 }
@@ -453,6 +462,7 @@ function circleFrame(view: MinimapView): Frame {
     cy: r,
     scale: scaleOf(view),
     dpr: dprOf(view),
+    compact: r / dprOf(view) <= MINIMAP_COMPACT_RADIUS_PX,
     centre: view.centre,
     tileToPx: (t) => minimapTileToPx(t, view),
     contains: (x, y) => (x - r) * (x - r) + (y - r) * (y - r) <= r * r,
@@ -514,6 +524,22 @@ export function layoutMinimapLabels(
   return layoutLabels(ctx, labels, circleFrame(view));
 }
 
+const NUDGES: ReadonlyArray<readonly [number, number]> = [
+  [0, 0],
+  [0, -1],
+  [0, 1],
+  [0, -2],
+  [0, 2],
+  [0, -3],
+  [0, 3],
+  [-0.4, 0],
+  [0.4, 0],
+  [-0.4, -1],
+  [0.4, -1],
+  [-0.4, 1],
+  [0.4, 1],
+];
+
 function layoutLabels(
   ctx: Minimap2D,
   labels: readonly MinimapLabel[],
@@ -556,42 +582,45 @@ function layoutLabels(
         const h = fontPx + pad * 2;
         const tw = textWidth(ctx, label.text, fontPx);
         if (pass === 'region') {
-          const w = tw + pad * 2;
-          // Try the anchor first, then nudge up/down/sideways so a region rarely disappears.
-          for (const [ox = 0, oy = 0] of [
-            [0, 0],
-            [0, -1],
-            [0, 1],
-            [0, -2],
-            [0, 2],
-            [0, -3],
-            [0, 3],
-            [-0.4, 0],
-            [0.4, 0],
-            [-0.4, -1],
-            [0.4, -1],
-            [-0.4, 1],
-            [0.4, 1],
-          ]) {
-            const cx = p.x + ox * w;
-            const cy = p.y + oy * h;
-            const l = cx - w / 2;
-            const t = cy - h / 2;
-            if (!frame.fits(l, t, w, h) || overlaps(out, l, t, w, h) || !clear(l, t, w, h))
-              continue;
-            out.push({
-              label,
-              x: cx,
-              y: cy,
-              left: l,
-              top: t,
-              w,
-              h,
-              showName: true,
-              side: 'right',
-              ...(avoid ? {} : { faded: true }),
-            });
-            break;
+          // Full name first; on a compact circle then a smaller font, then the first word.
+          const small = Math.min(fontPx, Math.round(MINIMAP_LABEL_MIN_FONT_PX * dpr));
+          const first = label.text.split(' ')[0] ?? label.text;
+          const variants: Array<[string, number]> = [[label.text, fontPx]];
+          if (frame.compact) {
+            if (small < fontPx) variants.push([label.text, small]);
+            if (first !== label.text) {
+              variants.push([first, fontPx]);
+              if (small < fontPx) variants.push([first, small]);
+            }
+          }
+          for (const [text, fpx] of variants) {
+            const w = textWidth(ctx, text, fpx) + pad * 2;
+            const hh = fpx + pad * 2;
+            // Try the anchor first, then nudge up/down/sideways so a region rarely disappears.
+            for (const [ox = 0, oy = 0] of NUDGES) {
+              const cx = p.x + ox * w;
+              const cy = p.y + oy * hh;
+              const l = cx - w / 2;
+              const t = cy - hh / 2;
+              if (!frame.fits(l, t, w, hh) || overlaps(out, l, t, w, hh) || !clear(l, t, w, hh))
+                continue;
+              out.push({
+                label,
+                x: cx,
+                y: cy,
+                left: l,
+                top: t,
+                w,
+                h: hh,
+                showName: true,
+                side: 'right',
+                text,
+                fontPx: fpx,
+                ...(avoid ? {} : { faded: true }),
+              });
+              break;
+            }
+            if (out.length > before) break;
           }
           continue;
         }
@@ -678,7 +707,10 @@ function drawLabels(ctx: Minimap2D, placed: readonly PlacedLabel[], dpr: number)
       ctx.textAlign = 'center';
       ctx.fillStyle = MINIMAP_LABEL_BACKING;
       ctx.fillRect(p.left, p.top, p.w, p.h);
-      drawOutlinedText(ctx, p.label.text, p.x, p.y, dpr);
+      const own = p.fontPx !== undefined && p.fontPx !== fontPx;
+      if (own) ctx.font = fontOf(p.fontPx as number);
+      drawOutlinedText(ctx, p.text ?? p.label.text, p.x, p.y, dpr);
+      if (own) ctx.font = fontOf(fontPx);
       continue;
     }
     drawBankIcon(ctx, p.x, p.y, dpr); // only 'bank' exists; unknown icons get the same coin

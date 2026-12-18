@@ -45,6 +45,23 @@ Phase C2 — wiring
 - [x] C9 13 monster drop icons via gen_items.py (sheet /tmp/shots/monster-icons.png; bat_wing/bandana weak at small size) — agent: graphics
 - [x] C10 Spider Grove → (46,1)-(58,8), ≥7 from paths; aggressive-zone ≥6 test (mutant red) — was: move Spider Grove ≥6 tiles from routes/facilities (aggressive lvl-8 spiders pulled lvl-1 players off the chest route) — agent: map. Main decision: safer default; user was asked earlier, no answer.
 
+Phase Q — small follow-ups (user 2026-12-18: "Go" = yes to all suggested defaults)
+- [x] Q1 (slotTap helper; 3 tests, mutant red) one-tap bury: tapping bones in the inventory buries (Bury stays first in the menu) — agent: hud
+- [x] Q2 (bandana good; bat_wing marginal — user to judge) redraw bat_wing + bandit_bandana icons so they read at 32 px — agent: graphics
+- [x] Q3 (compact r≤64: full@10px → full@8px → first word) phone minimap: long area names at a smaller font, else a short name, never under the arrow — agent: graphics
+- [x] Q4 (store.noteEvents publishes to onEvents: one channel for tick + action events) floating "+XP" over the player when burying (store-action events → 3D feedback) — agent: integrator
+
+Phase G — gear (main decision on "Go": equipment system + weapon/armour shop for coins + rare monster gear drops;
+smithing offered next since mines, furnace and anvil exist)
+- [x] G0 (10 slots; 24 bronze/iron/steel + 5 leather = 29 items in core/equipment; save key `equipment`) equipment: slots, equippable defs with CombatBonuses + attackSpeedTicks, equip/unequip rules, bonus totals,
+      starter gear set (bronze/iron tiers, original names) — agent: equipment
+- [x] G1 (village_arms "Willowbrook Arms": bronze/iron/leather, buys back all gear; price = value × mult × stock factor 0.5–1.25; sell 40%; restock 1/50 ticks; save `shops`) shops: stock, restock, buy/sell from item values, wallet spend — agent: economy
+- [~] G2 shopkeeper NPC `arms_trader` "Brannoc the armsman" (npc ✅ openShop intent; map ✅ (23,14); story ✅ arms_trader_greeting ("Let's trade." → openPanel 'shop:village_arms'); look key `banker` until graphics adds an arms_trader sprite) (Trade → shop id) placed in the village — agents: npc, map
+- [x] G3 gear drops (goblin bronze 1/40, bandit iron 1/50, skeleton iron 1/60 + steel 1/200, wolf/boar leather 1/30; withGear helper) — agent: monsters
+- [~] G4 wiring (equipment ✅ equipItem/unequipSlot/equipOptions/equipmentView, shops slice+tickShops ✅; shop intents + openShop routing next): player profile from worn gear, equip/shop intents, save v5 equipment slice — agents: integrator, persistence
+- [ ] G5 HUD: equipment panel (worn + bonuses), shop panel, Wield/Wear in item menu — agent: hud
+- [~] (G6a ✅ 29 gear icons; + arms_trader 2D sprite/3D look later) G6 3D held weapon/shield/armour colours on the figure + icons for the new items — agent: graphics
+
 Leftovers (from 2026-10-08 runbook + 3D runbook)
 - [x] L1 persistence (integrator dropped app callers; persistence may delete the shim later): option now @deprecated+ignored; integrator dropping app callers (in P2b); then persistence deletes shim — agents: persistence, integrator
 - [x] L2 cook-pose rear hand: COOK_HOLD bx -9 by 15 — agent: animation
@@ -55,13 +72,7 @@ Leftovers (from 2026-10-08 runbook + 3D runbook)
 
 ## Next step
 
-Waiting on the user: one-tap bury?; redo bat_wing/bandana icons?; phone minimap long names (smaller font/short name?); +xp float on bury. Next feature candidates: weapons/gear source (smithing, shop or drops) so combat isn't fists-only.
-
-Older: 
-When integrator P2b (app/, store.ts) finishes: C6 integrator wiring (combat+monsters+wallet+bury+drops+3D hooks) with persistence save bump in the same round; then hud C8; then checkpoint push.
-
-Old: 
-Dispatch C0 (core) + L1 (persistence) + L2/L4 (animation) + L3 (graphics) in parallel; main does L5.
+Dispatch Q1 (hud), Q2+Q3 (graphics), Q4 (integrator), G0 (equipment) in parallel.
 
 ## Open questions / blockers
 
@@ -69,23 +80,21 @@ Dispatch C0 (core) + L1 (persistence) + L2/L4 (animation) + L3 (graphics) in par
 
 ## Log
 
-- 2026-12-18 v0.2.0 fd16a11 pushed + live (Workers/CI/tag green).
-- 2026-12-18 C7 done (integrator, ~8 min): 13 tests, mutant red. Whole tree lint/test(2916)/build green → v0.2.0 push. Open for user: one-tap bury?; +xp float for bury not wired; bat_wing/bandana icons weak.
-- 2026-12-18 C8 done (hud): 5 tests, mutant red. No player panel exists → coins under Skills totals. Tap on bone opens menu (Bury first), not one-tap bury — ask user.
-- 2026-12-18 C9 done (graphics): itemIcons 252 + groundItems 20 green, mutant red. Icons 4–13 KB → URL not data URL, so 3D pile colour falls back to hash hue (park).
-- 2026-12-18 C10 done (map): world 75 tests green. Whole tree mid-edit (groundItems.test 28 red = graphics icons in progress; monsters3d.test mock = integrator in progress).
-- 2026-12-18 C6 done (integrator, ~?): combatIntegration 4 tests, wallet mutant red; tsc/lint/build green; itemIconsEverywhere 28 red (no icons) → C9. depositChest.test given high combat level (qa-owned) — revisit after C10. C7/C8/C9/C10 dispatched.
-- 2026-12-18 checkpoint v0.1.10 0874806 pushed + live. C6a done (persistence, ~1 min): v4, fixture save-v3.json, mutant red. C6 integrator running (told the v4 SAVE_SCHEMA requirement).
-- 2026-12-18 L2/L4 done (animation, ~21 min, CPU gate blocked by load), P2b done (integrator, ~21 min: WorldScene DESTROY listeners, Phaser noAudio, visibilitychange capture; heap still ~+0.5 MB/toggle — not app listeners, suspect render/Phaser textures). Full tree lint/test(2844)/build green → checkpoint v0.1.10.
-- 2026-12-18 C3 done (map): 6 zones (starter 19 → crypt 162 tiles from spawn), 74 world tests, collision mutant red; Spider Grove 2 tiles from y15 path (aggressive spiders near a path — tell user).
-- 2026-12-18 C5 done (prayer): tests + 3 red under mutant; test 2833 green; build red only from map's in-progress spawnZones.test.ts.
-- 2026-12-18 C4 done (economy, ~4 min): 5 tests, clamp mutant red, build green.
-- 2026-12-18 C2 done (monsters, ~12 min): 34 tests, leash mutant red; flat files (lint bans ../ and own-alias); raw_chicken/raw_beef referenced from cooking; extra kinds insect/flyer (graphics keywords spider→quadruped, bat→bird ok). C3 map dispatched.
-- 2026-12-18 C1 done (combat, ~6 min): 22 tests, mutant red; full test 2810 green; build timed out under load (re-check at checkpoint). Open: equipment CombatBonuses/weapon speed not exposed → integrator passes zeros/speed 4 (fists) for now; progression must accept fractional XP (verify in C6).
-- 2026-12-18 P2a done (graphics): see 3D runbook.
-- 2026-12-18 L3 done (graphics, ~6 min): 3 tests, 2 mutants red; screenshots /tmp/shots/minimap-label-{before,after}.png viewed by main (desktop label clear of arrow on dark backing; phone label omitted). C4 economy dispatched.
-- 2026-12-18 L1 (persistence): deprecated shim; callers store.ts:196, runtime.ts:72, prefs.test.ts → integrator (added to P2b). Whole-tree lint/build red only from in-progress render/minimap.test.ts (graphics L3).
-- 2026-12-18 C0 done (core): @core/contracts combat.ts (CombatProfile, CombatBonuses attack/defence/meleeStrength, TargetSource, DropTable, resolveDrop); contracts can't import core/utils. C1 combat + C2 monsters dispatched; C3 map/C4 economy/C5 prayer queued for CPU.
-- 2026-12-18 user: fix leftovers now except testing/qa → P2a graphics + P2b integrator dispatched.
-- 2026-12-18 user narrowed depth to basic melee; told core (C0 running). Death: respawn at save point, no penalty. L5: agent-progress trimmed 9.2→5.5 KB (archive), 2026-10-08 runbook closed → done/.
-- 2026-12-18 runbook created. User: "all monsters", "3d", plus leftovers from the md files.
+Full log: docs/archive/runbook-monsters-combat-2026-12-18.md
+- 2026-12-18 C0–C10 + L1–L5 done by core/combat/monsters/map/economy/prayer/persistence/integrator/hud/graphics/
+  animation; checkpoints v0.1.10 0874806 and v0.2.0 fd16a11 live (Workers/CI/tag green). Save v4.
+- Decisions taken by main without an answer: Spider Grove moved off the chest route (aggressive spiders vs lvl-1);
+  coins under Skills totals (no player panel). Parked: 3D pile colour from URL icons (hash hue); heap +0.5 MB/toggle.
+- 2026-12-18 user "Go" → Phase Q (all four defaults) + Phase G (equipment + shop + drops). Q1–Q4, G0 dispatched.
+- 2026-12-18 G4 equipment wiring done (integrator); npc prettier + npc.test fixed. Full tree lint/test(3088)/build green → v0.2.1 push.
+- 2026-12-18 G6a done (graphics): 29 icons, MEMORY trimmed 9.8→5.1 KB; itemIconsEverywhere green; lesson promoted to .claude/agents/graphics.md (seen twice). Open: npc prettier + app npc.test 'both bankers exist' red (arms_trader_1).
+- 2026-12-18 G3 done (monsters): 35 tests, 5-sigma rate test, mutant red. Full tree red only in app (integrator mid-edit: npc.test, equipment.test).
+- 2026-12-18 G1 done (economy): 13 tests, restock mutant red. Told integrator shops slice is mandatory now (v5).
+- 2026-12-18 G2 story done: 2 tests, mutant red. Wiring for integrator (shop round): NpcIntent openShop + story openPanel 'shop:<id>' → open shop panel.
+- 2026-12-18 G2 npc done: new NpcIntent openShop {shopId}; REFERENCED_SHOP_IDS; 22 tests, mutant red. Needs: story greeting (dispatched), integrator+hud handle openShop, graphics arms_trader sprite (added to G6).
+- 2026-12-18 G2 map done: arms_trader_1 at (23,14), north of the village road (no smithy/anvil in village); armsTrader.test, mutant red.
+- 2026-12-18 G4a done (persistence): save v5 (equipment filled, shops absent → app slice default mandatory; told integrator). Fixture save-v4.json. G6a graphics icons + G2 npc/map dispatched.
+- 2026-12-18 Q2/Q3 done (graphics): itemIconsShape + minimap phone tests, mutants red; test 2944/build green; sheets sent to user. graphics MEMORY 9.7 KB → trim in G6a.
+- 2026-12-18 G0 done (equipment): gear.test 19, 2h mutant red; test 2942 green. Shop id agreed by main: `village_arms` ("Willowbrook Arms"). Dispatching G1 economy, G3 monsters, G4a persistence v5, G4 integrator; G2 npc/map and G6 icons after graphics Q2/Q3.
+- 2026-12-18 Q4 done (integrator): buryFeedback.test 2 tests, mutant red; test 2940/build green. Note: action events don't reach audio yet (no bury sound).
+- 2026-12-18 Q1 done (hud, ~?): test 2919 green; build red only from others' in-progress tests.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragStarted, dropTarget, tapWhileUsing, useHintText } from './slotDrag';
+import { dragStarted, dropTarget, slotTap, tapWhileUsing, useHintText } from './slotDrag';
 
 describe('slotDrag', () => {
   it('starts a drag only past the threshold', () => {
@@ -21,5 +21,18 @@ describe('slotDrag', () => {
   });
   it('hint text', () => {
     expect(useHintText('Logs')).toBe('Use Logs → …');
+  });
+});
+
+describe('slotTap', () => {
+  it('buries bones on a plain tap', () => {
+    expect(slotTap(null, 3, 'bones')).toBe('bury');
+  });
+  it('non-bones keep the menu path', () => {
+    expect(slotTap(null, 3, 'logs')).toBeNull();
+  });
+  it('with a selected item, bones take the use path', () => {
+    expect(slotTap(1, 3, 'bones')).toBe('useOn');
+    expect(slotTap(3, 3, 'bones')).toBe('cancel');
   });
 });

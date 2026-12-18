@@ -20,3 +20,4 @@
 - 2026-12-17: Added top-level boolean pref world3d (default false, no bump): types + defaultPreferences + new describe in preferences.test.ts; non-boolean falls back via leaf(). Mutant default true killed.
 - 2026-12-18 Removing a dead option: grep src/app callers first; keep a @deprecated optional shim until integrator drops them, then delete (L1 prefersReducedMotion).
 - 2026-12-18 v4 (C6a): core can't know feature defaults, so migration fills only plain-data slices (monsters, wallet) and leaves feature-shaped ones (combat) absent for the app slice's defaultValue. After a bump, grep tests for literal old version numbers (2 tests expected 3). Add fixtures/save-vN.json by scripting from the previous one.
+- 2026-12-18 v5 (G4a): same v3->v4 pattern; plain-data default via core import (createEquipment) works, feature-shaped (shops) left absent. Mutant: delete the default line, 4 tests red. Old schemas' fixtures still decode after bump (extra keys ignored).

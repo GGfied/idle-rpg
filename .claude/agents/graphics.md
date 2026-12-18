@@ -46,3 +46,5 @@ Read `CLAUDE.md` first.
 ## When done
 Run `npm run test && npm run build`, then check visually in `npm run dev`. Report: files and
 assets changed, what you saw in the browser, and what the main session must wire up in `app/scenes/`.
+
+- New item ids (seen twice): draw the icon in src/assets/sprites/gen/gen_items.py and add the id to BOTH hardcoded lists in src/render/itemIcons.test.ts and src/render/groundItems.test.ts; check a 1x/2x/4x contact sheet before reporting.

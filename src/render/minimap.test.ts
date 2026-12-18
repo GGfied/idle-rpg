@@ -414,7 +414,7 @@ describe('minimap labels', () => {
     const m = ctx.measureText.bind(ctx);
     ctx.measureText = (t: string) => (n++, m(t));
     layoutMinimapLabels(ctx, [region('Hill', 1000, 500)], v);
-    layoutMinimapLabels(ctx, [region('Hill', 1000, 500)], { ...v, pixelRatio: 2 });
+    layoutMinimapLabels(ctx, [region('Hill', 1000, 500)], { ...v, radiusPx: 120, pixelRatio: 2 });
     expect(n).toBe(2);
   });
 });
@@ -663,6 +663,53 @@ describe('player marker vs labels', () => {
         }
       }
     }
+  });
+  it('phone circle (48 CSS px): a long name shrinks (>= 8 CSS px) or shortens, clear of the arrow, inside the circle', () => {
+    // width scales with the font like a real face (0.6 em per char)
+    const fontCtx = ctxLog().ctx as unknown as { font: string; measureText: unknown };
+    fontCtx.measureText = (t: string) => ({
+      width: t.length * 0.6 * parseFloat(/(\d+)px/.exec(fontCtx.font)![1]!),
+    });
+    const ctx = fontCtx as unknown as Minimap2D;
+    const seen = new Set<string>();
+    for (const dpr of [2, 3]) {
+      const c = 48 * dpr;
+      const view: MinimapView = { ...v, radiusPx: c, pixelRatio: dpr };
+      for (const [x, y] of [
+        [1000, 500],
+        [1000, 497],
+        [998, 503],
+        [1003, 500],
+      ] as const) {
+        clearMinimapLabelCache();
+        const [p] = layoutMinimapLabels(ctx, [region('Shorewatch Village', x, y)], view);
+        expect(p).toBeDefined();
+        seen.add(p!.text!);
+        expect(p!.fontPx).toBeGreaterThanOrEqual(8 * dpr);
+        expect(p!.fontPx).toBeLessThanOrEqual(minimapLabelFontPx(dpr));
+        const e = 8.7 * dpr;
+        expect(
+          p!.left < c + e && p!.left + p!.w > c - e && p!.top < c + e && p!.top + p!.h > c - e,
+        ).toBe(false);
+        expect(p!.faded).toBeUndefined();
+        for (const [px, py] of [
+          [p!.left, p!.top],
+          [p!.left + p!.w, p!.top],
+          [p!.left, p!.top + p!.h],
+          [p!.left + p!.w, p!.top + p!.h],
+        ] as const) {
+          expect(Math.hypot(px - c, py - c)).toBeLessThanOrEqual(c);
+        }
+      }
+    }
+    for (const t of seen) expect(['Shorewatch Village', 'Shorewatch']).toContain(t);
+  });
+  it('desktop circle keeps the full name at the full font', () => {
+    const { ctx } = ctxLog();
+    const view: MinimapView = { ...v, radiusPx: 130, pixelRatio: 1 };
+    const [p] = layoutMinimapLabels(ctx, [region('Shorewatch Village', 1000, 497)], view);
+    expect(p!.text).toBe('Shorewatch Village');
+    expect(p!.fontPx).toBe(10);
   });
   it('paints a dark backing rect behind a region name, before its text', () => {
     const { ctx, ev } = ctxLog();

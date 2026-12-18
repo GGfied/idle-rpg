@@ -239,3 +239,21 @@ describe('errors', () => {
     expect(() => startDialogue('nope', allow)).toThrow('Unknown dialogue "nope"');
   });
 });
+
+describe('arms_trader_greeting', () => {
+  const def = DIALOGUES.find((d) => d.id === 'arms_trader_greeting');
+  it('exists with npc id and non-empty lines', () => {
+    expect(def?.npcId).toBe('arms_trader');
+    for (const n of Object.values(def?.nodes ?? {})) {
+      if (n.type === 'say') expect(n.text.trim().length).toBeGreaterThan(0);
+    }
+  });
+  it('trade opens the village_arms shop and ends', () => {
+    let s = startDialogue('arms_trader_greeting', allow);
+    s = advance(s).state;
+    s = advance(s).state;
+    const r = advance(s, 0);
+    expect(r.intents).toEqual([{ type: 'openPanel', panel: 'shop:village_arms' }]);
+    expect(r.done).toBe(true);
+  });
+});

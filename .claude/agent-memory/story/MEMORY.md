@@ -1,3 +1,4 @@
+- 2026-12-18: Shop opening = openPanel intent with panel "shop:<shopId>" (no dedicated intent); report to integrator. Run vitest from repo root, not from the module dir; mutant via cp -r to /tmp.
 - 2026-10-08: GATE cleanup done: DialogueContext.evaluate is required, meets/NO_STATE gone; core Requirement eval is the only path. App's untyped ctxFor literal with extra `meets` still compiles (no excess-prop check on non-annotated returns).
 - 2026-10-08: tsconfig has noUncheckedIndexedAccess; in tests guard `record[id]` with `?.`/`if (!n)`. Run tsc before eslint.
 - 2026-10-08: Keep the dialogue registry a plain array looked up with find, so tests can push a temp tree (gated choices) without a registry API.

@@ -10,6 +10,29 @@ const NOTHING: DropValue = { nothing: true };
 const table = (...rows: [number, DropValue][]): DropTable =>
   rows.map(([weight, value]) => ({ weight, value }));
 
+/**
+ * Rare gear drops. Each entry is `[denominator, itemId]`: a 1/denominator chance per kill (exact, taken out of the
+ * weighted roll; base rows are scaled to the remainder). Rate table (per kill):
+ *   goblin   bronze_dagger 1/40, bronze_sword 1/40, bronze_helm 1/40
+ *   bandit   iron_sword 1/50, iron_mace 1/50, iron_helm 1/50
+ *   skeleton iron_platelegs 1/60, iron_kiteshield 1/60, steel_sword 1/200, steel_helm 1/200
+ *   wolf, hill_boar: leather_hood/body/chaps/gloves/boots 1/30 each
+ *   chicken, cow, rat, giant_spider, cave_bat: none
+ */
+const SCALE = 1_000_000;
+const withGear = (base: DropTable, gear: readonly (readonly [number, string])[]): DropTable => {
+  const gearP = gear.reduce((sum, [d]) => sum + 1 / d, 0);
+  const baseTotal = base.reduce((sum, r) => sum + r.weight, 0);
+  const scale = (SCALE * (1 - gearP)) / baseTotal;
+  return [
+    ...base.map((r) => ({ ...r, weight: r.weight * scale })),
+    ...gear.map(([d, id]) => ({ weight: SCALE / d, value: item(id) })),
+  ];
+};
+const LEATHER = ['hood', 'body', 'chaps', 'gloves', 'boots'].map(
+  (p) => [30, `leather_${p}`] as const,
+);
+
 /** Stats: attack/strength/defence/hp, speed in ticks, optional gear-like bonuses. */
 function profile(
   atk: number,
@@ -118,7 +141,11 @@ export const MONSTERS: readonly MonsterDef[] = [
     profile: profile(5, 5, 4, 13, 4, { attack: 2, meleeStrength: 2 }),
     respawnTicks: 30,
     alwaysDrops: [...bones, coins(1, 15)],
-    dropTable: table([20, item('goblin_charm')], [10, coins(20, 40)], [70, NOTHING]),
+    dropTable: withGear(table([20, item('goblin_charm')], [10, coins(20, 40)], [70, NOTHING]), [
+      [40, 'bronze_dagger'],
+      [40, 'bronze_sword'],
+      [40, 'bronze_helm'],
+    ]),
   }),
   monster({
     id: 'giant_spider',
@@ -158,7 +185,10 @@ export const MONSTERS: readonly MonsterDef[] = [
     profile: profile(14, 15, 12, 30, 5, { meleeStrength: 4 }),
     respawnTicks: 40,
     alwaysDrops: [item('big_bones')],
-    dropTable: table([40, item('boar_tusk')], [20, item('raw_beef')], [40, NOTHING]),
+    dropTable: withGear(
+      table([40, item('boar_tusk')], [20, item('raw_beef')], [40, NOTHING]),
+      LEATHER,
+    ),
   }),
   monster({
     id: 'wolf',
@@ -172,7 +202,7 @@ export const MONSTERS: readonly MonsterDef[] = [
     wanderRadius: 6,
     leashRadius: 12,
     alwaysDrops: [item('wolf_bones')],
-    dropTable: table([35, item('wolf_pelt')], [65, NOTHING]),
+    dropTable: withGear(table([35, item('wolf_pelt')], [65, NOTHING]), LEATHER),
   }),
   monster({
     id: 'bandit',
@@ -187,7 +217,11 @@ export const MONSTERS: readonly MonsterDef[] = [
     leashRadius: 10,
     fleeHpPercent: 20,
     alwaysDrops: [...bones, coins(10, 40)],
-    dropTable: table([25, item('bandit_bandana')], [20, coins(40, 120)], [55, NOTHING]),
+    dropTable: withGear(table([25, item('bandit_bandana')], [20, coins(40, 120)], [55, NOTHING]), [
+      [50, 'iron_sword'],
+      [50, 'iron_mace'],
+      [50, 'iron_helm'],
+    ]),
   }),
   monster({
     id: 'skeleton',
@@ -201,7 +235,12 @@ export const MONSTERS: readonly MonsterDef[] = [
     wanderRadius: 4,
     leashRadius: 12,
     alwaysDrops: [item('bone_fragment', [1, 3]), coins(15, 50)],
-    dropTable: table([30, item('bones')], [15, coins(50, 150)], [55, NOTHING]),
+    dropTable: withGear(table([30, item('bones')], [15, coins(50, 150)], [55, NOTHING]), [
+      [60, 'iron_platelegs'],
+      [60, 'iron_kiteshield'],
+      [200, 'steel_sword'],
+      [200, 'steel_helm'],
+    ]),
   }),
 ];
 

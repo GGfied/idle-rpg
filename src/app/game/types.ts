@@ -1,11 +1,12 @@
 import type { GroundItemsState } from '@core/items';
+import type { EquipmentState } from '@core/equipment';
 import type { BankState, InventoryState } from '@core/inventory';
 import type { ProgressionState } from '@core/progression';
 import type { GatheringState } from '@core/skills';
 import type { DialogueState } from '@features/story';
 import type { CombatSession, PlayerHpState } from '@features/combat';
 import type { MonstersState } from '@features/monsters';
-import type { WalletState } from '@features/economy';
+import type { ShopsState, WalletState } from '@features/economy';
 import type { MovementState } from '@features/movement';
 import type { BuryState, PrayerPointsState } from '@features/skills/prayer';
 import type { FishingState } from '@features/skills/fishing';
@@ -64,6 +65,10 @@ export interface GameState {
   combat: CombatSession;
   /** Live monsters (saved: only which slots are dead and for how long). */
   monsters: GameMonsters;
+  /** Worn gear: one item id (or null) per slot. */
+  equipment: EquipmentState;
+  /** Shop stock counts + restock clock (saved). */
+  shops: ShopsState;
   /** Coins balance (never an item). */
   wallet: WalletState;
   /** Bone-burying cooldown (not saved). */
@@ -114,5 +119,7 @@ export type SavedGame = Pick<
   | 'meta'
   | 'combat'
   | 'monsters'
+  | 'equipment'
+  | 'shops'
   | 'wallet'
 >;

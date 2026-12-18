@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { findDuplicates, isValidId } from '@core/utils';
-import { NPC_DEFS, REFERENCED_DIALOGUE_IDS, REFERENCED_PANEL_IDS } from './data';
+import {
+  NPC_DEFS,
+  REFERENCED_DIALOGUE_IDS,
+  REFERENCED_PANEL_IDS,
+  REFERENCED_SHOP_IDS,
+} from './data';
 import type { NpcSpriteKey } from './types';
 
 // Ids other modules provide (mirror of story's dialogue ids and the HUD's panel ids).
-const KNOWN_DIALOGUE_IDS = ['banker_greeting'];
+const KNOWN_DIALOGUE_IDS = ['banker_greeting', 'arms_trader_greeting'];
 const KNOWN_PANEL_IDS = ['bankPanel'];
 const SPRITE_KEYS: NpcSpriteKey[] = ['banker', 'banker_f'];
 
@@ -28,6 +33,7 @@ describe('npc definitions', () => {
     const intents = NPC_DEFS.flatMap((d) => d.options.map((o) => o.intent));
     for (const i of intents) {
       if (i.type === 'talk') expect(KNOWN_DIALOGUE_IDS).toContain(i.dialogueId);
+      else if (i.type === 'openShop') expect(REFERENCED_SHOP_IDS).toContain(i.shopId);
       else expect(KNOWN_PANEL_IDS).toContain(i.panel);
     }
   });
@@ -56,5 +62,15 @@ describe('npc definitions', () => {
     const get = (id: string) => NPC_DEFS.find((d) => d.id === id);
     expect(get('banker_f')?.options).toEqual(get('banker')?.options);
     expect(get('banker_f')?.examine).not.toBe(get('banker')?.examine);
+  });
+
+  it('arms_trader offers Talk and Trade to the village_arms shop', () => {
+    const def = NPC_DEFS.find((d) => d.id === 'arms_trader');
+    expect(def?.options.map((o) => o.label)).toEqual(['Talk', 'Trade']);
+    expect(def?.options.find((o) => o.id === 'trade')?.intent).toEqual({
+      type: 'openShop',
+      shopId: 'village_arms',
+    });
+    expect(REFERENCED_DIALOGUE_IDS).toContain('arms_trader_greeting');
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Point } from '@core/contracts';
 import { createRng } from '@core/engine';
 import { createItemRegistry } from '@core/items';
+import { COMBAT_GEAR_ITEMS } from '@core/equipment';
 import {
   EXTERNAL_DROP_ITEM_IDS,
   FLEE_TICKS,
@@ -90,7 +91,11 @@ describe('definitions', () => {
 
   it('every dropped item id exists (own items + cooking-owned)', () => {
     const registry = createItemRegistry(MONSTER_ITEMS);
-    const known = new Set([...registry.all().map((i) => i.id), ...EXTERNAL_DROP_ITEM_IDS]);
+    const known = new Set([
+      ...registry.all().map((i) => i.id),
+      ...EXTERNAL_DROP_ITEM_IDS,
+      ...COMBAT_GEAR_ITEMS.map((i) => i.id),
+    ]);
     for (const def of MONSTERS) {
       for (const v of [...def.alwaysDrops, ...def.dropTable.map((e) => e.value)]) {
         if ('itemId' in v) expect(known.has(v.itemId), `${def.id}: ${v.itemId}`).toBe(true);
@@ -330,5 +335,31 @@ describe('save slice', () => {
     const r = run(t0.state, 101, 10, { spawns });
     expect(r.events.filter((e) => e.type === 'monsterRespawned')).toHaveLength(1);
     expect(r.state.instances[id]!.mode).toBe('idle');
+  });
+
+  it('rare gear drop rates match the documented table over a seeded roll', () => {
+    const N = 40000;
+    const rates: [string, string, number][] = [
+      ['goblin', 'bronze_dagger', 1 / 40],
+      ['bandit', 'iron_mace', 1 / 50],
+      ['skeleton', 'iron_platelegs', 1 / 60],
+      ['skeleton', 'steel_helm', 1 / 200],
+      ['wolf', 'leather_boots', 1 / 30],
+      ['hill_boar', 'leather_hood', 1 / 30],
+      ['chicken', 'bronze_dagger', 0],
+      ['cow', 'leather_hood', 0],
+    ];
+    for (const [id, itemId, p] of rates) {
+      const def = MONSTERS.find((m) => m.id === id)!;
+      const rng = createRng(77);
+      let hits = 0;
+      for (let n = 0; n < N; n++) {
+        if (rollMonsterDrops(rng, def).some((d) => 'itemId' in d && d.itemId === itemId)) hits++;
+      }
+      const exp = p * N;
+      expect(Math.abs(hits - exp), `${id} ${itemId}: ${hits}`).toBeLessThanOrEqual(
+        exp === 0 ? 0 : 5 * Math.sqrt(exp) + 1,
+      );
+    }
   });
 });

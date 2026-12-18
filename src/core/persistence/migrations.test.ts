@@ -17,6 +17,7 @@ import {
 import fixtureV1 from './fixtures/save-v1.json?raw';
 import fixtureV2 from './fixtures/save-v2.json?raw';
 import fixtureV3 from './fixtures/save-v3.json?raw';
+import fixtureV4 from './fixtures/save-v4.json?raw';
 
 /** Pass-through slice: the shape is each feature's concern; here we check what the codec hands over. */
 const raw = (key: string): SaveSlice<unknown> => ({
@@ -56,9 +57,9 @@ interface V1Data {
 const v1Data = (JSON.parse(fixtureV1) as { data: V1Data }).data;
 
 describe('save v1 -> v2 migration', () => {
-  it('is at version 4 with migrations for 1, 2 and 3', () => {
-    expect(CURRENT_VERSION).toBe(4);
-    expect(Object.keys(migrations)).toEqual(['1', '2', '3']);
+  it('is at version 5 with migrations for 1 to 4', () => {
+    expect(CURRENT_VERSION).toBe(5);
+    expect(Object.keys(migrations)).toEqual(['1', '2', '3', '4']);
   });
 
   it('migrates the v1 fixture: empty bank, everything else intact', () => {
@@ -460,6 +461,64 @@ describe('save v3 -> v4 migration', () => {
 
   it('v1 and v2 fixtures chain through to v4 defaults', () => {
     const r = decodeSave(v4Schema, fixtureV2);
+    expect(r.ok && (r.value as { wallet: unknown }).wallet).toEqual({ coins: 0 });
+  });
+});
+
+describe('save v4 -> v5 migration', () => {
+  const v5Schema = createSaveSchema({
+    inventory: raw('inventory'),
+    progression: raw('progression'),
+    movement: raw('movement'),
+    meta: raw('meta'),
+    bank: raw('bank'),
+    hp: raw('hp'),
+    prayer: raw('prayer'),
+    combat: { ...raw('combat'), defaultValue: () => ({ target: null }) },
+    monsters: raw('monsters'),
+    wallet: raw('wallet'),
+    equipment: raw('equipment'),
+    shops: { ...raw('shops'), defaultValue: () => ({ stock: 'default' }) },
+  });
+  const v4Data = (JSON.parse(fixtureV4) as { data: Record<string, unknown> }).data;
+  const emptyGear = {
+    weapon: null,
+    shield: null,
+    head: null,
+    body: null,
+    legs: null,
+    hands: null,
+    feet: null,
+    neck: null,
+    ring: null,
+    cape: null,
+  };
+
+  it('loads the v4 fixture: every old value kept, equipment empty, shops default', () => {
+    expect(decodeSave(v5Schema, fixtureV4)).toEqual(
+      ok({ ...v4Data, equipment: emptyGear, shops: { stock: 'default' } }),
+    );
+  });
+
+  it('keeps existing equipment and shops (never overwrites)', () => {
+    const extra = { equipment: { ...emptyGear, weapon: 'bronze_sword' }, shops: { stock: 'x' } };
+    const json = JSON.stringify({ version: 4, savedAt: 1, data: { ...v4Data, ...extra } });
+    expect(decodeSave(v5Schema, json)).toEqual(ok({ ...v4Data, ...extra }));
+  });
+
+  it('migration returns a fresh object, known keys only, does not mutate', () => {
+    const input = Object.freeze({ ...v4Data, junk: 1 });
+    const out = migrations[4]!(input);
+    expect(out).not.toBe(input);
+    expect('equipment' in input).toBe(false);
+    expect(out.junk).toBeUndefined();
+    expect(out.equipment).toEqual(emptyGear);
+    expect('shops' in out).toBe(false);
+  });
+
+  it('v2 fixture chains through to v5 defaults', () => {
+    const r = decodeSave(v5Schema, fixtureV2);
+    expect(r.ok && (r.value as { equipment: unknown }).equipment).toEqual(emptyGear);
     expect(r.ok && (r.value as { wallet: unknown }).wallet).toEqual({ coins: 0 });
   });
 });

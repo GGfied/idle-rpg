@@ -2,6 +2,30 @@
 
 ## 2026-12-18
 
+### v0.2.1 · 2026-12-18 SGT
+
+**Gear groundwork, one-tap bury, icon and minimap polish**
+
+Save version 5 (adds worn gear and shop stock; older saves load with defaults).
+
+#### Added
+
+- **Combat gear** (`core/equipment`) - 10 slots; bronze / iron (lvl 5) / steel (lvl 10) daggers, swords, maces,
+  battleaxes, helms, platebodies, platelegs, kiteshields and a leather set, each with its own icon. Worn gear's
+  attack, defence and strength bonuses and the weapon's speed now count in combat. (Wield/Wear buttons and the
+  equipment panel come next.)
+- **Gear drops** - goblins drop bronze (1/40), bandits iron (1/50), skeletons iron (1/60) and rarely steel (1/200),
+  wolves and hill boars leather (1/30).
+- **Willowbrook Arms** (`features/economy`) - shop logic: bronze, iron and leather for sale, buys back all gear at 40%,
+  stock-based prices, restock over time. Shopkeeper Brannoc the armsman stands north of the village road with a short
+  greeting. (The shop screen comes next.)
+
+#### Changed
+
+- **Bones** - one tap in the inventory buries them; burying now shows a floating "+4.5" Prayer XP in 3D.
+- **Icons** - bat wing and bandit bandana redrawn so they read at small size.
+- **Phone minimap** - long area names show at a smaller size or as their first word instead of being left out.
+
 ### v0.2.0 · 2026-12-18 SGT
 
 **Monsters and melee combat (3D)**

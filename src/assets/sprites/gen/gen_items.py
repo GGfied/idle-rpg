@@ -832,38 +832,35 @@ def silk_icon(outline, seed):
 
 
 def bat_wing_icon(outline, seed):
+    """Dark purple membrane: 4 finger bones fan from one joint (top right), edge scalloped between tips."""
     im = Img()
-    mem = [hx(s) for s in ('#2a1838', '#4a2c60', '#6e4a88', '#9a78b0')]
-    top = (27, 5)
-    tips = [(3, 14), (9, 26), (19, 28)]
-    base = (26, 20)
-
-    def inside(x, y):
-        # fan polygon from the top bone round the finger tips, scalloped between fingers
-        pts = [top] + tips + [base]
-        c = False
-        for i in range(len(pts)):
-            x1, y1 = pts[i]
-            x2, y2 = pts[(i + 1) % len(pts)]
-            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
-                c = not c
-        return c
+    mem = [hx(s) for s in ('#2a1838', '#4a2c60', '#6e4a88', '#8a62a6')]
+    jx, jy = 27.0, 4.5
+    angs = [math.radians(d) for d in (172, 148, 124, 100)]
+    lens = [25.0, 25.0, 23.0, 20.0]
 
     def fn(x, y):
-        bone = min(_segd(x, y, top, t)[0] for t in tips)
-        # scallop: pull the edge in between fingers
-        if not inside(x, y):
+        dx, dy = x - jx, y - jy
+        r = math.hypot(dx, dy)
+        th = math.atan2(dy, dx)
+        if th < angs[-1] - 0.05 or th > angs[0] + 0.05:
             return None
-        dt = min(math.hypot(x - tx, y - ty) for tx, ty in tips)
-        for (p, q) in ((tips[0], tips[1]), (tips[1], tips[2])):
-            mx, my = (p[0] + q[0]) / 2 + 3, (p[1] + q[1]) / 2 - 3
-            if math.hypot(x - mx, y - my) < 4.2:
-                return None
-        if bone < 0.8:
-            return hx('#c8b8d8') if bone < 0.4 else hx('#8a6ca4')
-        lum = 0.45 + 0.35 * (1 - dt / 28) + (noise(int(x), int(y), seed) - 0.5) * 0.1
-        return ramp(mem, lum)
+        for a, ln in zip(angs, lens):
+            ex, ey = jx + math.cos(a) * ln, jy + math.sin(a) * ln
+            d = _segd(x, y, (jx, jy), (ex, ey))[0]
+            if d < 0.75:
+                return hx('#d6c4e6') if d < 0.4 else hx('#9a7ab4')
+        for i in range(3):
+            if angs[i + 1] - 0.05 <= th <= angs[i] + 0.05:
+                t = min(max((angs[i] - th) / (angs[i] - angs[i + 1]), 0), 1)
+                ln = (lens[i] * (1 - t) + lens[i + 1] * t) * (1 - 0.42 * math.sin(math.pi * t))
+                if r <= ln:
+                    lum = 0.25 + 0.45 * (1 - r / 26) + (noise(int(x), int(y), seed) - 0.5) * 0.08
+                    return ramp(mem, lum)
+        return None
     im.paint(fn)
+    for dx, dy in ((0, 0), (1, 0), (0, 1), (-1, 0), (1, 1)):  # joint knob
+        im.set(27 + dx, 4 + dy, hx('#d6c4e6'))
     im.outline(hx('#120a1a'))
     return im
 
@@ -917,27 +914,42 @@ def pelt_icon(outline, seed):
 
 
 def bandana_icon(outline, seed):
+    """Folded red kerchief (point down, lighter folded top edge), knot at the top-left corner with two tie tails,
+    three big white dots."""
     im = Img()
     red = [hx(s) for s in ('#50100e', '#8a1c18', '#c0302a', '#e8584a')]
+    dots = [(14, 14, 2.4), (22, 14, 2.2), (18, 21, 2.4)]
+    top, bot = 7.0, 28.0
 
     def fn(x, y):
-        # triangle point down, two tie tails at the top corners
-        top, bot = 6.0, 25.0
-        if top <= y <= bot:
-            half = 12.0 * (1 - (y - top) / (bot - top)) + 0.4
-            if abs(x - 16) <= half:
-                lum = 0.55 - 0.12 * (x - 16) / 12 + 0.1 * math.sin((x + y) * 0.9) + (noise(int(x), int(y), seed) - 0.5) * 0.08
-                if (int(x) + int(y)) % 4 == 0 and y > 9 and abs(x - 16) < half - 2:
-                    return hx('#f0e6d0')  # white dots
-                return ramp(red, lum)
-        return None
+        if not top <= y <= bot:
+            return None
+        half = 14.0 * (1 - (y - top) / (bot - top)) + 0.5
+        if abs(x - 17) > half:
+            return None
+        for dx, dy, r in dots:
+            if math.hypot(x - dx, y - dy) <= r:
+                return hx('#f4ecd8')
+        if y < top + 3:  # folded top edge
+            return ramp(red, 0.95 - 0.1 * (y - top)) if y < top + 2 else ramp(red, 0.1)
+        return ramp(red, 0.55 - 0.1 * (x - 17) / 14 + (noise(int(x), int(y), seed) - 0.5) * 0.06)
     im.paint(fn)
-    # knot tails
-    for i in range(5):
-        im.set(3 + i, 5 + i // 2, hx('#a82a22'))
-        im.set(28 - i, 5 + i // 2, hx('#a82a22'))
-    im.set(2, 4, hx('#7a1612'))
-    im.set(29, 4, hx('#7a1612'))
+    # knot at the top-left corner
+    for y in range(3, 12):
+        for x in range(1, 10):
+            if abs(x - 5) + abs(y - 7) * 0.9 <= 3.6:
+                im.set(x, y, ramp(red, 0.85 - 0.08 * (y - 3)))
+    im.set(4, 5, hx('#f0705e'))
+    # two tie tails hanging down-left from the knot, flaring at the ends
+    for i in range(12):
+        w = 1 + i // 5
+        for k in range(w + 1):
+            im.set(4 - i // 4 - k + 1, 10 + i, ramp(red, 0.7 - 0.12 * k))
+            im.set(7 - i // 6 + k - 1 + 1, 10 + i, ramp(red, 0.35 + 0.1 * k)) if False else None
+    for i in range(10):
+        w = 1 + i // 5
+        for k in range(w + 1):
+            im.set(6 + i // 3 - k + 1, 10 + i, ramp(red, 0.45 + 0.12 * k))
     im.outline(hx('#220606'))
     return im
 
@@ -1009,6 +1021,143 @@ def build_monster():
     return out
 
 
+# ---------------------------------------------------------------- combat gear (one shape per piece, tinted per tier)
+LEATHER = ('#24150a', '#4a2c14', '#7a4a24', '#a8743c', '#d2a262')
+GRIP = ('#150d06', '#2c1b0e', '#4a2e18', '#6a4426', '#8a6034')
+STITCH = hx('#ecd8a4')
+_BASE = {'m': 0.56, 'a': 0.36, 'h': 0.80, 'd': 0.10, 'g': 0.5}
+
+
+def ell(cx, cy, rx, ry, a0=0.0, a1=360.0, n=18):
+    return [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
+             cy + ry * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+def rect(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def gear_icon(parts, ramp, outline, seed, weapon=False, stitch=False, gloss=False, sym=False):
+    """parts: [(polygon, kind)] painted in order; kind m metal/leather body, a trim (darker), h highlight,
+    d dark slit, g grip. weapon=True: polygons are in the (u, v) frame of a diagonal haft like the axe icons."""
+    cols = [hx(c) for c in ramp]
+    grip = [hx(c) for c in GRIP]
+    im = Img()
+
+    def fn(x, y):
+        px, py = (seg_uv(x, y, 4.5, 28.0, -math.pi / 4) if weapon else (x, y))
+        hit = None
+        for pts, kind in parts:
+            if tail_poly(px, py, pts):
+                hit = (pts, kind)
+        if not hit:
+            return None
+        pts, kind = hit
+        d = edge_dist(px, py, pts)
+        lit = (0.1 - 0.02 * abs(py) if sym else 0.06 * py) if weapon else -0.011 * ((x - 16) + (y - 16))
+        lum = _BASE[kind] + lit + (noise(int(x), int(y), seed) - 0.5) * 0.07
+        if kind == 'g':
+            if weapon and int(px) % 3 == 0:
+                lum -= 0.14
+            return ramp_c(grip, lum)
+        if kind in ('m', 'a') and d < 0.85:
+            lum += 0.13 if not stitch else -0.12
+        if gloss and kind == 'm' and abs((x + y) - 27.0) < 1.1:
+            lum += 0.26  # steel highlight streak
+        if stitch and kind == 'm' and 1.5 <= d < 2.3 and (int(x) + int(y)) % 2 == 0:
+            return STITCH
+        return ramp_c(cols, lum)
+    im.paint(fn)
+    im.outline(outline)
+    return im
+
+
+def ramp_c(cols, lum):
+    return ramp(cols, lum)
+
+
+def _blade(w0, w1, tip, u0, u1):
+    return [(u0, -w0), (u1, -w1), (tip, 0), (u1, w1), (u0, w0)]
+
+
+def _gear_parts(kind):
+    if kind == 'dagger':
+        return [(rect(-1.5, -1.5, 8.5, 1.5), 'g'), (ell(-1.5, 0, 1.6, 1.8), 'a'), (rect(8, -3.8, 9.8, 3.8), 'a'),
+                (_blade(2.4, 2.1, 26.5, 9.5, 21.0), 'm'), (rect(10.5, -0.4, 21, 0.4), 'a')], True
+    if kind == 'sword':
+        return [(rect(-1.5, -1.5, 6.5, 1.5), 'g'), (ell(-1.5, 0, 1.8, 2.0), 'a'), (rect(6, -5.5, 8.2, 5.5), 'a'),
+                (_blade(3.0, 2.8, 30.0, 8.0, 25.0), 'm'), (rect(9, -0.5, 25, 0.5), 'a')], True
+    if kind == 'mace':
+        fl = [(rect(21, -6.2, 25, 6.2), 'm'), (rect(19.2, -3, 27.8, 3), 'm')]
+        return [(rect(-1.5, -1.5, 19.5, 1.5), 'g')] + [(ell(23, 0, 4.4, 4.4), 'm')] + fl + [
+            (ell(23, 0, 1.8, 1.8), 'h')], True
+    if kind == 'battleaxe':
+        lh = 21.0
+        top = [(lh - 2.6, 2.5), (lh + 2.6, 2.5), (lh + 3.0, 5.0), (lh + 6.0, 8.6), (lh + 4.0, 10.2), (lh, 10.4),
+               (lh - 3.6, 9.8), (lh - 5.6, 8.4), (lh - 2.8, 5.0)]
+        bot = [(u, -v) for u, v in top]
+        return [(rect(-1.5, -1.5, 27.5, 1.5), 'g'), (top, 'm'), (bot, 'm'), (rect(lh - 2.4, -2.6, lh + 2.4, 2.6), 'a'),
+                (rect(lh - 0.8, -1.2, lh + 0.8, 1.2), 'h')], True
+    if kind == 'helm':
+        dome = ell(16, 15, 9.5, 10, 180, 360) + [(25.5, 25), (22, 26), (10, 26), (6.5, 25)]
+        return [(dome, 'm'), (rect(6.5, 12, 25.5, 14.5), 'a'), (rect(14.6, 14, 17.4, 25.8), 'a'),
+                (rect(8.5, 16, 14, 18.6), 'd'), (rect(18, 16, 23.5, 18.6), 'd'), (ell(16, 8, 3, 2, 180, 360, 6), 'h')], False
+    if kind == 'platebody':
+        body = [(11, 4), (21, 4), (23.5, 5), (28, 8), (28.5, 14), (24, 14.5), (23, 27), (9, 27), (8, 14.5),
+                (3.5, 14), (4, 8), (8.5, 5)]
+        return [(body, 'm'), (ell(16, 4, 4.4, 3.2, 0, 180, 8), 'd'), (rect(15.2, 8, 16.8, 27), 'a'),
+                (rect(8, 22, 24, 24), 'a'), (ell(9.5, 12, 3.4, 3.4), 'h'), (ell(22.5, 12, 3.4, 3.4), 'h'),
+                (rect(3.5, 8, 8, 9.4), 'a'), (rect(24, 8, 28.5, 9.4), 'a')], False
+    if kind == 'platelegs':
+        l = [(8, 9), (15.4, 9), (15.0, 28), (8.6, 28)]
+        r = [(16.6, 9), (24, 9), (23.4, 28), (17.0, 28)]
+        return [(rect(7.5, 4, 24.5, 9.5), 'a'), (rect(7.5, 4, 24.5, 6.2), 'm'), (l, 'm'), (r, 'm'),
+                (rect(9, 15, 14.8, 18.5), 'h'), (rect(17.2, 15, 23, 18.5), 'h'), (rect(15, 9, 17, 14), 'd'),
+                (rect(8.6, 25, 15, 28), 'a'), (rect(17, 25, 23.4, 28), 'a'), (rect(14.2, 6, 17.8, 8.6), 'h')], False
+    if kind == 'kiteshield':
+        sh = [(6, 4.5), (26, 4.5), (26.5, 13), (23, 21.5), (16, 29.5), (9, 21.5), (5.5, 13)]
+        inner = [(8.6, 7), (23.4, 7), (23.8, 12.6), (20.8, 19.8), (16, 26), (11.2, 19.8), (8.2, 12.6)]
+        return [(sh, 'a'), (inner, 'm'), (rect(14.6, 8, 17.4, 25), 'a'), (rect(9, 12.4, 23, 15), 'a'),
+                (ell(16, 13.7, 3.1, 3.1), 'h')], False
+    # leather
+    if kind == 'hood':
+        return [(ell(16, 15, 10.5, 11, 180, 360) + [(26.5, 26), (21, 28), (11, 28), (5.5, 26)], 'm'),
+                (ell(16, 18.5, 6.0, 6.8), 'd'), (ell(16, 5.6, 2.6, 2.0, 180, 360, 6), 'h')], False
+    if kind == 'body':
+        body = [(11, 4), (21, 4), (24, 5.5), (28.5, 9), (28, 17), (24.5, 17), (23.5, 27.5), (8.5, 27.5), (7.5, 17),
+                (4, 17), (3.5, 9), (8, 5.5)]
+        return [(body, 'm'), (ell(16, 4, 4.2, 3, 0, 180, 8), 'd'), (rect(15.3, 8, 16.7, 20), 'd'),
+                (rect(8, 21.5, 24, 23.2), 'a')], False
+    if kind == 'chaps':
+        l = [(8, 6), (15.6, 6), (15.2, 28.5), (8.8, 28.5)]
+        r = [(16.4, 6), (24, 6), (23.2, 28.5), (16.8, 28.5)]
+        return [(rect(7.5, 4, 24.5, 8), 'a'), (l, 'm'), (r, 'm'), (rect(14.6, 6, 17.4, 12), 'd'),
+                (rect(8.4, 16, 15.4, 17.4), 'a'), (rect(16.6, 16, 23.6, 17.4), 'a')], False
+    if kind == 'gloves':
+        hand = [(8, 14), (8, 8), (10.6, 8), (10.6, 14), (13, 14), (13, 5), (15.6, 5), (15.6, 14), (18, 14), (18, 4),
+                (20.6, 4), (20.6, 14), (23, 14), (23, 7), (25.6, 7), (25.6, 18), (23, 24), (8, 24)]
+        return [(hand, 'm'), (rect(7, 24, 25, 29), 'a'), (rect(3, 16, 9, 20), 'm')], False
+    if kind == 'boots':
+        boot = [(8, 4), (17, 4), (18, 15), (26, 20), (28, 28), (6, 28), (6, 10)]
+        return [(boot, 'm'), (rect(7.5, 4, 17, 8), 'a'), (rect(5.5, 26, 28.5, 29.5), 'd'), (rect(9, 14, 17, 15.2), 'a')], False
+    raise KeyError(kind)
+
+
+def build_gear():
+    out = {}
+    OM = hx('#14161b')
+    OL = hx('#1c1108')
+    tiers = (('bronze', BRONZE, 1, False), ('iron', IRON, 2, False), ('steel', STEEL, 3, True))
+    for k_i, kind in enumerate(('dagger', 'sword', 'mace', 'battleaxe', 'helm', 'platebody', 'platelegs', 'kiteshield')):
+        parts, weapon = _gear_parts(kind)
+        for name, ramp_c_, t, gl in tiers:
+            out[f'{name}_{kind}'] = gear_icon(parts, ramp_c_, OM, 100 + k_i * 7 + t, weapon=weapon, gloss=gl, sym=(kind == 'battleaxe'))
+    for k_i, kind in enumerate(('hood', 'body', 'chaps', 'gloves', 'boots')):
+        parts, weapon = _gear_parts(kind)
+        out[f'leather_{kind}'] = gear_icon(parts, LEATHER, OL, 200 + k_i, stitch=True)
+    return out
+
+
 # ---------------------------------------------------------------- the registry
 def build():
     O_WOOD = hx('#1c1108')
@@ -1077,6 +1226,7 @@ def build():
     out['fishing_rod'] = rod_icon(O_WOOD, 19)
     out['fishing_bait'] = bait_icon(hx('#1a0f0a'), 29)
     out.update(build_monster())
+    out.update(build_gear())
     return out
 
 

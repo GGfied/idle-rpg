@@ -169,7 +169,7 @@ describe('big world content', () => {
       expect(['bank_booth', 'bank_chest', 'deposit_chest']).toContain(s.ref);
     }
     for (const s of WORLD_DEF.spawns.filter((x) => x.type === 'npc'))
-      expect(['banker', 'banker_f']).toContain(s.ref);
+      expect(['banker', 'banker_f', 'arms_trader']).toContain(s.ref);
     expect(trees.filter((s) => s.ref === 'tree').length).toBeGreaterThan(100);
     expect(trees.filter((s) => s.ref === 'oak_tree').length).toBeGreaterThan(30);
   });

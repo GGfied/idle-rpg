@@ -159,7 +159,6 @@ export function createRuntime(
   };
   followArea(false);
 
-  const listeners = new Set<(events: AppEvent[]) => void>();
   const rng = createRng(Date.now() >>> 0);
   const ticker = createRetimeTicker({
     tickMs: TICK_MS,
@@ -169,7 +168,6 @@ export function createRuntime(
       followArea(true);
       for (const e of next.events) audio.handleEvent({ ...e });
       store.getState().noteEvents(next.events);
-      listeners.forEach((l) => l(next.events));
     },
   });
   const autosave = createAutosave({ save, intervalMs: AUTOSAVE_MS });
@@ -178,10 +176,7 @@ export function createRuntime(
     store,
     ticker,
     audio,
-    onEvents(cb) {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
+    onEvents: (cb) => store.getState().onEvents(cb),
     startFresh,
     start() {
       let stopTicker: (() => void) | null = startTicker(ticker, undefined, POLL_MS);

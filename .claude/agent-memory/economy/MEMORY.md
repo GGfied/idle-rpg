@@ -1,1 +1,2 @@
 - 2026-12-17 Wallet module: Result lives in @core/utils (ok/err); slice key 'wallet', default {coins:0}; validate with isSafeInteger.
+- 2026-12-18 Shops: ShopCtx {shops,items} passed last to buy/sell/priceOf; save slice 'shops' = {stock,tick}; mutants via cp -r to /tmp scratch; leather ids are leather_hood/body/chaps/gloves/boots.
