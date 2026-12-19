@@ -1870,9 +1870,10 @@ button {
 /* 3D minimap: the 3D render sits under the transparent 2D overlay (markers, arrow, labels). */
 .minimap3d {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  /* match the overlay canvas content box (it has a 2px border): same centre and tiles per px */
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
   border-radius: 50%;
   pointer-events: none;
 }

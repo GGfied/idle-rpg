@@ -991,7 +991,7 @@ describe('overlay options (3D mode)', () => {
     expect(calls).toContain('clearRect');
     expect(calls.filter((c) => c === 'arc').length).toBe(2); // clip + the dot
   });
-  it('rotation moves a +3,0 dot by -rotation about the centre', () => {
+  it('rotation moves a +3,0 dot by +rotation about the centre (the snapshot camera turn)', () => {
     const base = rec();
     drawMinimap(base.ctx, {} as CanvasImageSource, img, view, [dot]);
     const plain = base.arcs[1]!;
@@ -1000,14 +1000,14 @@ describe('overlay options (3D mode)', () => {
     const r = rec();
     drawMinimap(r.ctx, {} as CanvasImageSource, img, view, [dot], [], { rotation: Math.PI / 2 });
     expect(r.arcs[1]![0]).toBeCloseTo(view.radiusPx, 5);
-    expect(r.arcs[1]![1]).toBeCloseTo(view.radiusPx - 3 * s, 5); // +x tile now points up
+    expect(r.arcs[1]![1]).toBeCloseTo(view.radiusPx + 3 * s, 5); // camera up is west at yaw pi/2: +x tile points down
   });
   it('labels stay upright: anchor rotates, text is drawn without a rotation call', () => {
     const { ctx, texts } = rec();
     const label: MinimapLabel = { text: 'Ok', x: 15, y: 10, kind: 'region' };
     drawMinimap(ctx, {} as CanvasImageSource, img, view, [], [label], { rotation: Math.PI / 2 });
     const s = view.pxPerTile * (view.zoom ?? 1);
-    expect(texts).toEqual([`Ok@${view.radiusPx},${view.radiusPx - 5 * s}`]);
+    expect(texts).toEqual([`Ok@${view.radiusPx},${view.radiusPx + 5 * s}`]);
     expect((ctx as unknown as Record<string, unknown>).rotate).toBeUndefined();
   });
 });

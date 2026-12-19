@@ -26,6 +26,7 @@ import {
   stackOffset,
   stackSlot,
 } from './logic';
+import { createNpcMarkerFx, type NpcMarkerKind, type NpcMarkerTarget } from './npcMarkerFx';
 import { createPrayerFx, type PrayerFxTarget } from './prayerFx';
 import type {
   BlockedTextEffect,
@@ -61,6 +62,8 @@ export interface Vfx {
    * and a burst for ids newly added since the last call. Replaces the set; [] clears.
    */
   setPrayerFx(target: PrayerFxTarget, ids: readonly string[]): void;
+  /** Bobbing quest marker above an NPC's nameplate; null clears. Swapping kind replaces it. */
+  setNpcMarker(target: NpcMarkerTarget, kind: NpcMarkerKind | null): void;
   destroy(): void;
 }
 
@@ -479,6 +482,11 @@ export function createVfx(
     },
   });
 
+  const npcMarkerFx = createNpcMarkerFx(scene, {
+    iconPx: limits.npcMarkerPx,
+    mode: () => opts.mode,
+  });
+
   const clearAll = (): void => {
     fires.stopAll();
     for (const t of timers) t.remove(false);
@@ -516,10 +524,12 @@ export function createVfx(
     setMode(next) {
       opts.mode = next;
       prayerFx.refresh();
+      npcMarkerFx.refresh();
       if (next === 'off') clearAll();
       else if (next === 'reduced') fires.stopAll();
     },
     setPrayerFx: (target, ids) => prayerFx.set(target, ids),
+    setNpcMarker: (target, kind) => npcMarkerFx.set(target, kind),
     setTargetResolver(resolve) {
       resolver = resolve;
     },
@@ -531,6 +541,7 @@ export function createVfx(
     },
     destroy() {
       prayerFx.destroy();
+      npcMarkerFx.destroy();
       clearAll();
       particles.destroy();
       rings.destroy();

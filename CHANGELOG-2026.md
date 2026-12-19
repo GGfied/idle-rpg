@@ -2,6 +2,15 @@
 
 ## 2026-12-18
 
+### v0.5.1 · 2026-12-19 SGT
+
+**Minimap fix**
+
+#### Fixed
+
+- **3D minimap when rotating the camera** - place names, icons, the player arrow and the "N" now turn the same way as
+  the map, the "N" sits on the rim instead of over a place name, and the overlay lines up exactly with the map.
+
 ### v0.5.0 · 2026-12-19 SGT
 
 **Quest-point unlocks, Old Grove, quality of life**

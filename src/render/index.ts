@@ -95,6 +95,9 @@ export {
   minimapWindowCovers,
   drawMinimap,
   minimapNorthPx,
+  rotateAboutCentre,
+  MINIMAP_NORTH_INSET_PX,
+  MINIMAP_NORTH_KEEPOUT_PX,
   type MinimapPaintOptions,
   drawWorldMap,
   worldMapTileToPx,
@@ -195,3 +198,5 @@ export { parseGear, TIER_COLORS } from './gearParse';
 export type { GearSlot, GearPiece, ParsedGear } from './gearParse';
 export { prayerIconSource, prayerIconSvg, prayerIconIds, PRAYER_ART } from './prayerIcons';
 export type { PrayerIconSource, PrayerArt } from './prayerIcons';
+export { npcMarkerSource, npcMarkerSvg, NPC_MARKER_KINDS } from './npcMarkerIcons';
+export type { NpcMarkerKind, NpcMarkerSource } from './npcMarkerIcons';

@@ -5,6 +5,7 @@ import { WORLD_DEF } from '@features/world';
 import { isDepleted } from '@core/skills';
 import { cappedPixelRatio } from '@platform/viewport';
 import {
+  MINIMAP_NORTH_INSET_PX,
   drawMinimap,
   minimapNorthPx,
   minimapPxToTile,
@@ -23,6 +24,7 @@ import { CONTENT } from '@app/registry';
 import { useApp, useRuntime } from '@app/ui/context';
 import { quickPrayerTap } from '@app/ui/prayerView';
 import { slice as prayerSlice, useActivePrayers } from '@app/ui/panels/PrayerPanel';
+import { drawNpcMarkers, readNpcMarkers } from '@app/ui/minimapNpcMarkers';
 import { createMinimap3dFeed } from '@app/ui/minimap3dFeed';
 import { createLatestCell } from '@app/ui/providerCell';
 import { LOW_ENERGY_MESSAGE, runTapOutcome } from '@app/ui/runToggle';
@@ -31,8 +33,6 @@ import { LOW_ENERGY_MESSAGE, runTapOutcome } from '@app/ui/runToggle';
 const TILE_CSS_PX = 4;
 /** Tiles from the centre to the rim at the native 160 css px size. */
 const RADIUS_TILES = 160 / 2 / TILE_CSS_PX;
-/** Inset (css px) of the rotated "N" from the rim. */
-const NORTH_INSET_PX = 10;
 
 const ROCK_KIND = {
   copper_rock: 'rock_copper',
@@ -212,12 +212,14 @@ export function Minimap() {
           terrain: false,
           rotation: yaw,
         });
+        drawNpcMarkers(ctx, readNpcMarkers(store.getState()), view, yaw);
         if (north) {
-          const n = minimapNorthPx(css / 2, yaw, NORTH_INSET_PX);
+          const n = minimapNorthPx(css / 2, yaw, MINIMAP_NORTH_INSET_PX);
           north.style.cssText = `left:${n.x}px;top:${n.y}px;right:auto;transform:translate(-50%,-50%)`;
         }
       } else {
         drawMinimap(ctx, terrain, image, view, markers, WORLD_DEF.labels);
+        drawNpcMarkers(ctx, readNpcMarkers(store.getState()), view);
       }
       raf = requestAnimationFrame(frame);
     };

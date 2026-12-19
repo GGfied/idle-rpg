@@ -11,3 +11,4 @@ export type {
   VfxMode,
 } from './types';
 export type { PrayerFxTarget } from './prayerFx';
+export type { NpcMarkerKind, NpcMarkerTarget } from './npcMarkerFx';

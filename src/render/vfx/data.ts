@@ -674,6 +674,7 @@ export const LIMITS_DESKTOP: VfxLimits = {
   rings: 24,
   markers: 4,
   prayerIconPx: 22,
+  npcMarkerPx: 22,
 };
 export const LIMITS_MOBILE: VfxLimits = {
   texts: 12,
@@ -684,6 +685,7 @@ export const LIMITS_MOBILE: VfxLimits = {
   rings: 16,
   markers: 3,
   prayerIconPx: 20,
+  npcMarkerPx: 20,
 };
 
 /** Drops spawned within this window stack upward instead of overlapping. */
@@ -709,4 +711,12 @@ export const PRAYER_FX = {
   iconGap: 3,
   gapAbovePlate: 3,
   glow: { w: 54, h: 24, alpha: 0.35, swing: 0.15, periodMs: 1400 },
+} as const;
+
+/** Overhead NPC quest marker layout (same plate placement as PRAYER_FX; bob in world px). */
+export const NPC_MARKER_FX = {
+  plateTopY: PRAYER_FX.plateTopY,
+  gapAbovePlate: 3,
+  bobPx: 4,
+  periodMs: 1000,
 } as const;

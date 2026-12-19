@@ -39,3 +39,5 @@ export type {
   DialogueView,
 } from './types';
 export { QUESTS, QUEST_REFERENCED_MONSTER_IDS, QUEST_REFERENCED_NPC_IDS } from './questData';
+export { npcQuestMarkers } from './markers';
+export type { NpcMarker } from './markers';

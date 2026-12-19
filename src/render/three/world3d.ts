@@ -39,6 +39,8 @@ import {
 import { animateFire, buildFire, createFireLights, type FireHandle3d } from './fire3d';
 import { prayerIconSource } from '@render/prayerIcons';
 import { createPrayerFx3d, type IconTexture } from './prayerFx3d';
+import { createNpcMarkerFx3d, type MarkerTexture } from './npcMarkerFx3d';
+import type { NpcMarkerKind } from '@render/npcMarkerIcons';
 import { createFeedback3d, type Feedback3d, type SplatKind, type TextTexture } from './feedback3d';
 import {
   createMinimapPass,
@@ -124,6 +126,8 @@ export interface World3dOptions {
   textTexture?: TextTexture;
   /** Test hook: builds the texture of a prayer icon id (default paints the shared icon source). */
   prayerTexture?: IconTexture;
+  /** Test hook: texture factory for overhead NPC markers (default paints the shared icon source). */
+  markerTexture?: MarkerTexture;
   /** Override detection (tests): touch/coarse-pointer device, and window.devicePixelRatio. */
   touch?: boolean;
   devicePixelRatio?: number;
@@ -201,6 +205,11 @@ export interface World3d {
    * unknown ids are ignored, [] clears.
    */
   setPrayers(id: string, ids: readonly string[]): void;
+  /**
+   * Overhead quest marker on an NPC figure: bobbing icon above the nameplate (motion pref respected). Only
+   * 'questAvailable' / 'questHandIn' float; 'shop' / 'bank' and null draw nothing overhead (null removes).
+   */
+  setNpcMarker(id: string, kind: NpcMarkerKind | null): void;
   readonly feedback: Feedback3d;
   /**
    * Live top-down snapshot of the 3D world (trees, roofs, water) into a 2D canvas: orthographic camera over the
@@ -347,6 +356,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
   };
   const feedback = createFeedback3d(scene, anchorOf, opts.textTexture, opts.textTexture);
   const prayerFx = createPrayerFx3d(scene, anchorOf, opts.prayerTexture);
+  const markerFx = createNpcMarkerFx3d(scene, anchorOf, opts.markerTexture);
   let ground: Ground3d | null = null;
   let bounds: Bounds = { width: 0, height: 0 };
 
@@ -428,6 +438,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       fireLights.update(fires.values(), follow.x + 0.5, follow.y + 0.5, clock);
       feedback.update(dt, motion, rig.camera, size().h, size().w);
       prayerFx.update(dt, motion, rig.camera, size().h, size().w);
+      markerFx.update(dt, motion, rig.camera, size().h, size().w);
       lighting.update(follow.x + 0.5, follow.y + 0.5, rig.camera);
       info?.reset?.();
       shadowCalls0 = 0;
@@ -473,6 +484,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       const f = figures.get(id);
       if (!f) return;
       prayerFx.clear(id);
+      markerFx.clear(id);
       scene.remove(f.rig.group);
       figures.delete(id);
     },
@@ -646,6 +658,9 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       const added = prayerFx.set(id, ids, figures.get(id)?.rig.group ?? null);
       if (added.length && motion !== 'off') feedback.burst(id, prayerIconSource(added[0]!)!.color);
     },
+    setNpcMarker(id, kind) {
+      markerFx.set(id, figures.has(id) ? kind : null);
+    },
     feedback,
     renderMinimap(target, o) {
       minimapYawValue = minimap.render(
@@ -711,6 +726,7 @@ export function createWorld3d(parent: HTMLElement, opts: World3dOptions = {}): W
       });
       feedback.dispose();
       prayerFx.dispose();
+      markerFx.dispose();
       minimap.dispose();
       lighting.dispose();
       for (const id of [...nodes.keys()]) world.removeNode(id);

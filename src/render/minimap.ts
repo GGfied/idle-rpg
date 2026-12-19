@@ -815,39 +815,62 @@ export interface MinimapPaintOptions {
   terrain?: boolean;
   /**
    * Camera yaw in radians (the 3D `minimapYaw()`). Positional things (markers, player arrow,
-   * label anchors, rim arrows) rotate about the centre by -rotation; text stays upright.
+   * label anchors, rim arrows) rotate about the centre by +rotation (the same turn the 3D snapshot's camera makes); text stays upright.
    */
   rotation?: number;
 }
 
-/** Canvas px of the "N" indicator for a rotated map: north (tile -y) sits at angle -pi/2 - rotation. */
+/** Canvas px of the "N" indicator for a rotated map: north (tile -y) sits at angle -pi/2 + rotation. */
 export function minimapNorthPx(
   radiusPx: number,
   rotation: number,
   insetPx: number,
 ): { x: number; y: number } {
-  const a = -Math.PI / 2 - rotation;
+  const a = -Math.PI / 2 + rotation;
   const r = radiusPx - insetPx;
   return { x: radiusPx + Math.cos(a) * r, y: radiusPx + Math.sin(a) * r };
 }
 
-/** Frame whose tileToPx (and so label anchors) is rotated about the view centre by -rotation. */
+/** CSS px inset of the "N" compass from the rim; labels keep clear of it. */
+export const MINIMAP_NORTH_INSET_PX = 10;
+/** CSS px radius around the "N" that region/facility labels may not cover. */
+export const MINIMAP_NORTH_KEEPOUT_PX = 9;
+
+/**
+ * Canvas px of a tile offset after the 3D snapshot's turn. The snapshot camera's up is
+ * (-sin yaw, -cos yaw) in tile space, so a tile delta lands at (c*dx - s*dy, s*dx + c*dy): a rotation
+ * by +yaw in canvas space (y down). The ONE rotation the overlay (markers, labels, NPC icons) uses.
+ */
+export function rotateAboutCentre(
+  p: { x: number; y: number },
+  centre: { x: number; y: number },
+  rotation: number,
+): { x: number; y: number } {
+  if (!rotation || !Number.isFinite(rotation)) return p;
+  const c = Math.cos(rotation);
+  const sn = Math.sin(rotation);
+  const dx = p.x - centre.x;
+  const dy = p.y - centre.y;
+  return { x: centre.x + c * dx - sn * dy, y: centre.y + sn * dx + c * dy };
+}
+
+/** Frame whose tileToPx (and so label anchors) is rotated about the view centre by +rotation. */
 function rotatedFrame(frame: Frame, rotation: number): Frame {
   if (!rotation || !Number.isFinite(rotation)) return frame;
-  const c = Math.cos(-rotation);
-  const sn = Math.sin(-rotation);
-  const { cx, cy } = frame;
+  const { cx, cy, dpr } = frame;
   const base = frame.tileToPx;
   const rimBase = frame.rimArrow;
+  const fitsBase = frame.fits;
+  const n = minimapNorthPx(cx, rotation, MINIMAP_NORTH_INSET_PX * dpr);
+  const keep = MINIMAP_NORTH_KEEPOUT_PX * dpr;
   return {
     ...frame,
-    tileToPx(t) {
-      const p = base(t);
-      const dx = p.x - cx;
-      const dy = p.y - cy;
-      return { x: cx + c * dx - sn * dy, y: cy + sn * dx + c * dy };
-    },
-    rimArrow: rimBase && ((ctx, tile) => rimBase(ctx, tile, -rotation)),
+    tileToPx: (t) => rotateAboutCentre(base(t), { x: cx, y: cy }, rotation),
+    // The "N" sits on the rim: no label box may cover it.
+    fits: (l, t, w, h) =>
+      fitsBase(l, t, w, h) &&
+      !(l < n.x + keep && l + w > n.x - keep && t < n.y + keep && t + h > n.y - keep),
+    rimArrow: rimBase && ((ctx, tile) => rimBase(ctx, tile, rotation)),
   };
 }
 
@@ -913,7 +936,7 @@ function paint(
     const p = frame.tileToPx(m.tile);
     if (!frame.contains(p.x, p.y)) continue;
     if (m.kind === 'player' && m.facing !== undefined && Number.isFinite(m.facing)) {
-      drawPlayerArrow(ctx, p.x, p.y, m.facing - rotation, d);
+      drawPlayerArrow(ctx, p.x, p.y, m.facing + rotation, d);
       continue;
     }
     ctx.fillStyle = style.color;

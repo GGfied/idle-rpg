@@ -239,4 +239,6 @@ export interface VfxLimits {
   markers: number;
   /** Overhead prayer icon edge in CSS px at any zoom (22 desktop / 20 phone). */
   prayerIconPx: number;
+  /** Overhead NPC quest marker edge in CSS px at any zoom (22 desktop / 20 phone). */
+  npcMarkerPx: number;
 }

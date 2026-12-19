@@ -212,3 +212,8 @@ Older lines: docs/archive/agent-progress-2026-12-18.md
 - 19:08 graphics Q6: qp_gate/cart_stop art+3D, wall blocks 3D, wayfarers_cape colour+icon — done, tsc clean, render tests green, 4 mutants red — next: integrator wires
 - 19:21 integrator Q7+Q8: gate occupancy, cart menu+travelTo, depositToTab, cape QP, skillTarget facing 2D+3D — done; qpUnlocks.test mutant red; 3 foreign red tests named in report — next: qa
 - 19:28 integrator green-up: prefs keys, quests rats retry, death-reset wander-proof; lint/vitest/build green, cart menu phone shot viewed — next: none
+- 19:36 story M1 npcQuestMarkers: done, tests green, 2 mutants red — next: integrator wires
+- 19:38 hud M4 minimap NPC markers: ui/minimapNpcMarkers.ts drawn in Minimap.tsx, tests+mutants red — next: integrator wires s.minimapMarkers
+- 19:40 vfx M3 npc marker: setNpcMarker + tests green, mutant red — next: integrator wires
+- 19:39 graphics M2 npc markers: npcMarkerSource + world.setNpcMarker done, tests green, mutant red, viewed — next: integrator wires
+- 19:46 integrator MM1: 3D minimap overlay rotated opposite to snapshot (sign), N over labels, 3D canvas ignored 2px border — fixed+test; done
